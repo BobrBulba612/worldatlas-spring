@@ -1,69 +1,235 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <!-- Жесткий запрет кэширования -->
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
-    <title>WorldAtlas Test</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: var(--tg-theme-bg-color, #ffffff);
-            color: var(--tg-theme-text-color, #000000);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100vh;
-            margin: 0;
-            text-align: center;
-            padding: 20px;
-        }
-        h1 { font-size: 24px; margin-bottom: 10px; }
-        p { font-size: 16px; opacity: 0.8; }
-        .btn {
-            margin-top: 20px;
-            padding: 12px 24px;
-            background-color: var(--tg-theme-button-color, #007aff);
-            color: var(--tg-theme-button-text-color, #ffffff);
-            border: none;
-            border-radius: 12px;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>WorldAtlas</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg,#fff);color:var(--text,#000);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+body.dark{--bg:#1c1c1e;--text:#fff;--card:#2c2c2e;--hint:#98989f;--border:#38383a}
+body.light{--bg:#fff;--text:#000;--card:#f2f2f7;--hint:#8e8e93;--border:#e5e5ea}
+.tab{flex:1;overflow-y:auto;padding:16px;padding-bottom:80px;display:none}
+.tab.active{display:block}
+.nav{position:fixed;bottom:0;left:0;right:0;background:var(--card,#f2f2f7);display:flex;justify-content:space-around;padding:10px 0;border-top:1px solid var(--border,#e5e5ea)}
+.nav-item{text-align:center;font-size:11px;color:var(--hint,#8e8e93);cursor:pointer;padding:4px 16px}
+.nav-item.active{color:#007aff;font-weight:600}
+.nav-icon{font-size:22px;display:block;margin-bottom:2px}
+.search{width:100%;padding:12px 16px;border-radius:12px;border:none;background:var(--card,#f2f2f7);color:var(--text,#000);font-size:16px;margin-bottom:16px;outline:none}
+.card{background:var(--card,#f2f2f7);border-radius:14px;padding:16px;margin-bottom:12px}
+.card-title{font-size:17px;font-weight:600;margin-bottom:4px}
+.card-sub{font-size:13px;color:var(--hint,#8e8e93)}
+.time{font-size:30px;font-weight:700;color:#007aff;margin-top:8px}
+.diff{display:inline-block;background:rgba(0,122,255,.1);color:#007aff;padding:4px 10px;border-radius:16px;font-size:13px;margin-top:8px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border,#e5e5ea)}
+.row:last-child{border-bottom:none}
+.btn{padding:8px 16px;border-radius:10px;border:none;background:#007aff;color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+.btn:active{opacity:.7}
+.toggle{width:48px;height:28px;background:#ccc;border-radius:14px;position:relative;cursor:pointer;transition:.3s}
+.toggle.on{background:#34c759}
+.toggle::after{content:'';position:absolute;width:24px;height:24px;background:#fff;border-radius:50%;top:2px;left:2px;transition:.3s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.toggle.on::after{left:22px}
+.empty{text-align:center;color:var(--hint,#8e8e93);padding:40px 20px;font-size:15px}
+.section-title{font-size:13px;font-weight:600;color:var(--hint,#8e8e93);text-transform:uppercase;margin:16px 0 8px;letter-spacing:.5px}
+</style>
 </head>
-<body>
-    <h1>✅ Мини-приложение работает!</h1>
-    <p id="status">Проверка подключения...</p>
-    <button class="btn" onclick="Telegram.WebApp.close()">Закрыть</button>
+<body class="light">
 
-    <script>
-        console.log("Script started");
-        const tg = window.Telegram.WebApp;
-        
-        // Сообщаем Telegram, что приложение готово
-        tg.ready();
-        tg.expand(); // Разворачиваем на весь экран
-        
-        // Пытаемся получить данные пользователя
-        const user = tg.initDataUnsafe?.user;
-        const statusEl = document.getElementById('status');
-        
-        if (user) {
-            statusEl.innerText = `Привет, ${user.first_name}! ID: ${user.id}`;
-            statusEl.style.color = '#34c759'; // Зеленый цвет
-            console.log("User data received:", user);
-        } else {
-            statusEl.innerText = "⚠️ Не удалось получить данные Telegram. Откройте через бота.";
-            statusEl.style.color = '#ff3b30'; // Красный цвет
-            console.log("No user data in initDataUnsafe");
-        }
-    </script>
+<div id="tab-home" class="tab active">
+<input type="text" class="search" id="searchInput" placeholder="🔍 Поиск города...">
+<div id="citiesList"><div class="empty">Введите название города<br>например: Москва, London, Tokyo</div></div>
+</div>
+
+<div id="tab-profile" class="tab">
+<div class="section-title">👤 Профиль</div>
+<div class="card"><div class="card-title" id="profileName">Загрузка...</div><div class="card-sub" id="profileId"></div></div>
+<div class="section-title">🏠 Домашний город</div>
+<div class="card"><div class="card-title" id="profileHome">Не установлен</div></div>
+<div class="section-title">⭐ Избранное</div>
+<div class="card"><div class="card-sub" id="profileFavs">Пусто</div></div>
+<div class="section-title">⏰ Напоминалка</div>
+<div class="card"><div class="card-sub" id="profileReminder">Не установлена</div></div>
+</div>
+
+<div id="tab-settings" class="tab">
+<div class="section-title">⚙️ Основные</div>
+<div class="card">
+<div class="row"><span>🌐 Язык</span><button class="btn" id="btnLang">RU</button></div>
+<div class="row"><span>🕐 Формат</span><button class="btn" id="btnFormat">24ч</button></div>
+<div class="row"><span>🌙 Тема</span><button class="btn" id="btnTheme">Светлая</button></div>
+</div>
+<div class="section-title">🎨 Карточка города</div>
+<div class="card">
+<div class="row"><span>🏠 Сравнение с домом</span><div class="toggle" id="togHome"></div></div>
+<div class="row"><span>🌤️ Погода</span><div class="toggle" id="togWeather"></div></div>
+<div class="row"><span>🌅 Восход/закат</span><div class="toggle" id="togSunrise"></div></div>
+</div>
+<div class="section-title">🏠 Домашний город</div>
+<div class="card"><button class="btn" id="btnSetHome" style="width:100%">Задать домашний город</button></div>
+</div>
+
+<div class="nav">
+<div class="nav-item active" data-tab="home"><span class="nav-icon">🕒</span>Главная</div>
+<div class="nav-item" data-tab="profile"><span class="nav-icon">👤</span>Профиль</div>
+<div class="nav-item" data-tab="settings"><span class="nav-icon">⚙️</span>Настройки</div>
+</div>
+
+<script>
+const tg=window.Telegram.WebApp;
+tg.ready();tg.expand();
+let S={};
+let theme=localStorage.getItem('wa_theme')||'light';
+document.body.className=theme;
+
+// === НАВИГАЦИЯ ===
+document.querySelectorAll('.nav-item').forEach(el=>{
+el.addEventListener('click',function(){
+document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+document.getElementById('tab-'+this.dataset.tab).classList.add('active');
+this.classList.add('active');
+if(this.dataset.tab==='profile')renderProfile();
+});
+});
+
+// === ЗАГРУЗКА СОСТОЯНИЯ ===
+async function loadState(){
+try{
+const p=new URLSearchParams();
+if(tg.initData)p.set('initData',tg.initData);
+const r=await fetch('/api/state?'+p);
+S=await r.json();
+if(S.error){document.getElementById('citiesList').innerHTML='<div class="empty">Ошибка: '+S.error+'</div>';return;}
+updateUI();
+}catch(e){document.getElementById('citiesList').innerHTML='<div class="empty">Ошибка сети</div>';}
+}
+
+function updateUI(){
+document.getElementById('btnLang').textContent=S.lang==='ru'?'RU':'EN';
+document.getElementById('btnFormat').textContent=S.timeFormat==='24'?'24ч':'12ч';
+document.getElementById('btnTheme').textContent=theme==='light'?'Светлая':'Тёмная';
+setTog('togHome',S.showHomeComparison!==false);
+setTog('togWeather',S.showWeather!==false);
+setTog('togSunrise',S.showSunriseSunset!==false);
+}
+function setTog(id,v){const e=document.getElementById(id);if(v)e.classList.add('on');else e.classList.remove('on');}
+
+// === ТЕМА ===
+document.getElementById('btnTheme').addEventListener('click',function(){
+theme=theme==='light'?'dark':'light';
+localStorage.setItem('wa_theme',theme);
+document.body.className=theme;
+this.textContent=theme==='light'?'Светлая':'Тёмная';
+});
+
+// === ЯЗЫК ===
+document.getElementById('btnLang').addEventListener('click',async function(){
+const nl=S.lang==='ru'?'en':'ru';
+await postSettings({lang:nl});
+});
+
+// === ФОРМАТ ===
+document.getElementById('btnFormat').addEventListener('click',async function(){
+const nf=S.timeFormat==='24'?'12':'24';
+await postSettings({format:nf});
+});
+
+// === ПЕРЕКЛЮЧАТЕЛИ ===
+document.getElementById('togHome').addEventListener('click',function(){toggleCard('showHomeComparison',this);});
+document.getElementById('togWeather').addEventListener('click',function(){toggleCard('showWeather',this);});
+document.getElementById('togSunrise').addEventListener('click',function(){toggleCard('showSunriseSunset',this);});
+
+async function toggleCard(key,el){
+const nv=!S[key];S[key]=nv;
+if(nv)el.classList.add('on');else el.classList.remove('on');
+const body={initData:tg.initData||''};
+if(key==='showHomeComparison')body.homeCompare=nv;
+if(key==='showWeather')body.weather=nv;
+if(key==='showSunriseSunset')body.sunrise=nv;
+await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+const q=document.getElementById('searchInput').value.trim();
+if(q)searchCities(q);
+}
+
+async function postSettings(data){
+data.initData=tg.initData||'';
+await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+await loadState();
+}
+
+// === ДОМАШНИЙ ГОРОД ===
+document.getElementById('btnSetHome').addEventListener('click',async function(){
+const city=prompt('Введите название домашнего города:');
+if(!city)return;
+await fetch('/api/home',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:city.toLowerCase(),initData:tg.initData||''})});
+await loadState();
+alert('✅ Домашний город обновлён!');
+});
+
+// === ПОИСК ===
+let searchTimer;
+document.getElementById('searchInput').addEventListener('input',function(){
+clearTimeout(searchTimer);
+const q=this.value.trim();
+searchTimer=setTimeout(()=>{if(q.length>=2)searchCities(q);else document.getElementById('citiesList').innerHTML='<div class="empty">Введите название города</div>';},400);
+});
+
+async function searchCities(q){
+const list=document.getElementById('citiesList');
+list.innerHTML='<div class="empty">Поиск...</div>';
+try{
+const p=new URLSearchParams({q});
+if(tg.initData)p.set('initData',tg.initData);
+const r=await fetch('/api/cities/search?'+p);
+const cities=await r.json();
+if(!cities.length){list.innerHTML='<div class="empty">Ничего не найдено</div>';return;}
+list.innerHTML=cities.map(c=>'<div class="card" data-key="'+c.key+'"><div class="card-title">'+c.name+'</div><div class="card-sub">'+(c.country||c.timezone||'')+'</div><div class="time" id="t-'+c.key+'">--:--</div><div class="card-sub" id="d-'+c.key+'"></div>'+(S.showHomeComparison!==false&&S.homeCity&&S.homeCity.key!==c.key?'<div class="diff" id="diff-'+c.key+'">🏠 ...</div>':'')+'</div>').join('');
+cities.forEach(c=>loadTime(c.key));
+}catch(e){list.innerHTML='<div class="empty">Ошибка поиска</div>';}
+}
+
+async function loadTime(key){
+try{
+const p=new URLSearchParams({key});
+if(tg.initData)p.set('initData',tg.initData);
+const r=await fetch('/api/city/info?'+p);
+const d=await r.json();
+if(!d.ok)return;
+const te=document.getElementById('t-'+key);
+const de=document.getElementById('d-'+key);
+if(te)te.textContent=d.currentTime;
+if(de)de.textContent=d.currentDate+' ('+d.dayOfWeek+')';
+if(S.showHomeComparison!==false&&S.homeCity&&S.homeCity.key!==key){
+const dp=new URLSearchParams({city1:key,city2:S.homeCity.key});
+if(tg.initData)dp.set('initData',tg.initData);
+const dr=await fetch('/api/diff?'+dp);
+const dd=await dr.json();
+const dif=document.getElementById('diff-'+key);
+if(dif&&dd.ok)dif.textContent='🏠 '+dd.diff+' от дома';
+}
+}catch(e){}
+}
+
+// === КЛИК ПО ГОРОДУ ===
+document.getElementById('citiesList').addEventListener('click',function(e){
+const card=e.target.closest('.card');
+if(card&&card.dataset.key){tg.sendData(JSON.stringify({action:'select_city',city:card.dataset.key}));}
+});
+
+// === ПРОФИЛЬ ===
+function renderProfile(){
+const u=tg.initDataUnsafe?.user;
+document.getElementById('profileName').textContent=u?(u.first_name||'')+' '+(u.last_name||''):'Пользователь';
+document.getElementById('profileId').textContent=u?'@'+(u.username||'')+' • ID: '+u.id:'';
+document.getElementById('profileHome').textContent=S.homeCity?S.homeCity.name:'Не установлен';
+const favs=S.favorites||[];
+document.getElementById('profileFavs').innerHTML=favs.length?favs.map(f=>'• '+f.name).join('<br>'):'Пусто';
+const rem=S.reminder;
+document.getElementById('profileReminder').innerHTML=rem?'⏰ '+rem.city+' в '+rem.time+'<br>📝 '+rem.text+'<br>📅 '+rem.days:'Не установлена';
+}
+
+loadState();
+</script>
 </body>
 </html>
