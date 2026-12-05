@@ -13,6 +13,9 @@ import com.worldatlas.bot.service.LocalizationService;
 import com.worldatlas.bot.service.TimeService;
 import com.worldatlas.bot.service.CustomCityService;
 import com.worldatlas.bot.service.SupportService;
+import com.worldatlas.bot.service.LandmarkService;
+import org.telegram.telegrambots.meta.api.methods.menubutton.SetChatMenuButton;
+import org.telegram.telegrambots.meta.api.objects.menubutton.MenuButtonWebApp;
 import com.worldatlas.bot.entity.SupportMessage;
 import com.worldatlas.bot.service.ReminderService;
 import com.worldatlas.bot.service.ReminderScheduler;
@@ -59,6 +62,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     private final CityService cityService;
     private final ReminderService reminderService;
     private final SupportService supportService;
+    private final LandmarkService landmarkService;
     private final TelegramRetryService retryService;
     private final RateLimitService rateLimitService;
     private final com.worldatlas.bot.service.ErrorNotifier errorNotifier;
@@ -90,7 +94,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     @Value("${app.owner.secret:REMOVED_OWNER_SECRET}")
     private String ownerSecretKey;
 
-    public WorldAtlasBot(DefaultBotOptions options, UserService userService, CityService cityService, LocalizationService localization, TimeService timeService, CustomCityService customCityService, ReminderService reminderService, SupportService supportService, TelegramRetryService retryService, RateLimitService rateLimitService, com.worldatlas.bot.service.ErrorNotifier errorNotifier, com.worldatlas.bot.service.FeatureFlagService featureFlagService, String botUsername, String botToken) {
+    public WorldAtlasBot(DefaultBotOptions options, UserService userService, CityService cityService, LocalizationService localization, TimeService timeService, CustomCityService customCityService, ReminderService reminderService, SupportService supportService, LandmarkService landmarkService, TelegramRetryService retryService, RateLimitService rateLimitService, com.worldatlas.bot.service.ErrorNotifier errorNotifier, com.worldatlas.bot.service.FeatureFlagService featureFlagService, String botUsername, String botToken) {
         super(options, botToken);
         this.userService = userService;
         this.cityService = cityService;
@@ -99,6 +103,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         this.customCityService = customCityService;
         this.reminderService = reminderService;
         this.supportService = supportService;
+        this.landmarkService = landmarkService;
         this.retryService = retryService;
         this.rateLimitService = rateLimitService;
         this.errorNotifier = errorNotifier;
@@ -170,6 +175,23 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         } catch (Exception e) {
             System.out.println("❌ Ошибка установки команд: " + e.getMessage());
             e.printStackTrace();
+        }
+    }
+
+
+    @Override
+    public void onRegister() {
+        try {
+            SetChatMenuButton menuBtn = new SetChatMenuButton();
+            MenuButtonWebApp webAppBtn = MenuButtonWebApp.builder()
+                .text("WorldAtlas")
+                .webAppInfo(new WebAppInfo("https://worldatlas-spring.onrender.com/app/index.html?v=4"))
+                .build();
+            menuBtn.setMenuButton(webAppBtn);
+            execute(menuBtn);
+            System.out.println("Menu button set");
+        } catch (Exception e) {
+            System.out.println("Menu button error: " + e.getMessage());
         }
     }
 
