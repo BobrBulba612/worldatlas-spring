@@ -1064,9 +1064,12 @@ public String getCityInfoWithWeather(City city, String lang, String timeFormat, 
                 if (homeCity != null) {
                     String homeDisplayName = getCityNameLocalized(homeCity, lang);
                     
-                    java.time.ZonedDateTime nowCity = java.time.ZonedDateTime.now(java.time.ZoneId.of(city.getTimezone()));
-                    java.time.ZonedDateTime nowHome = java.time.ZonedDateTime.now(java.time.ZoneId.of(homeCity.getTimezone()));
-                    long diffMinutes = java.time.Duration.between(nowHome, nowCity).toMinutes();
+                    java.time.ZoneId zoneCity = java.time.ZoneId.of(city.getTimezone());
+                    java.time.ZoneId zoneHome = java.time.ZoneId.of(homeCity.getTimezone());
+                    java.time.Instant now = java.time.Instant.now();
+                    int offsetCity = zoneCity.getRules().getOffset(now).getTotalSeconds();
+                    int offsetHome = zoneHome.getRules().getOffset(now).getTotalSeconds();
+                    long diffMinutes = (offsetCity - offsetHome) / 60;
                     long hours = Math.abs(diffMinutes) / 60;
                     long minutes = Math.abs(diffMinutes) % 60;
                     String sign = diffMinutes >= 0 ? "+" : "-";

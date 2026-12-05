@@ -44,7 +44,7 @@ public class User {
     @Column(name = "city_name")
     private Set<String> favorites = new HashSet<>();
     
-    public enum Role { USER, MODERATOR, ADMIN, OWNER }
+    public enum Role { USER, MODERATOR, SUPPORT, ADMIN, OWNER }
 
 
     public Boolean getShowWeather() {
