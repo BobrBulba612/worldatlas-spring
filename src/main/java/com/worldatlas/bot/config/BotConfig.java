@@ -30,7 +30,7 @@ public class BotConfig {
                                        LocalizationService localization,
                                        TimeService timeService,
                                        CustomCityService customCityService,
-                                       ReminderService reminderService, SupportService supportService,
+                                       ReminderService reminderService, SupportService supportService, LandmarkService landmarkService,
                                        com.worldatlas.bot.service.TelegramRetryService retryService,
                                        com.worldatlas.bot.service.RateLimitService rateLimitService,
                                        com.worldatlas.bot.service.ErrorNotifier errorNotifier,
@@ -48,7 +48,7 @@ public class BotConfig {
             DefaultBotOptions options = new DefaultBotOptions();
             System.out.println("ℹ️ Работаем без прокси (прямое подключение)");
 
-            WorldAtlasBot bot = new WorldAtlasBot(options, userService, cityService, localization, timeService, customCityService, reminderService, supportService, retryService, rateLimitService, errorNotifier, featureFlagService, botUsername, botToken);
+            WorldAtlasBot bot = new WorldAtlasBot(options, userService, cityService, localization, timeService, customCityService, reminderService, supportService, landmarkService, retryService, rateLimitService, errorNotifier, featureFlagService, botUsername, botToken);
             botInstance = bot;
 
             TelegramBotsApi botsApi = new TelegramBotsApi(DefaultBotSession.class);
