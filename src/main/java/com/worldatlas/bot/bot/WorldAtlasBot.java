@@ -2113,6 +2113,12 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 "• Java 21 + Spring Boot\n" +
                 "• PostgreSQL (Neon)\n" +
                 "• Хостинг: Render\n\n" +
+                "💡 Последние обновления:</b>\n" +
+                "• 🎧 Ранг поддержки (SUPPORT)\n" +
+                "• 📊 Статистика /stats\n" +
+                "• 📦 Экспорт данных /export\n" +
+                "• 🌍 Mini App с тёмной темой\n" +
+                "• ⭐ Донат через Telegram Stars\n\n" +
                 "💡 Есть вопросы или предложения? Пишите /support!";
             
             sendMsg(chatId, aboutText);
@@ -2181,22 +2187,38 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             return;
         }
 
-        // === /users (только для админа) ===
+        // === /users (активные, только для админа) ===
         if (text.equals("/users")) {
             if (user.getRole() != User.Role.ADMIN && user.getRole() != User.Role.OWNER) {
                 sendMsg(chatId, "❌ Доступ запрещён.");
                 return;
             }
             List<User> allUsers = userService.getAllUsers();
-            StringBuilder sb = new StringBuilder("👥 <b>Пользователи бота (" + allUsers.size() + "):</b>\n\n");
-            int count = 0;
+            StringBuilder sb = new StringBuilder("👥 <b>Активные пользователи:</b>\n\n");
+            int active = 0;
+            int blocked = 0;
             for (User u : allUsers) {
+                boolean isActive = true;
+                try {
+                    org.telegram.telegrambots.meta.api.methods.send.SendChatAction act =
+                        new org.telegram.telegrambots.meta.api.methods.send.SendChatAction();
+                    act.setChatId(String.valueOf(u.getChatId()));
+                    act.setAction(org.telegram.telegrambots.meta.api.methods.ActionType.TYPING);
+                    execute(act);
+                } catch (Exception e) {
+                    if (e.getMessage() != null && e.getMessage().contains("403")) {
+                        isActive = false;
+                        blocked++;
+                    }
+                }
+                if (!isActive) continue;
                 String display = u.getUsername() != null && !u.getUsername().isEmpty() ? "@" + u.getUsername() :
                     (u.getFirstName() != null && !u.getFirstName().isEmpty() ? u.getFirstName() : "ID:" + u.getChatId());
                 sb.append("• ").append(display).append("\n");
-                count++;
-                if (count >= 50) { sb.append("\n... и ещё ").append(allUsers.size() - 50); break; }
+                active++;
+                if (active >= 50) { sb.append("\n..."); break; }
             }
+            sb.append("\n✅ Активных: ").append(active).append(" | ❌ Заблокировали: ").append(blocked);
             sendMsg(chatId, sb.toString());
             return;
         }
@@ -2767,11 +2789,21 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         List<KeyboardRow> rows = new ArrayList<>();
         if ("en".equals(lang)) {
             rows.add(createRow("🔍 Search", "⭐ Favorites"));
+            KeyboardRow webRowEn = new KeyboardRow();
+            KeyboardButton webBtnEn = new KeyboardButton("🌍 Mini App");
+            webBtnEn.setWebApp(new WebAppInfo("https://worldatlas-spring.onrender.com/app/index.html?v=3"));
+            webRowEn.add(webBtnEn);
+            rows.add(webRowEn);
             rows.add(createRow("📥 Download", "⚙️ Settings"));
             rows.add(createRow("🏙️ Custom City", "📖 Help"));
             rows.add(createRow("💬 Support", "❌ Cancel"));
         } else {
             rows.add(createRow("🔍 Поиск", "⭐ Избранное"));
+            KeyboardRow webRowRu = new KeyboardRow();
+            KeyboardButton webBtnRu = new KeyboardButton("🌍 Мини-приложение");
+            webBtnRu.setWebApp(new WebAppInfo("https://worldatlas-spring.onrender.com/app/index.html?v=3"));
+            webRowRu.add(webBtnRu);
+            rows.add(webRowRu);
             rows.add(createRow("📥 Скачать", "⚙️ Настройки"));
             rows.add(createRow("🏙️ Пользовательский город", "📖 Помощь"));
             rows.add(createRow("💬 Поддержка", "❌ Отмена"));
