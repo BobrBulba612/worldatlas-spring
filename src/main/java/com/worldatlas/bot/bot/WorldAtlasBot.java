@@ -1,5 +1,6 @@
 package com.worldatlas.bot.bot;
 
+import org.telegram.telegrambots.meta.api.objects.webapp.WebAppInfo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -80,6 +81,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     private static final String STATE_WAITING_SUBSCRIPTION = "WAITING_SUBSCRIPTION";
     private static final String STATE_WAITING_REMINDER_CITY = "WAITING_REMINDER_CITY";
     private static final String STATE_WAITING_REMINDER_TIME = "WAITING_REMINDER_TIME";
+    private static final String STATE_WAITING_SUPPORT = "WAITING_SUPPORT";
     private static final String STATE_WAITING_REMINDER_TEXT = "WAITING_REMINDER_TEXT";
     private static final String STATE_WAITING_REMINDER_DAYS = "WAITING_REMINDER_DAYS";
     private static final String STATE_WAITING_CUSTOM_CITY_NAME = "WAITING_CUSTOM_CITY_NAME";
@@ -290,7 +292,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 payload.put("description", "en".equals(lang) ? "Help keep the bot running!\n\n💡 Type /donate 10 (where 10 is the amount in stars)" : "Помогите боту работать стабильно!\n\n💡 Напишите /donate 10 (где 10 — сумма в звёздах)");
                 payload.put("payload", "donate_" + chatId + "_" + System.currentTimeMillis());
                 payload.put("currency", "XTR");
-                payload.put("provider_token", "");
+                payload.put("provider_token", "x");
                 
                 java.util.List<java.util.Map<String, Object>> prices = new java.util.ArrayList<>();
                 java.util.Map<String, Object> priceItem = new java.util.HashMap<>();
@@ -1328,10 +1330,10 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         }
         // ========== ПОДДЕРЖКА ==========
         if (text.equals("💬 Поддержка") || text.equals("💬 Support") || text.equals("/support")) {
+            userStates.put(chatId, STATE_WAITING_SUPPORT);
             sendMsg(chatId, "en".equals(lang) ?
-                "💬 Support\n\nSend your question like this:\n/support your question\n\nExample:\n/support the time converter is not working\n\n📧 Response time: up to 24 hours. Max 1 message per minute." :
-                "💬 Поддержка\n\nОтправьте ваш вопрос так:\n/support ваш вопрос\n\nПример:\n/support не работает конвертер времени\n\n📧 Время ответа: до 24 часов. Не чаще 1 сообщения в минуту.",
-                getMainMenuKeyboard(lang));
+                "💬 <b>Support</b>\n\nJust type your message and send it.\nWe'll reply within 24 hours.\n\n⚠️ Max 1 message per minute." :
+                "💬 <b>Поддержка</b>\n\nПросто напишите ваше сообщение и отправьте.\nМы ответим в течение 24 часов.\n\n⚠️ Не чаще 1 сообщения в минуту.");
             return;
         }
 
@@ -1730,6 +1732,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                         case OWNER -> "💎";
                         case ADMIN -> "👑";
                         case MODERATOR -> "🛡️";
+                        case SUPPORT -> "🎧";
                         case USER -> "👤";
                     };
                     body.append(count + 1).append(". ").append(roleEmoji).append(" ").append(name).append(" (<code>").append(u.getChatId()).append("</code>)\n");
@@ -2999,6 +3002,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                         case OWNER -> "💎";
                         case ADMIN -> "👑";
                         case MODERATOR -> "🛡️";
+                        case SUPPORT -> "🎧";
                         case USER -> "👤";
                     };
                     body.append(count + 1).append(". ").append(roleEmoji).append(" ").append(name).append(" (<code>").append(u.getChatId()).append("</code>)\n");
@@ -3114,6 +3118,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                         case OWNER -> "💎";
                         case ADMIN -> "👑";
                         case MODERATOR -> "🛡️";
+                        case SUPPORT -> "🎧";
                         case USER -> "👤";
                     };
                     body.append(count + 1).append(". ").append(roleEmoji).append(" ").append(name).append(" (<code>").append(u.getChatId()).append("</code>)\n");
