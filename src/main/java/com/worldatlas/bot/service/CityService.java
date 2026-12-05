@@ -1056,6 +1056,30 @@ public String getCityInfoWithWeather(City city, String lang, String timeFormat, 
             // Игнорируем ошибки получения праздников
         }
         
+        // === ДОБАВЛЯЕМ ДОМАШНИЙ ГОРОД (если включено) ===
+        if (user != null && user.isShowHomeComparison()) {
+            String homeCityName = user.getHomeCity();
+            if (homeCityName != null && !homeCityName.equalsIgnoreCase(city.getName())) {
+                City homeCity = findCity(homeCityName);
+                if (homeCity != null) {
+                    String homeDisplayName = getCityNameLocalized(homeCity, lang);
+                    
+                    java.time.ZonedDateTime nowCity = java.time.ZonedDateTime.now(java.time.ZoneId.of(city.getTimezone()));
+                    java.time.ZonedDateTime nowHome = java.time.ZonedDateTime.now(java.time.ZoneId.of(homeCity.getTimezone()));
+                    long diffMinutes = java.time.Duration.between(nowHome, nowCity).toMinutes();
+                    long hours = Math.abs(diffMinutes) / 60;
+                    long minutes = Math.abs(diffMinutes) % 60;
+                    String sign = diffMinutes >= 0 ? "+" : "-";
+                    String diffStr = hours > 0 ? sign + hours + " ч." + (minutes > 0 ? " " + minutes + " мин." : "") : sign + minutes + " мин.";
+                    if (diffMinutes == 0) diffStr = "время совпадает";
+                    
+                    baseInfo += "\n━━━━━━━━━━━━━━━━\n" +
+                        "🏠 <b>Относительно дома (" + homeDisplayName + ")</b>\n" +
+                        "⏰ Разница: <b>" + diffStr + "</b>";
+                }
+            }
+        }
+        
         return baseInfo;
     }
     
