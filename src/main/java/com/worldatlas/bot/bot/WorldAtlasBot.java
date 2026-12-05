@@ -2163,6 +2163,79 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         }
 
         System.out.println("🔍 SEARCHING CITY: " + text);
+        // === /download ===
+        if (text.equals("/download") || text.equals("📥 Скачать")) {
+            String dlText = "en".equals(lang) ?
+                "📥 <b>Download WorldAtlas</b>\n\n" +
+                "🤖 Android: https://worldatlas-spring.onrender.com/app/worldatlas.apk\n" +
+                "💻 Windows/Mac/Linux: https://worldatlas-spring.onrender.com/app/index.html\n\n" +
+                "💡 Or use Mini App directly in Telegram!" :
+                "📥 <b>Скачать WorldAtlas</b>\n\n" +
+                "🤖 Android: https://worldatlas-spring.onrender.com/app/worldatlas.apk\n" +
+                "💻 Windows/Mac/Linux: https://worldatlas-spring.onrender.com/app/index.html\n\n" +
+                "💡 Или используйте Мини-приложение прямо в Telegram!";
+            sendMsg(chatId, dlText);
+            return;
+        }
+
+        // === /users (только для админа) ===
+        if (text.equals("/users")) {
+            if (user.getRole() != User.Role.ADMIN && user.getRole() != User.Role.OWNER) {
+                sendMsg(chatId, "❌ Доступ запрещён.");
+                return;
+            }
+            List<User> allUsers = userService.getAllUsers();
+            StringBuilder sb = new StringBuilder("👥 <b>Пользователи бота (" + allUsers.size() + "):</b>\n\n");
+            int count = 0;
+            for (User u : allUsers) {
+                String display = u.getUsername() != null && !u.getUsername().isEmpty() ? "@" + u.getUsername() :
+                    (u.getFirstName() != null && !u.getFirstName().isEmpty() ? u.getFirstName() : "ID:" + u.getChatId());
+                sb.append("• ").append(display).append("\n");
+                count++;
+                if (count >= 50) { sb.append("\n... и ещё ").append(allUsers.size() - 50); break; }
+            }
+            sendMsg(chatId, sb.toString());
+            return;
+        }
+
+        // === /stats (статистика для админа) ===
+        if (text.equals("/stats")) {
+            if (user.getRole() != User.Role.ADMIN && user.getRole() != User.Role.OWNER) {
+                sendMsg(chatId, "❌ Доступ запрещён.");
+                return;
+            }
+            List<User> allUsers = userService.getAllUsers();
+            long withHome = allUsers.stream().filter(u -> u.getHomeCity() != null).count();
+            long withFavs = allUsers.stream().filter(u -> u.getFavorites() != null && !u.getFavorites().isEmpty()).count();
+            long ruUsers = allUsers.stream().filter(u -> "ru".equals(u.getLanguage())).count();
+            long enUsers = allUsers.stream().filter(u -> "en".equals(u.getLanguage())).count();
+            String stats = "📊 <b>Статистика бота</b>\n\n" +
+                "👥 Всего пользователей: <b>" + allUsers.size() + "</b>\n" +
+                "🏠 С домашним городом: <b>" + withHome + "</b>\n" +
+                "⭐ С избранным: <b>" + withFavs + "</b>\n" +
+                "🇷🇺 Русский: <b>" + ruUsers + "</b>\n" +
+                "🇬🇧 English: <b>" + enUsers + "</b>\n\n" +
+                "📅 Дата: " + java.time.LocalDate.now();
+            sendMsg(chatId, stats);
+            return;
+        }
+
+        // === /export (экспорт данных пользователя) ===
+        if (text.equals("/export")) {
+            StringBuilder export = new StringBuilder();
+            export.append("📦 <b>Ваши данные WorldAtlas</b>\n\n");
+            export.append("🆔 ID: ").append(chatId).append("\n");
+            export.append("🌐 Язык: ").append(user.getLanguage()).append("\n");
+            export.append("🕐 Формат: ").append(user.getTimeFormat()).append("\n");
+            export.append("🏠 Домашний город: ").append(user.getHomeCity() != null ? user.getHomeCity() : "не задан").append("\n");
+            export.append("⭐ Избранное: ").append(user.getFavorites() != null ? String.join(", ", user.getFavorites()) : "пусто").append("\n");
+            export.append("🎨 Сравнение с домом: ").append(user.isShowHomeComparison() ? "вкл" : "выкл").append("\n");
+            export.append("🌤️ Погода: ").append(user.getShowWeather() != null && user.getShowWeather() ? "вкл" : "выкл").append("\n");
+            export.append("🌅 Восход/закат: ").append(user.getShowSunriseSunset() != null && user.getShowSunriseSunset() ? "вкл" : "выкл").append("\n");
+            sendMsg(chatId, export.toString());
+            return;
+        }
+
         City city = cityService.findCity(text);
         System.out.println("🔍 CITY FOUND: " + (city != null ? city.getName() : "null"));
         
