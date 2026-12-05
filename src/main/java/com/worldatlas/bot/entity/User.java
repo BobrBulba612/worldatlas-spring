@@ -32,6 +32,9 @@ public class User {
 
     @Column(name = "show_sunrise_sunset")
     private Boolean showSunriseSunset = true;
+
+    @Column(nullable = false)
+    private Boolean showLandmark = true;
     private boolean subscribed = false;
     
     @Enumerated(EnumType.STRING)
@@ -44,6 +47,9 @@ public class User {
     @Column(name = "city_name")
     private Set<String> favorites = new HashSet<>();
     
+    public Boolean getShowLandmark() { return showLandmark; }
+    public void setShowLandmark(Boolean showLandmark) { this.showLandmark = showLandmark; }
+
     public enum Role { USER, MODERATOR, SUPPORT, ADMIN, OWNER }
 
 
