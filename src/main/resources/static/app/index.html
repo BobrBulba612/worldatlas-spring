@@ -48,51 +48,51 @@ body.dark{--bg:#1c1c1e;--text:#fff;--card:#2c2c2e;--hint:#98989f;--border:#38383
 <body class="light">
 
 <div id="tab-home" class="tab active">
-<input type="text" class="search" id="searchInput" placeholder="🔍 Поиск города...">
-<div id="citiesList"><div class="empty">Введите название города<br>например: Москва, London, Tokyo</div></div>
+<input type="text" class="search" id="searchInput" placeholder="ð ÐÐ¾Ð¸ÑÐº Ð³Ð¾ÑÐ¾Ð´Ð°...">
+<div id="citiesList"><div class="empty">ÐÐ²ÐµÐ´Ð¸ÑÐµ Ð½Ð°Ð·Ð²Ð°Ð½Ð¸Ðµ Ð³Ð¾ÑÐ¾Ð´Ð°<br>Ð½Ð°Ð¿ÑÐ¸Ð¼ÐµÑ: ÐÐ¾ÑÐºÐ²Ð°, London, Tokyo</div></div>
 </div>
 
 <div id="tab-favs" class="tab">
-<div class="section">⭐ Избранные города</div>
-<div id="favsList"><div class="empty">Загрузка...</div></div>
+<div class="section">â­ ÐÐ·Ð±ÑÐ°Ð½Ð½ÑÐµ Ð³Ð¾ÑÐ¾Ð´Ð°</div>
+<div id="favsList"><div class="empty">ÐÐ°Ð³ÑÑÐ·ÐºÐ°...</div></div>
 </div>
 
 <div id="tab-profile" class="tab">
-<div class="section">👤 Профиль</div>
-<div class="card"><div class="card-title" id="pName">Загрузка...</div><div class="card-sub" id="pId"></div></div>
-<div class="section">🏠 Домашний город</div>
-<div class="card"><div class="card-title" id="pHome">Не установлен</div><button class="btn btn-sm" id="btnSetHome" style="margin-top:8px">Задать</button></div>
-<div class="section">⏰ Напоминалка</div>
-<div class="card"><div class="card-sub" id="pReminder">Не установлена</div></div>
+<div class="section">ð¤ ÐÑÐ¾ÑÐ¸Ð»Ñ</div>
+<div class="card"><div class="card-title" id="pName">ÐÐ°Ð³ÑÑÐ·ÐºÐ°...</div><div class="card-sub" id="pId"></div></div>
+<div class="section">ð  ÐÐ¾Ð¼Ð°ÑÐ½Ð¸Ð¹ Ð³Ð¾ÑÐ¾Ð´</div>
+<div class="card"><div class="card-title" id="pHome">ÐÐµ ÑÑÑÐ°Ð½Ð¾Ð²Ð»ÐµÐ½</div><button class="btn btn-sm" id="btnSetHome" style="margin-top:8px">ÐÐ°Ð´Ð°ÑÑ</button></div>
+<div class="section">â° ÐÐ°Ð¿Ð¾Ð¼Ð¸Ð½Ð°Ð»ÐºÐ°</div>
+<div class="card"><div class="card-sub" id="pReminder">ÐÐµ ÑÑÑÐ°Ð½Ð¾Ð²Ð»ÐµÐ½Ð°</div></div>
 </div>
 
 <div id="tab-settings" class="tab">
-<div class="section">⚙️ Основные</div>
+<div class="section">âï¸ ÐÑÐ½Ð¾Ð²Ð½ÑÐµ</div>
 <div class="card">
-<div class="row"><span>🌐 Язык</span><button class="btn btn-sm" id="btnLang">RU</button></div>
-<div class="row"><span>🕐 Формат</span><button class="btn btn-sm" id="btnFormat">24ч</button></div>
-<div class="row"><span>🌙 Тема</span><button class="btn btn-sm" id="btnTheme">Светлая</button></div>
+<div class="row"><span>ð Ð¯Ð·ÑÐº</span><button class="btn btn-sm" id="btnLang">RU</button></div>
+<div class="row"><span>ð Ð¤Ð¾ÑÐ¼Ð°Ñ</span><button class="btn btn-sm" id="btnFormat">24Ñ</button></div>
+<div class="row"><span>ð Ð¢ÐµÐ¼Ð°</span><button class="btn btn-sm" id="btnTheme">Ð¡Ð²ÐµÑÐ»Ð°Ñ</button></div>
 </div>
-<div class="section">🎨 Карточка города</div>
+<div class="section">ð¨ ÐÐ°ÑÑÐ¾ÑÐºÐ° Ð³Ð¾ÑÐ¾Ð´Ð°</div>
 <div class="card">
-<div class="row"><span>🏠 Сравнение с домом</span><div class="toggle" id="togHome"></div></div>
-<div class="row"><span>🌤️ Погода</span><div class="toggle" id="togWeather"></div></div>
-<div class="row"><span>🌅 Восход/закат</span><div class="toggle" id="togSunrise"></div></div>
-<div class="row"><span>📸 Достопримечательности</span><div class="toggle" id="togLandmark"></div></div>
+<div class="row"><span>ð  Ð¡ÑÐ°Ð²Ð½ÐµÐ½Ð¸Ðµ Ñ Ð´Ð¾Ð¼Ð¾Ð¼</span><div class="toggle" id="togHome"></div></div>
+<div class="row"><span>ð¤ï¸ ÐÐ¾Ð³Ð¾Ð´Ð°</span><div class="toggle" id="togWeather"></div></div>
+<div class="row"><span>ð ÐÐ¾ÑÑÐ¾Ð´/Ð·Ð°ÐºÐ°Ñ</span><div class="toggle" id="togSunrise"></div></div>
+<div class="row"><span>ð¸ ÐÐ¾ÑÑÐ¾Ð¿ÑÐ¸Ð¼ÐµÑÐ°ÑÐµÐ»ÑÐ½Ð¾ÑÑÐ¸</span><div class="toggle" id="togLandmark"></div></div>
 </div>
 </div>
 
 <div id="tab-admin" class="tab">
-<div class="section">🔐 Панель управления</div>
-<div id="adminContent"><div class="empty">Нет доступа</div></div>
+<div class="section">ð ÐÐ°Ð½ÐµÐ»Ñ ÑÐ¿ÑÐ°Ð²Ð»ÐµÐ½Ð¸Ñ</div>
+<div id="adminContent"><div class="empty">ÐÐµÑ Ð´Ð¾ÑÑÑÐ¿Ð°</div></div>
 </div>
 
 <div class="nav">
-<div class="nav-item active" data-tab="home"><span class="nav-icon">🕒</span>Главная</div>
-<div class="nav-item" data-tab="favs"><span class="nav-icon">⭐</span>Избранное</div>
-<div class="nav-item" data-tab="profile"><span class="nav-icon">👤</span>Профиль</div>
-<div class="nav-item" data-tab="settings"><span class="nav-icon">⚙️</span>Настройки</div>
-<div class="nav-item" data-tab="admin"><span class="nav-icon">🔐</span>Админ</div>
+<div class="nav-item active" data-tab="home"><span class="nav-icon">ð</span>ÐÐ»Ð°Ð²Ð½Ð°Ñ</div>
+<div class="nav-item" data-tab="favs"><span class="nav-icon">â­</span>ÐÐ·Ð±ÑÐ°Ð½Ð½Ð¾Ðµ</div>
+<div class="nav-item" data-tab="profile"><span class="nav-icon">ð¤</span>ÐÑÐ¾ÑÐ¸Ð»Ñ</div>
+<div class="nav-item" data-tab="settings"><span class="nav-icon">âï¸</span>ÐÐ°ÑÑÑÐ¾Ð¹ÐºÐ¸</div>
+<div class="nav-item" data-tab="admin"><span class="nav-icon">ð</span>ÐÐ´Ð¼Ð¸Ð½</div>
 </div>
 
 <script>
@@ -119,8 +119,8 @@ try{const r=await fetch(API+'/state?'+P());S=await r.json();if(S.error)return;up
 }
 function updateUI(){
 document.getElementById('btnLang').textContent=S.lang==='ru'?'RU':'EN';
-document.getElementById('btnFormat').textContent=S.timeFormat==='24'?'24ч':'12ч';
-document.getElementById('btnTheme').textContent=theme==='light'?'Светлая':'Тёмная';
+document.getElementById('btnFormat').textContent=S.timeFormat==='24'?'24Ñ':'12Ñ';
+document.getElementById('btnTheme').textContent=theme==='light'?'Ð¡Ð²ÐµÑÐ»Ð°Ñ':'Ð¢ÑÐ¼Ð½Ð°Ñ';
 setTog('togHome',S.showHomeComparison!==false);
 setTog('togWeather',S.showWeather!==false);
 setTog('togSunrise',S.showSunriseSunset!==false);
@@ -129,7 +129,7 @@ setTog('togLandmark',S.showLandmark!==false);
 function setTog(id,v){const e=document.getElementById(id);v?e.classList.add('on'):e.classList.remove('on');}
 
 // THEME
-document.getElementById('btnTheme').onclick=()=>{theme=theme==='light'?'dark':'light';localStorage.setItem('wa_theme',theme);document.body.className=theme;document.getElementById('btnTheme').textContent=theme==='light'?'Светлая':'Тёмная';};
+document.getElementById('btnTheme').onclick=()=>{theme=theme==='light'?'dark':'light';localStorage.setItem('wa_theme',theme);document.body.className=theme;document.getElementById('btnTheme').textContent=theme==='light'?'Ð¡Ð²ÐµÑÐ»Ð°Ñ':'Ð¢ÑÐ¼Ð½Ð°Ñ';};
 document.getElementById('btnLang').onclick=async()=>{await postSettings({lang:S.lang==='ru'?'en':'ru'});};
 document.getElementById('btnFormat').onclick=async()=>{await postSettings({format:S.timeFormat==='24'?'12':'24'});};
 ['togHome','togWeather','togSunrise','togLandmark'].forEach(id=>{
@@ -140,23 +140,23 @@ document.getElementById(id).onclick=function(){S[key]=!S[key];this.classList.tog
 async function postSettings(d){d.initData=tg.initData||'';await fetch(API+'/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});await loadState();}
 
 // HOME CITY
-document.getElementById('btnSetHome').onclick=async()=>{const c=prompt('Введите домашний город:');if(!c)return;await fetch(API+'/home',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:c.toLowerCase(),initData:tg.initData||''})});await loadState();alert('✅ Обновлено!');};
+document.getElementById('btnSetHome').onclick=async()=>{const c=prompt('ÐÐ²ÐµÐ´Ð¸ÑÐµ Ð´Ð¾Ð¼Ð°ÑÐ½Ð¸Ð¹ Ð³Ð¾ÑÐ¾Ð´:');if(!c)return;await fetch(API+'/home',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:c.toLowerCase(),initData:tg.initData||''})});await loadState();alert('â ÐÐ±Ð½Ð¾Ð²Ð»ÐµÐ½Ð¾!');};
 
 // SEARCH
-let st;document.getElementById('searchInput').addEventListener('input',function(){clearTimeout(st);const q=this.value.trim();st=setTimeout(()=>q.length>=2?searchCities(q):document.getElementById('citiesList').innerHTML='<div class="empty">Введите название города</div>',400);});
+let st;document.getElementById('searchInput').addEventListener('input',function(){clearTimeout(st);const q=this.value.trim();st=setTimeout(()=>q.length>=2?searchCities(q):document.getElementById('citiesList').innerHTML='<div class="empty">ÐÐ²ÐµÐ´Ð¸ÑÐµ Ð½Ð°Ð·Ð²Ð°Ð½Ð¸Ðµ Ð³Ð¾ÑÐ¾Ð´Ð°</div>',400);});
 async function searchCities(q){
-const el=document.getElementById('citiesList');el.innerHTML='<div class="empty">Поиск...</div>';
+const el=document.getElementById('citiesList');el.innerHTML='<div class="empty">ÐÐ¾Ð¸ÑÐº...</div>';
 try{const p=P();p.set('q',q);const r=await fetch(API+'/cities/search?'+p);const cities=await r.json();
-if(!cities.length){el.innerHTML='<div class="empty">Ничего не найдено</div>';return;}
-el.innerHTML=cities.map(c=>'<div class="card" data-key="'+c.key+'"><div class="card-title">'+c.name+'</div><div class="card-sub">'+(c.country||'')+'</div><div class="time" id="t-'+c.key+'">--:--</div><div class="card-sub" id="d-'+c.key+'"></div>'+(S.showHomeComparison!==false&&S.homeCity&&S.homeCity.key!==c.key?'<div class="diff" id="df-'+c.key+'">🏠 ...</div>':'')+'<img class="photo" id="ph-'+c.key+'" style="display:none" alt="photo">'+'</div>').join('');
+if(!cities.length){el.innerHTML='<div class="empty">ÐÐ¸ÑÐµÐ³Ð¾ Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½Ð¾</div>';return;}
+el.innerHTML=cities.map(c=>'<div class="card" data-key="'+c.key+'"><div class="card-title">'+c.name+'</div><div class="card-sub">'+(c.country||'')+'</div><div class="time" id="t-'+c.key+'">--:--</div><div class="card-sub" id="d-'+c.key+'"></div>'+(S.showHomeComparison!==false&&S.homeCity&&S.homeCity.key!==c.key?'<div class="diff" id="df-'+c.key+'">ð  ...</div>':'')+'<img class="photo" id="ph-'+c.key+'" style="display:none" alt="photo">'+'</div>').join('');
 cities.forEach(c=>loadTime(c.key));
-}catch(e){el.innerHTML='<div class="empty">Ошибка</div>';}
+}catch(e){el.innerHTML='<div class="empty">ÐÑÐ¸Ð±ÐºÐ°</div>';}
 }
 async function loadTime(key){
 try{const p=P();p.set('key',key);const r=await fetch(API+'/city/info?'+p);const d=await r.json();if(!d.ok)return;
 const te=document.getElementById('t-'+key),de=document.getElementById('d-'+key);
 if(te)te.textContent=d.currentTime;if(de)de.textContent=d.currentDate+' ('+d.dayOfWeek+')';
-if(S.showHomeComparison!==false&&S.homeCity&&S.homeCity.key!==key){const dp=P();dp.set('city1',key);dp.set('city2',S.homeCity.key);const dr=await fetch(API+'/diff?'+dp);const dd=await dr.json();const df=document.getElementById('df-'+key);if(df&&dd.ok)df.textContent='🏠 '+dd.diff+' от дома';}
+if(S.showHomeComparison!==false&&S.homeCity&&S.homeCity.key!==key){const dp=P();dp.set('city1',key);dp.set('city2',S.homeCity.key);const dr=await fetch(API+'/diff?'+dp);const dd=await dr.json();const df=document.getElementById('df-'+key);if(df&&dd.ok)df.textContent='ð  '+dd.diff+' Ð¾Ñ Ð´Ð¾Ð¼Ð°';}
 if(S.showLandmark!==false){const pp=P();pp.set('city',key);const pr=await fetch(API+'/city/photo?'+pp);const pd=await pr.json();if(pd.ok&&pd.url){const ph=document.getElementById('ph-'+key);if(ph){ph.src=pd.url;ph.style.display='block';}}}
 }catch(e){}
 }
@@ -164,59 +164,64 @@ document.getElementById('citiesList').addEventListener('click',e=>{const c=e.tar
 
 // FAVORITES
 async function renderFavs(){
-const el=document.getElementById('favsList');
-const favs=S.favorites||[];
-if(!favs.length){el.innerHTML='<div class="empty">Нет избранных городов.<br>Добавьте ч�Input').value=key;searchCities(key);};
-window.removeFav=async(key)=>{if(!confirm('Удалить из избранного?'))return;await fetch(API+'/favorites/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,initData:tg.initData||''})});await loadState();renderFavs();};
+var el=document.getElementById("favsList");
+var favs=S.favorites||[];
+if(!favs.length){el.innerHTML="<div class=\"empty\">No favorites yet</div>";return;}
+var html="";
+for(var i=0;i<favs.length;i++){var f=favs[i];html+="<div class=\"card\"><div class=\"card-title\">"+f.name+"</div><div class=\"fav-actions\"><button class=\"btn btn-sm\" onclick=\"viewFav(\x27"+f.key+"\x27)\">View</button><button class=\"btn btn-sm btn-danger\" onclick=\"removeFav(\x27"+f.key+"\x27)\">Remove</button></div></div>";}
+el.innerHTML=html;
+}
+window.viewFav=function(key){document.querySelector("[data-tab=home]").click();document.getElementById("searchInput").value=key;searchCities(key);};
+window.removeFav=async function(key){if(!confirm("Remove?"))return;await fetch(API+"/favorites/remove",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:key,initData:tg.initData||""})});await loadState();renderFavs();};
 
 // PROFILE
 function renderProfile(){
 const u=tg.initDataUnsafe?.user;
-document.getElementById('pName').textContent=u?(u.first_name||'')+' '+(u.last_name||''):'Пользователь';
-document.getElementById('pId').textContent=u?'@'+(u.username||'')+' • ID: '+u.id:'';
-document.getElementById('pHome').textContent=S.homeCity?S.homeCity.name:'Не установлен';
+document.getElementById('pName').textContent=u?(u.first_name||'')+' '+(u.last_name||''):'ÐÐ¾Ð»ÑÐ·Ð¾Ð²Ð°ÑÐµÐ»Ñ';
+document.getElementById('pId').textContent=u?'@'+(u.username||'')+' â¢ ID: '+u.id:'';
+document.getElementById('pHome').textContent=S.homeCity?S.homeCity.name:'ÐÐµ ÑÑÑÐ°Ð½Ð¾Ð²Ð»ÐµÐ½';
 const rem=S.reminder;
-document.getElementById('pReminder').innerHTML=rem?'⏰ '+rem.city+' в '+rem.time+'<br>📝 '+rem.text:'Не установлена';
+document.getElementById('pReminder').innerHTML=rem?'â° '+rem.city+' Ð² '+rem.time+'<br>ð '+rem.text:'ÐÐµ ÑÑÑÐ°Ð½Ð¾Ð²Ð»ÐµÐ½Ð°';
 }
 
 // ADMIN PANEL (role-based)
 async function renderAdmin(){
 const el=document.getElementById('adminContent');
 const role=S.role||'USER';
-if(role==='USER'){el.innerHTML='<div class="empty">🔒 Доступ только для модераторов и выше</div>';return;}
-let html='<div class="card"><div class="card-title">Ваш ранг: <span class="badge badge-'+role.toLowerCase()+'">'+role+'</span></div></div>';
+if(role==='USER'){el.innerHTML='<div class="empty">ð ÐÐ¾ÑÑÑÐ¿ ÑÐ¾Ð»ÑÐºÐ¾ Ð´Ð»Ñ Ð¼Ð¾Ð´ÐµÑÐ°ÑÐ¾ÑÐ¾Ð² Ð¸ Ð²ÑÑÐµ</div>';return;}
+let html='<div class="card"><div class="card-title">ÐÐ°Ñ ÑÐ°Ð½Ð³: <span class="badge badge-'+role.toLowerCase()+'">'+role+'</span></div></div>';
 // MODERATOR+
 if(['MODERATOR','SUPPORT','ADMIN','OWNER'].includes(role)){
-html+='<div class="section">📊 Статистика</div><div class="card" id="adminStats">Загрузка...</div>';
+html+='<div class="section">ð Ð¡ÑÐ°ÑÐ¸ÑÑÐ¸ÐºÐ°</div><div class="card" id="adminStats">ÐÐ°Ð³ÑÑÐ·ÐºÐ°...</div>';
 }
 // SUPPORT+
 if(['SUPPORT','ADMIN','OWNER'].includes(role)){
-html+='<div class="section">💬 Сообщения поддержки</div><div class="card" id="adminSupport">Загрузка...</div>';
+html+='<div class="section">ð¬ Ð¡Ð¾Ð¾Ð±ÑÐµÐ½Ð¸Ñ Ð¿Ð¾Ð´Ð´ÐµÑÐ¶ÐºÐ¸</div><div class="card" id="adminSupport">ÐÐ°Ð³ÑÑÐ·ÐºÐ°...</div>';
 }
 // ADMIN+
 if(['ADMIN','OWNER'].includes(role)){
-html+='<div class="section">👥 Пользователи</div><div class="card" id="adminUsers">Загрузка...</div>';
+html+='<div class="section">ð¥ ÐÐ¾Ð»ÑÐ·Ð¾Ð²Ð°ÑÐµÐ»Ð¸</div><div class="card" id="adminUsers">ÐÐ°Ð³ÑÑÐ·ÐºÐ°...</div>';
 }
 // OWNER only
 if(role==='OWNER'){
-html+='<div class="section">⚙️ Системные действия</div><div class="card"><button class="btn btn-danger" onclick="alert(\'Функция в разработке\')">🔄 Сброс кэша</button></div>';
+html+='<div class="section">âï¸ Ð¡Ð¸ÑÑÐµÐ¼Ð½ÑÐµ Ð´ÐµÐ¹ÑÑÐ²Ð¸Ñ</div><div class="card"><button class="btn btn-danger" onclick="alert(\'Ð¤ÑÐ½ÐºÑÐ¸Ñ Ð² ÑÐ°Ð·ÑÐ°Ð±Ð¾ÑÐºÐµ\')">ð Ð¡Ð±ÑÐ¾Ñ ÐºÑÑÐ°</button></div>';
 }
 el.innerHTML=html;
 // Load stats
 if(['MODERATOR','SUPPORT','ADMIN','OWNER'].includes(role)){
 try{const r=await fetch(API+'/admin/stats?'+P());const d=await r.json();
-document.getElementById('adminStats').innerHTML='<div class="admin-stat"><span>Всего пользователей</span><b>'+d.total+'</b></div><div class="admin-stat"><span>С домашним городом</span><b>'+d.withHome+'</b></div><div class="admin-stat"><span>С избранным</span><b>'+d.withFavs+'</b></div>';
-}catch(e){document.getElementById('adminStats').innerHTML='Ошибка загрузки';}
+document.getElementById('adminStats').innerHTML='<div class="admin-stat"><span>ÐÑÐµÐ³Ð¾ Ð¿Ð¾Ð»ÑÐ·Ð¾Ð²Ð°ÑÐµÐ»ÐµÐ¹</span><b>'+d.total+'</b></div><div class="admin-stat"><span>Ð¡ Ð´Ð¾Ð¼Ð°ÑÐ½Ð¸Ð¼ Ð³Ð¾ÑÐ¾Ð´Ð¾Ð¼</span><b>'+d.withHome+'</b></div><div class="admin-stat"><span>Ð¡ Ð¸Ð·Ð±ÑÐ°Ð½Ð½ÑÐ¼</span><b>'+d.withFavs+'</b></div>';
+}catch(e){document.getElementById('adminStats').innerHTML='ÐÑÐ¸Ð±ÐºÐ° Ð·Ð°Ð³ÑÑÐ·ÐºÐ¸';}
 }
 if(['SUPPORT','ADMIN','OWNER'].includes(role)){
 try{const r=await fetch(API+'/admin/support?'+P());const msgs=await r.json();
-document.getElementById('adminSupport').innerHTML=msgs.length?msgs.slice(0,10).map(m=>'<div style="padding:8px 0;border-bottom:1px solid var(--border)"><b>@'+(m.username||'?')+'</b>: '+m.text.substring(0,80)+'<br><small style="color:var(--hint)">'+m.createdAt+'</small></div>').join(''):'Нет сообщений';
-}catch(e){document.getElementById('adminSupport').innerHTML='Ошибка';}
+document.getElementById('adminSupport').innerHTML=msgs.length?msgs.slice(0,10).map(m=>'<div style="padding:8px 0;border-bottom:1px solid var(--border)"><b>@'+(m.username||'?')+'</b>: '+m.text.substring(0,80)+'<br><small style="color:var(--hint)">'+m.createdAt+'</small></div>').join(''):'ÐÐµÑ ÑÐ¾Ð¾Ð±ÑÐµÐ½Ð¸Ð¹';
+}catch(e){document.getElementById('adminSupport').innerHTML='ÐÑÐ¸Ð±ÐºÐ°';}
 }
 if(['ADMIN','OWNER'].includes(role)){
 try{const r=await fetch(API+'/admin/users?'+P());const users=await r.json();
 document.getElementById('adminUsers').innerHTML=users.slice(0,20).map(u=>'<div class="admin-stat"><span>'+(u.username?'@'+u.username:u.firstName||'ID:'+u.chatId)+'</span><span class="badge badge-'+(u.role||'user').toLowerCase()+'">'+(u.role||'USER')+'</span></div>').join('');
-}catch(e){document.getElementById('adminUsers').innerHTML='Ошибка';}
+}catch(e){document.getElementById('adminUsers').innerHTML='ÐÑÐ¸Ð±ÐºÐ°';}
 }
 }
 
