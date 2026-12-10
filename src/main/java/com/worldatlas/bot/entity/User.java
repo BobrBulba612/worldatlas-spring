@@ -33,7 +33,7 @@ public class User {
     @Column(name = "show_sunrise_sunset")
     private Boolean showSunriseSunset = true;
 
-    @Column(nullable = false)
+    @Column(nullable = true)
     private Boolean showLandmark = true;
     private boolean subscribed = false;
     
