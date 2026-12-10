@@ -7,31 +7,42 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg,#fff);color:var(--text,#000);height:100vh;display:flex;flex-direction:column;overflow:hidden}
-body.dark{--bg:#1c1c1e;--text:#fff;--card:#2c2c2e;--hint:#98989f;--border:#38383a}
-body.light{--bg:#fff;--text:#000;--card:#f2f2f7;--hint:#8e8e93;--border:#e5e5ea}
+body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden;transition:background .3s,color .3s}
+body.light{--bg:#fff;--text:#000;--card:#f2f2f7;--hint:#8e8e93;--border:#e5e5ea;--accent:#007aff;--danger:#ff3b30;--success:#34c759}
+body.dark{--bg:#1c1c1e;--text:#fff;--card:#2c2c2e;--hint:#98989f;--border:#38383a;--accent:#0a84ff;--danger:#ff453a;--success:#30d158}
 .tab{flex:1;overflow-y:auto;padding:16px;padding-bottom:80px;display:none}
 .tab.active{display:block}
-.nav{position:fixed;bottom:0;left:0;right:0;background:var(--card,#f2f2f7);display:flex;justify-content:space-around;padding:10px 0;border-top:1px solid var(--border,#e5e5ea)}
-.nav-item{text-align:center;font-size:11px;color:var(--hint,#8e8e93);cursor:pointer;padding:4px 16px}
-.nav-item.active{color:#007aff;font-weight:600}
-.nav-icon{font-size:22px;display:block;margin-bottom:2px}
-.search{width:100%;padding:12px 16px;border-radius:12px;border:none;background:var(--card,#f2f2f7);color:var(--text,#000);font-size:16px;margin-bottom:16px;outline:none}
-.card{background:var(--card,#f2f2f7);border-radius:14px;padding:16px;margin-bottom:12px}
-.card-title{font-size:17px;font-weight:600;margin-bottom:4px}
-.card-sub{font-size:13px;color:var(--hint,#8e8e93)}
-.time{font-size:30px;font-weight:700;color:#007aff;margin-top:8px}
-.diff{display:inline-block;background:rgba(0,122,255,.1);color:#007aff;padding:4px 10px;border-radius:16px;font-size:13px;margin-top:8px}
-.row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border,#e5e5ea)}
+.nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);display:flex;justify-content:space-around;padding:8px 0;border-top:1px solid var(--border);z-index:100}
+.nav-item{text-align:center;font-size:10px;color:var(--hint);cursor:pointer;padding:4px 8px;flex:1}
+.nav-item.active{color:var(--accent);font-weight:600}
+.nav-icon{font-size:20px;display:block;margin-bottom:2px}
+.search{width:100%;padding:12px 16px;border-radius:12px;border:none;background:var(--card);color:var(--text);font-size:16px;margin-bottom:12px;outline:none}
+.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:10px;position:relative}
+.card-title{font-size:17px;font-weight:600}
+.card-sub{font-size:13px;color:var(--hint);margin-top:2px}
+.time{font-size:28px;font-weight:700;color:var(--accent);margin-top:6px}
+.diff{display:inline-block;background:rgba(0,122,255,.12);color:var(--accent);padding:3px 10px;border-radius:16px;font-size:12px;margin-top:6px}
+.photo{width:100%;border-radius:10px;margin-top:10px;max-height:200px;object-fit:cover}
+.row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)}
 .row:last-child{border-bottom:none}
-.btn{padding:8px 16px;border-radius:10px;border:none;background:#007aff;color:#fff;font-size:14px;font-weight:600;cursor:pointer}
-.btn:active{opacity:.7}
-.toggle{width:48px;height:28px;background:#ccc;border-radius:14px;position:relative;cursor:pointer;transition:.3s}
-.toggle.on{background:#34c759}
+.btn{padding:8px 16px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+.btn-sm{padding:5px 12px;font-size:12px;border-radius:8px}
+.btn-danger{background:var(--danger)}
+.btn-success{background:var(--success)}
+.toggle{width:48px;height:28px;background:#ccc;border-radius:14px;position:relative;cursor:pointer;transition:.3s;flex-shrink:0}
+.toggle.on{background:var(--success)}
 .toggle::after{content:'';position:absolute;width:24px;height:24px;background:#fff;border-radius:50%;top:2px;left:2px;transition:.3s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .toggle.on::after{left:22px}
-.empty{text-align:center;color:var(--hint,#8e8e93);padding:40px 20px;font-size:15px}
-.section-title{font-size:13px;font-weight:600;color:var(--hint,#8e8e93);text-transform:uppercase;margin:16px 0 8px;letter-spacing:.5px}
+.empty{text-align:center;color:var(--hint);padding:40px 20px;font-size:15px}
+.section{font-size:12px;font-weight:600;color:var(--hint);text-transform:uppercase;margin:16px 0 8px;letter-spacing:.5px}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;margin-left:6px}
+.badge-owner{background:#ffd700;color:#000}
+.badge-admin{background:#ff9500;color:#fff}
+.badge-support{background:#5856d6;color:#fff}
+.badge-mod{background:#5ac8fa;color:#fff}
+.badge-user{background:var(--hint);color:#fff}
+.admin-stat{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
+.fav-actions{display:flex;gap:6px;margin-top:8px}
 </style>
 </head>
 <body class="light">
@@ -41,70 +52,71 @@ body.light{--bg:#fff;--text:#000;--card:#f2f2f7;--hint:#8e8e93;--border:#e5e5ea}
 <div id="citiesList"><div class="empty">Введите название города<br>например: Москва, London, Tokyo</div></div>
 </div>
 
+<div id="tab-favs" class="tab">
+<div class="section">⭐ Избранные города</div>
+<div id="favsList"><div class="empty">Загрузка...</div></div>
+</div>
+
 <div id="tab-profile" class="tab">
-<div class="section-title">👤 Профиль</div>
-<div class="card"><div class="card-title" id="profileName">Загрузка...</div><div class="card-sub" id="profileId"></div></div>
-<div class="section-title">🏠 Домашний город</div>
-<div class="card"><div class="card-title" id="profileHome">Не установлен</div></div>
-<div class="section-title">⭐ Избранное</div>
-<div class="card"><div class="card-sub" id="profileFavs">Пусто</div></div>
-<div class="section-title">⏰ Напоминалка</div>
-<div class="card"><div class="card-sub" id="profileReminder">Не установлена</div></div>
+<div class="section">👤 Профиль</div>
+<div class="card"><div class="card-title" id="pName">Загрузка...</div><div class="card-sub" id="pId"></div></div>
+<div class="section">🏠 Домашний город</div>
+<div class="card"><div class="card-title" id="pHome">Не установлен</div><button class="btn btn-sm" id="btnSetHome" style="margin-top:8px">Задать</button></div>
+<div class="section">⏰ Напоминалка</div>
+<div class="card"><div class="card-sub" id="pReminder">Не установлена</div></div>
 </div>
 
 <div id="tab-settings" class="tab">
-<div class="section-title">⚙️ Основные</div>
+<div class="section">⚙️ Основные</div>
 <div class="card">
-<div class="row"><span>🌐 Язык</span><button class="btn" id="btnLang">RU</button></div>
-<div class="row"><span>🕐 Формат</span><button class="btn" id="btnFormat">24ч</button></div>
-<div class="row"><span>🌙 Тема</span><button class="btn" id="btnTheme">Светлая</button></div>
+<div class="row"><span>🌐 Язык</span><button class="btn btn-sm" id="btnLang">RU</button></div>
+<div class="row"><span>🕐 Формат</span><button class="btn btn-sm" id="btnFormat">24ч</button></div>
+<div class="row"><span>🌙 Тема</span><button class="btn btn-sm" id="btnTheme">Светлая</button></div>
 </div>
-<div class="section-title">🎨 Карточка города</div>
+<div class="section">🎨 Карточка города</div>
 <div class="card">
 <div class="row"><span>🏠 Сравнение с домом</span><div class="toggle" id="togHome"></div></div>
 <div class="row"><span>🌤️ Погода</span><div class="toggle" id="togWeather"></div></div>
 <div class="row"><span>🌅 Восход/закат</span><div class="toggle" id="togSunrise"></div></div>
+<div class="row"><span>📸 Достопримечательности</span><div class="toggle" id="togLandmark"></div></div>
 </div>
-<div class="section-title">🏠 Домашний город</div>
-<div class="card"><button class="btn" id="btnSetHome" style="width:100%">Задать домашний город</button></div>
+</div>
+
+<div id="tab-admin" class="tab">
+<div class="section">🔐 Панель управления</div>
+<div id="adminContent"><div class="empty">Нет доступа</div></div>
 </div>
 
 <div class="nav">
 <div class="nav-item active" data-tab="home"><span class="nav-icon">🕒</span>Главная</div>
+<div class="nav-item" data-tab="favs"><span class="nav-icon">⭐</span>Избранное</div>
 <div class="nav-item" data-tab="profile"><span class="nav-icon">👤</span>Профиль</div>
 <div class="nav-item" data-tab="settings"><span class="nav-icon">⚙️</span>Настройки</div>
+<div class="nav-item" data-tab="admin"><span class="nav-icon">🔐</span>Админ</div>
 </div>
 
 <script>
-const tg=window.Telegram.WebApp;
-tg.ready();tg.expand();
-let S={};
-let theme=localStorage.getItem('wa_theme')||'light';
+const tg=window.Telegram.WebApp;tg.ready();tg.expand();
+let S={},theme=localStorage.getItem('wa_theme')||'light';
 document.body.className=theme;
+const API='/api';
+const P=()=>{const p=new URLSearchParams();if(tg.initData)p.set('initData',tg.initData);return p;};
 
-// === НАВИГАЦИЯ ===
-document.querySelectorAll('.nav-item').forEach(el=>{
-el.addEventListener('click',function(){
+// NAV
+document.querySelectorAll('.nav-item').forEach(el=>el.addEventListener('click',function(){
 document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
 document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
 document.getElementById('tab-'+this.dataset.tab).classList.add('active');
 this.classList.add('active');
+if(this.dataset.tab==='favs')renderFavs();
 if(this.dataset.tab==='profile')renderProfile();
-});
-});
+if(this.dataset.tab==='admin')renderAdmin();
+}));
 
-// === ЗАГРУЗКА СОСТОЯНИЯ ===
+// LOAD STATE
 async function loadState(){
-try{
-const p=new URLSearchParams();
-if(tg.initData)p.set('initData',tg.initData);
-const r=await fetch('/api/state?'+p);
-S=await r.json();
-if(S.error){document.getElementById('citiesList').innerHTML='<div class="empty">Ошибка: '+S.error+'</div>';return;}
-updateUI();
-}catch(e){document.getElementById('citiesList').innerHTML='<div class="empty">Ошибка сети</div>';}
+try{const r=await fetch(API+'/state?'+P());S=await r.json();if(S.error)return;updateUI();}catch(e){console.log(e);}
 }
-
 function updateUI(){
 document.getElementById('btnLang').textContent=S.lang==='ru'?'RU':'EN';
 document.getElementById('btnFormat').textContent=S.timeFormat==='24'?'24ч':'12ч';
@@ -112,121 +124,100 @@ document.getElementById('btnTheme').textContent=theme==='light'?'Светлая'
 setTog('togHome',S.showHomeComparison!==false);
 setTog('togWeather',S.showWeather!==false);
 setTog('togSunrise',S.showSunriseSunset!==false);
+setTog('togLandmark',S.showLandmark!==false);
 }
-function setTog(id,v){const e=document.getElementById(id);if(v)e.classList.add('on');else e.classList.remove('on');}
+function setTog(id,v){const e=document.getElementById(id);v?e.classList.add('on'):e.classList.remove('on');}
 
-// === ТЕМА ===
-document.getElementById('btnTheme').addEventListener('click',function(){
-theme=theme==='light'?'dark':'light';
-localStorage.setItem('wa_theme',theme);
-document.body.className=theme;
-this.textContent=theme==='light'?'Светлая':'Тёмная';
+// THEME
+document.getElementById('btnTheme').onclick=()=>{theme=theme==='light'?'dark':'light';localStorage.setItem('wa_theme',theme);document.body.className=theme;document.getElementById('btnTheme').textContent=theme==='light'?'Светлая':'Тёмная';};
+document.getElementById('btnLang').onclick=async()=>{await postSettings({lang:S.lang==='ru'?'en':'ru'});};
+document.getElementById('btnFormat').onclick=async()=>{await postSettings({format:S.timeFormat==='24'?'12':'24'});};
+['togHome','togWeather','togSunrise','togLandmark'].forEach(id=>{
+const key={togHome:'showHomeComparison',togWeather:'showWeather',togSunrise:'showSunriseSunset',togLandmark:'showLandmark'}[id];
+const apiKey={togHome:'homeCompare',togWeather:'weather',togSunrise:'sunrise',togLandmark:'landmark'}[id];
+document.getElementById(id).onclick=function(){S[key]=!S[key];this.classList.toggle('on');postSettings({[apiKey]:S[key]});};
 });
+async function postSettings(d){d.initData=tg.initData||'';await fetch(API+'/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});await loadState();}
 
-// === ЯЗЫК ===
-document.getElementById('btnLang').addEventListener('click',async function(){
-const nl=S.lang==='ru'?'en':'ru';
-await postSettings({lang:nl});
-});
+// HOME CITY
+document.getElementById('btnSetHome').onclick=async()=>{const c=prompt('Введите домашний город:');if(!c)return;await fetch(API+'/home',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:c.toLowerCase(),initData:tg.initData||''})});await loadState();alert('✅ Обновлено!');};
 
-// === ФОРМАТ ===
-document.getElementById('btnFormat').addEventListener('click',async function(){
-const nf=S.timeFormat==='24'?'12':'24';
-await postSettings({format:nf});
-});
-
-// === ПЕРЕКЛЮЧАТЕЛИ ===
-document.getElementById('togHome').addEventListener('click',function(){toggleCard('showHomeComparison',this);});
-document.getElementById('togWeather').addEventListener('click',function(){toggleCard('showWeather',this);});
-document.getElementById('togSunrise').addEventListener('click',function(){toggleCard('showSunriseSunset',this);});
-
-async function toggleCard(key,el){
-const nv=!S[key];S[key]=nv;
-if(nv)el.classList.add('on');else el.classList.remove('on');
-const body={initData:tg.initData||''};
-if(key==='showHomeComparison')body.homeCompare=nv;
-if(key==='showWeather')body.weather=nv;
-if(key==='showSunriseSunset')body.sunrise=nv;
-await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-const q=document.getElementById('searchInput').value.trim();
-if(q)searchCities(q);
-}
-
-async function postSettings(data){
-data.initData=tg.initData||'';
-await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
-await loadState();
-}
-
-// === ДОМАШНИЙ ГОРОД ===
-document.getElementById('btnSetHome').addEventListener('click',async function(){
-const city=prompt('Введите название домашнего города:');
-if(!city)return;
-await fetch('/api/home',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:city.toLowerCase(),initData:tg.initData||''})});
-await loadState();
-alert('✅ Домашний город обновлён!');
-});
-
-// === ПОИСК ===
-let searchTimer;
-document.getElementById('searchInput').addEventListener('input',function(){
-clearTimeout(searchTimer);
-const q=this.value.trim();
-searchTimer=setTimeout(()=>{if(q.length>=2)searchCities(q);else document.getElementById('citiesList').innerHTML='<div class="empty">Введите название города</div>';},400);
-});
-
+// SEARCH
+let st;document.getElementById('searchInput').addEventListener('input',function(){clearTimeout(st);const q=this.value.trim();st=setTimeout(()=>q.length>=2?searchCities(q):document.getElementById('citiesList').innerHTML='<div class="empty">Введите название города</div>',400);});
 async function searchCities(q){
-const list=document.getElementById('citiesList');
-list.innerHTML='<div class="empty">Поиск...</div>';
-try{
-const p=new URLSearchParams({q});
-if(tg.initData)p.set('initData',tg.initData);
-const r=await fetch('/api/cities/search?'+p);
-const cities=await r.json();
-if(!cities.length){list.innerHTML='<div class="empty">Ничего не найдено</div>';return;}
-list.innerHTML=cities.map(c=>'<div class="card" data-key="'+c.key+'"><div class="card-title">'+c.name+'</div><div class="card-sub">'+(c.country||c.timezone||'')+'</div><div class="time" id="t-'+c.key+'">--:--</div><div class="card-sub" id="d-'+c.key+'"></div>'+(S.showHomeComparison!==false&&S.homeCity&&S.homeCity.key!==c.key?'<div class="diff" id="diff-'+c.key+'">🏠 ...</div>':'')+'</div>').join('');
+const el=document.getElementById('citiesList');el.innerHTML='<div class="empty">Поиск...</div>';
+try{const p=P();p.set('q',q);const r=await fetch(API+'/cities/search?'+p);const cities=await r.json();
+if(!cities.length){el.innerHTML='<div class="empty">Ничего не найдено</div>';return;}
+el.innerHTML=cities.map(c=>'<div class="card" data-key="'+c.key+'"><div class="card-title">'+c.name+'</div><div class="card-sub">'+(c.country||'')+'</div><div class="time" id="t-'+c.key+'">--:--</div><div class="card-sub" id="d-'+c.key+'"></div>'+(S.showHomeComparison!==false&&S.homeCity&&S.homeCity.key!==c.key?'<div class="diff" id="df-'+c.key+'">🏠 ...</div>':'')+'<img class="photo" id="ph-'+c.key+'" style="display:none" alt="photo">'+'</div>').join('');
 cities.forEach(c=>loadTime(c.key));
-}catch(e){list.innerHTML='<div class="empty">Ошибка поиска</div>';}
+}catch(e){el.innerHTML='<div class="empty">Ошибка</div>';}
 }
-
 async function loadTime(key){
-try{
-const p=new URLSearchParams({key});
-if(tg.initData)p.set('initData',tg.initData);
-const r=await fetch('/api/city/info?'+p);
-const d=await r.json();
-if(!d.ok)return;
-const te=document.getElementById('t-'+key);
-const de=document.getElementById('d-'+key);
-if(te)te.textContent=d.currentTime;
-if(de)de.textContent=d.currentDate+' ('+d.dayOfWeek+')';
-if(S.showHomeComparison!==false&&S.homeCity&&S.homeCity.key!==key){
-const dp=new URLSearchParams({city1:key,city2:S.homeCity.key});
-if(tg.initData)dp.set('initData',tg.initData);
-const dr=await fetch('/api/diff?'+dp);
-const dd=await dr.json();
-const dif=document.getElementById('diff-'+key);
-if(dif&&dd.ok)dif.textContent='🏠 '+dd.diff+' от дома';
-}
+try{const p=P();p.set('key',key);const r=await fetch(API+'/city/info?'+p);const d=await r.json();if(!d.ok)return;
+const te=document.getElementById('t-'+key),de=document.getElementById('d-'+key);
+if(te)te.textContent=d.currentTime;if(de)de.textContent=d.currentDate+' ('+d.dayOfWeek+')';
+if(S.showHomeComparison!==false&&S.homeCity&&S.homeCity.key!==key){const dp=P();dp.set('city1',key);dp.set('city2',S.homeCity.key);const dr=await fetch(API+'/diff?'+dp);const dd=await dr.json();const df=document.getElementById('df-'+key);if(df&&dd.ok)df.textContent='🏠 '+dd.diff+' от дома';}
+if(S.showLandmark!==false){const pp=P();pp.set('city',key);const pr=await fetch(API+'/city/photo?'+pp);const pd=await pr.json();if(pd.ok&&pd.url){const ph=document.getElementById('ph-'+key);if(ph){ph.src=pd.url;ph.style.display='block';}}}
 }catch(e){}
 }
+document.getElementById('citiesList').addEventListener('click',e=>{const c=e.target.closest('.card');if(c&&c.dataset.key)tg.sendData(JSON.stringify({action:'select_city',city:c.dataset.key}));});
 
-// === КЛИК ПО ГОРОДУ ===
-document.getElementById('citiesList').addEventListener('click',function(e){
-const card=e.target.closest('.card');
-if(card&&card.dataset.key){tg.sendData(JSON.stringify({action:'select_city',city:card.dataset.key}));}
-});
+// FAVORITES
+async function renderFavs(){
+const el=document.getElementById('favsList');
+const favs=S.favorites||[];
+if(!favs.length){el.innerHTML='<div class="empty">Нет избранных городов.<br>Добавьте ч�Input').value=key;searchCities(key);};
+window.removeFav=async(key)=>{if(!confirm('Удалить из избранного?'))return;await fetch(API+'/favorites/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,initData:tg.initData||''})});await loadState();renderFavs();};
 
-// === ПРОФИЛЬ ===
+// PROFILE
 function renderProfile(){
 const u=tg.initDataUnsafe?.user;
-document.getElementById('profileName').textContent=u?(u.first_name||'')+' '+(u.last_name||''):'Пользователь';
-document.getElementById('profileId').textContent=u?'@'+(u.username||'')+' • ID: '+u.id:'';
-document.getElementById('profileHome').textContent=S.homeCity?S.homeCity.name:'Не установлен';
-const favs=S.favorites||[];
-document.getElementById('profileFavs').innerHTML=favs.length?favs.map(f=>'• '+f.name).join('<br>'):'Пусто';
+document.getElementById('pName').textContent=u?(u.first_name||'')+' '+(u.last_name||''):'Пользователь';
+document.getElementById('pId').textContent=u?'@'+(u.username||'')+' • ID: '+u.id:'';
+document.getElementById('pHome').textContent=S.homeCity?S.homeCity.name:'Не установлен';
 const rem=S.reminder;
-document.getElementById('profileReminder').innerHTML=rem?'⏰ '+rem.city+' в '+rem.time+'<br>📝 '+rem.text+'<br>📅 '+rem.days:'Не установлена';
+document.getElementById('pReminder').innerHTML=rem?'⏰ '+rem.city+' в '+rem.time+'<br>📝 '+rem.text:'Не установлена';
+}
+
+// ADMIN PANEL (role-based)
+async function renderAdmin(){
+const el=document.getElementById('adminContent');
+const role=S.role||'USER';
+if(role==='USER'){el.innerHTML='<div class="empty">🔒 Доступ только для модераторов и выше</div>';return;}
+let html='<div class="card"><div class="card-title">Ваш ранг: <span class="badge badge-'+role.toLowerCase()+'">'+role+'</span></div></div>';
+// MODERATOR+
+if(['MODERATOR','SUPPORT','ADMIN','OWNER'].includes(role)){
+html+='<div class="section">📊 Статистика</div><div class="card" id="adminStats">Загрузка...</div>';
+}
+// SUPPORT+
+if(['SUPPORT','ADMIN','OWNER'].includes(role)){
+html+='<div class="section">💬 Сообщения поддержки</div><div class="card" id="adminSupport">Загрузка...</div>';
+}
+// ADMIN+
+if(['ADMIN','OWNER'].includes(role)){
+html+='<div class="section">👥 Пользователи</div><div class="card" id="adminUsers">Загрузка...</div>';
+}
+// OWNER only
+if(role==='OWNER'){
+html+='<div class="section">⚙️ Системные действия</div><div class="card"><button class="btn btn-danger" onclick="alert(\'Функция в разработке\')">🔄 Сброс кэша</button></div>';
+}
+el.innerHTML=html;
+// Load stats
+if(['MODERATOR','SUPPORT','ADMIN','OWNER'].includes(role)){
+try{const r=await fetch(API+'/admin/stats?'+P());const d=await r.json();
+document.getElementById('adminStats').innerHTML='<div class="admin-stat"><span>Всего пользователей</span><b>'+d.total+'</b></div><div class="admin-stat"><span>С домашним городом</span><b>'+d.withHome+'</b></div><div class="admin-stat"><span>С избранным</span><b>'+d.withFavs+'</b></div>';
+}catch(e){document.getElementById('adminStats').innerHTML='Ошибка загрузки';}
+}
+if(['SUPPORT','ADMIN','OWNER'].includes(role)){
+try{const r=await fetch(API+'/admin/support?'+P());const msgs=await r.json();
+document.getElementById('adminSupport').innerHTML=msgs.length?msgs.slice(0,10).map(m=>'<div style="padding:8px 0;border-bottom:1px solid var(--border)"><b>@'+(m.username||'?')+'</b>: '+m.text.substring(0,80)+'<br><small style="color:var(--hint)">'+m.createdAt+'</small></div>').join(''):'Нет сообщений';
+}catch(e){document.getElementById('adminSupport').innerHTML='Ошибка';}
+}
+if(['ADMIN','OWNER'].includes(role)){
+try{const r=await fetch(API+'/admin/users?'+P());const users=await r.json();
+document.getElementById('adminUsers').innerHTML=users.slice(0,20).map(u=>'<div class="admin-stat"><span>'+(u.username?'@'+u.username:u.firstName||'ID:'+u.chatId)+'</span><span class="badge badge-'+(u.role||'user').toLowerCase()+'">'+(u.role||'USER')+'</span></div>').join('');
+}catch(e){document.getElementById('adminUsers').innerHTML='Ошибка';}
+}
 }
 
 loadState();
