@@ -212,6 +212,40 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     private void handleMessage(Update update) {
         Message message = update.getMessage();
         long chatId = message.getChatId();
+        // === WebAppData: user clicked city in Mini App ===
+        if (message.getWebAppData() != null) {
+            String data = message.getWebAppData().getData();
+            User wUser = userService.findOrCreate(chatId, message.getFrom().getUserName(), message.getFrom().getFirstName(), message.getFrom().getLastName());
+            String wLang = wUser != null ? wUser.getLanguage() : "ru";
+            try {
+                com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+                java.util.Map<String, Object> map = mapper.readValue(data, java.util.Map.class);
+                String cityKey = (String) map.get("city");
+                City wCity = cityService.findCity(cityKey);
+                if (wCity != null && wUser != null) {
+                    String baseMsg = cityService.getCityInfoWithWeather(wCity, wLang, wUser.getTimeFormat(), wUser);
+                    if (wUser.getShowLandmark() != null && wUser.getShowLandmark()) {
+                        String imgUrl = landmarkService.getCityImageUrl(wCity.getName());
+                        if (imgUrl != null) {
+                            try {
+                                org.telegram.telegrambots.meta.api.methods.send.SendPhoto photo = new org.telegram.telegrambots.meta.api.methods.send.SendPhoto();
+                                photo.setChatId(String.valueOf(chatId));
+                                photo.setPhoto(new org.telegram.telegrambots.meta.api.objects.InputFile(new java.net.URL(imgUrl).openStream(), wCity.getName() + ".jpg"));
+                                photo.setCaption("\uD83D\uDCF8 " + cityService.getCityNameLocalized(wCity, wLang));
+                                execute(photo);
+                            } catch (Exception ex) {
+                                baseMsg += "\n\n\uD83D\uDCF8 <a href=\"" + imgUrl + "\">Фото</a>";
+                            }
+                        }
+                    }
+                    sendMsg(chatId, baseMsg, getCityActionsKeyboard(wCity.getName(), wLang));
+                }
+            } catch (Exception e) {
+                System.out.println("WebAppData error: " + e.getMessage());
+            }
+            return;
+        }
+        if (message.getText() == null) return;
         String text = message.getText().trim();
         User user = userService.findOrCreate(chatId, message.getFrom().getUserName(), message.getFrom().getFirstName(), message.getFrom().getLastName());
         if (user == null) return;
@@ -259,7 +293,9 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 "• 📱 Запуск Мини-приложения: 26 августа 2026\n" +
                 "• ☁️ Переезд на Render: 5 сентября 2026\n" +
                 "• 🌍 Добавлена первая база городов: 13 октября 2026\n" +
-                "• 🌐 Сайт с городами и погодой: 16 октября 2026\n\n" +
+                "• 🌐 Сайт с городами и погодой: 16 октября 2026\n" +
+                "• 📸 Фото достопримечательностей (Wikipedia API): 5 декабря 2026\n\n" +
+                "• 📸 Фото достопримечательностей (Wikipedia API): 5 декабря 2026\n\n" +
                 "🌐 <b>Источники данных:</b> OpenWeatherMap, TimeAPI.io\n" +
                 "⚙️ <b>Технологии:</b> Java 21, Spring Boot, PostgreSQL, Telegram API\n\n" +
                 "💡 Вопросы? Пишите /support!";
@@ -2543,6 +2579,15 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 "✅ Восход/Закат: " + (user.getShowSunriseSunset() ? "ВКЛ" : "ВЫКЛ");
             editMessageText(chatId, messageId, msg);
             showCardSettings(chatId, messageId, lang, user);
+        } else if (data.equals("toggle_landmark")) {
+            Boolean current = user.getShowLandmark();
+            user.setShowLandmark(current == null || !current);
+            userService.saveUser(user);
+            String msg = "en".equals(lang) ?
+                "📸 Landmarks: " + (user.getShowLandmark() ? "ON" : "OFF") :
+                "📸 Достопримечательности: " + (user.getShowLandmark() ? "ВКЛ" : "ВЫКЛ");
+            editMessageText(chatId, messageId, msg);
+            showCardSettings(chatId, messageId, lang, user);
         } else if (data.equals("settings_card_back")) {
             User updatedUser = userService.getUser(chatId);
             
@@ -2717,6 +2762,11 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         row3.add(createInlineButton("🌅 " + ("en".equals(lang) ? "Sunrise/Sunset" : "Восход/Закат") + " " + sunriseStatus, "toggle_sunrise"));
         rows.add(row3);
         
+
+        List<InlineKeyboardButton> rowLandmark = new ArrayList<>();
+        String landmarkStatus = (user.getShowLandmark() != null && user.getShowLandmark()) ? "✅" : "❌";
+        rowLandmark.add(createInlineButton("📸 " + ("en".equals(lang) ? "Landmarks" : "Достопримечательности") + " " + landmarkStatus, "toggle_landmark"));
+        rows.add(rowLandmark);
         List<InlineKeyboardButton> row4 = new ArrayList<>();
         row4.add(createInlineButton("🔙 " + ("en".equals(lang) ? "Back" : "Назад"), "settings_card_back"));
         rows.add(row4);
