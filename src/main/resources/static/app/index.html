@@ -17,7 +17,7 @@ body.dark{--bg:#1c1c1e;--text:#fff;--card:#2c2c2e;--hint:#98989f;--border:#38383
 .nav-item.active{color:var(--accent);font-weight:600}
 .nav-icon{font-size:20px;display:block;margin-bottom:2px}
 .search{width:100%;padding:12px 16px;border-radius:12px;border:none;background:var(--card);color:var(--text);font-size:16px;margin-bottom:12px;outline:none}
-.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:10px;position:relative}
+.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:10px}
 .card-title{font-size:17px;font-weight:600}
 .card-sub{font-size:13px;color:var(--hint);margin-top:2px}
 .time{font-size:28px;font-weight:700;color:var(--accent);margin-top:6px}
@@ -28,10 +28,9 @@ body.dark{--bg:#1c1c1e;--text:#fff;--card:#2c2c2e;--hint:#98989f;--border:#38383
 .btn{padding:8px 16px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-size:14px;font-weight:600;cursor:pointer}
 .btn-sm{padding:5px 12px;font-size:12px;border-radius:8px}
 .btn-danger{background:var(--danger)}
-.btn-success{background:var(--success)}
 .toggle{width:48px;height:28px;background:#ccc;border-radius:14px;position:relative;cursor:pointer;transition:.3s;flex-shrink:0}
 .toggle.on{background:var(--success)}
-.toggle::after{content:'';position:absolute;width:24px;height:24px;background:#fff;border-radius:50%;top:2px;left:2px;transition:.3s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.toggle::after{content:"";position:absolute;width:24px;height:24px;background:#fff;border-radius:50%;top:2px;left:2px;transition:.3s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .toggle.on::after{left:22px}
 .empty{text-align:center;color:var(--hint);padding:40px 20px;font-size:15px}
 .section{font-size:12px;font-weight:600;color:var(--hint);text-transform:uppercase;margin:16px 0 8px;letter-spacing:.5px}
@@ -39,7 +38,7 @@ body.dark{--bg:#1c1c1e;--text:#fff;--card:#2c2c2e;--hint:#98989f;--border:#38383
 .badge-owner{background:#ffd700;color:#000}
 .badge-admin{background:#ff9500;color:#fff}
 .badge-support{background:#5856d6;color:#fff}
-.badge-mod{background:#5ac8fa;color:#fff}
+.badge-moderator{background:#5ac8fa;color:#fff}
 .badge-user{background:var(--hint);color:#fff}
 .admin-stat{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
 .fav-actions{display:flex;gap:6px;margin-top:8px}
@@ -48,181 +47,151 @@ body.dark{--bg:#1c1c1e;--text:#fff;--card:#2c2c2e;--hint:#98989f;--border:#38383
 <body class="light">
 
 <div id="tab-home" class="tab active">
-<input type="text" class="search" id="searchInput" placeholder="ð ÐÐ¾Ð¸ÑÐº Ð³Ð¾ÑÐ¾Ð´Ð°...">
-<div id="citiesList"><div class="empty">ÐÐ²ÐµÐ´Ð¸ÑÐµ Ð½Ð°Ð·Ð²Ð°Ð½Ð¸Ðµ Ð³Ð¾ÑÐ¾Ð´Ð°<br>Ð½Ð°Ð¿ÑÐ¸Ð¼ÐµÑ: ÐÐ¾ÑÐºÐ²Ð°, London, Tokyo</div></div>
+<input type="text" class="search" id="searchInput" placeholder="\u{1F50D} \u041F\u043E\u0438\u0441\u043A \u0433\u043E\u0440\u043E\u0434\u0430...">
+<div id="citiesList"><div class="empty">\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u0435 \u0433\u043E\u0440\u043E\u0434\u0430<br>\u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440: \u041C\u043E\u0441\u043A\u0432\u0430, London, Tokyo</div></div>
 </div>
 
 <div id="tab-favs" class="tab">
-<div class="section">â­ ÐÐ·Ð±ÑÐ°Ð½Ð½ÑÐµ Ð³Ð¾ÑÐ¾Ð´Ð°</div>
-<div id="favsList"><div class="empty">ÐÐ°Ð³ÑÑÐ·ÐºÐ°...</div></div>
+<div class="section">\u2B50 \u0418\u0437\u0431\u0440\u0430\u043D\u043D\u044B\u0435 \u0433\u043E\u0440\u043E\u0434\u0430</div>
+<div id="favsList"><div class="empty">\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430...</div></div>
 </div>
 
 <div id="tab-profile" class="tab">
-<div class="section">ð¤ ÐÑÐ¾ÑÐ¸Ð»Ñ</div>
-<div class="card"><div class="card-title" id="pName">ÐÐ°Ð³ÑÑÐ·ÐºÐ°...</div><div class="card-sub" id="pId"></div></div>
-<div class="section">ð  ÐÐ¾Ð¼Ð°ÑÐ½Ð¸Ð¹ Ð³Ð¾ÑÐ¾Ð´</div>
-<div class="card"><div class="card-title" id="pHome">ÐÐµ ÑÑÑÐ°Ð½Ð¾Ð²Ð»ÐµÐ½</div><button class="btn btn-sm" id="btnSetHome" style="margin-top:8px">ÐÐ°Ð´Ð°ÑÑ</button></div>
-<div class="section">â° ÐÐ°Ð¿Ð¾Ð¼Ð¸Ð½Ð°Ð»ÐºÐ°</div>
-<div class="card"><div class="card-sub" id="pReminder">ÐÐµ ÑÑÑÐ°Ð½Ð¾Ð²Ð»ÐµÐ½Ð°</div></div>
+<div class="section">\u{1F464} \u041F\u0440\u043E\u0444\u0438\u043B\u044C</div>
+<div class="card"><div class="card-title" id="pName">\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430...</div><div class="card-sub" id="pId"></div></div>
+<div class="section">\u{1F3E0} \u0414\u043E\u043C\u0430\u0448\u043D\u0438\u0439 \u0433\u043E\u0440\u043E\u0434</div>
+<div class="card"><div class="card-title" id="pHome">\u041D\u0435 \u0443\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D</div><button class="btn btn-sm" id="btnSetHome" style="margin-top:8px">\u0417\u0430\u0434\u0430\u0442\u044C</button></div>
+<div class="section">\u23F0 \u041D\u0430\u043F\u043E\u043C\u0438\u043D\u0430\u043B\u043A\u0430</div>
+<div class="card"><div class="card-sub" id="pReminder">\u041D\u0435 \u0443\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u0430</div></div>
 </div>
 
 <div id="tab-settings" class="tab">
-<div class="section">âï¸ ÐÑÐ½Ð¾Ð²Ð½ÑÐµ</div>
+<div class="section">\u2699\uFE0F \u041E\u0441\u043D\u043E\u0432\u043D\u044B\u0435</div>
 <div class="card">
-<div class="row"><span>ð Ð¯Ð·ÑÐº</span><button class="btn btn-sm" id="btnLang">RU</button></div>
-<div class="row"><span>ð Ð¤Ð¾ÑÐ¼Ð°Ñ</span><button class="btn btn-sm" id="btnFormat">24Ñ</button></div>
-<div class="row"><span>ð Ð¢ÐµÐ¼Ð°</span><button class="btn btn-sm" id="btnTheme">Ð¡Ð²ÐµÑÐ»Ð°Ñ</button></div>
+<div class="row"><span>\u{1F310} \u042F\u0437\u044B\u043A</span><button class="btn btn-sm" id="btnLang">RU</button></div>
+<div class="row"><span>\u{1F550} \u0424\u043E\u0440\u043C\u0430\u0442</span><button class="btn btn-sm" id="btnFormat">24\u0447</button></div>
+<div class="row"><span>\u{1F319} \u0422\u0435\u043C\u0430</span><button class="btn btn-sm" id="btnTheme">\u0421\u0432\u0435\u0442\u043B\u0430\u044F</button></div>
 </div>
-<div class="section">ð¨ ÐÐ°ÑÑÐ¾ÑÐºÐ° Ð³Ð¾ÑÐ¾Ð´Ð°</div>
+<div class="section">\u{1F3A8} \u041A\u0430\u0440\u0442\u043E\u0447\u043A\u0430 \u0433\u043E\u0440\u043E\u0434\u0430</div>
 <div class="card">
-<div class="row"><span>ð  Ð¡ÑÐ°Ð²Ð½ÐµÐ½Ð¸Ðµ Ñ Ð´Ð¾Ð¼Ð¾Ð¼</span><div class="toggle" id="togHome"></div></div>
-<div class="row"><span>ð¤ï¸ ÐÐ¾Ð³Ð¾Ð´Ð°</span><div class="toggle" id="togWeather"></div></div>
-<div class="row"><span>ð ÐÐ¾ÑÑÐ¾Ð´/Ð·Ð°ÐºÐ°Ñ</span><div class="toggle" id="togSunrise"></div></div>
-<div class="row"><span>ð¸ ÐÐ¾ÑÑÐ¾Ð¿ÑÐ¸Ð¼ÐµÑÐ°ÑÐµÐ»ÑÐ½Ð¾ÑÑÐ¸</span><div class="toggle" id="togLandmark"></div></div>
+<div class="row"><span>\u{1F3E0} \u0421\u0440\u0430\u0432\u043D\u0435\u043D\u0438\u0435 \u0441 \u0434\u043E\u043C\u043E\u043C</span><div class="toggle" id="togHome"></div></div>
+<div class="row"><span>\u{1F324}\uFE0F \u041F\u043E\u0433\u043E\u0434\u0430</span><div class="toggle" id="togWeather"></div></div>
+<div class="row"><span>\u{1F305} \u0412\u043E\u0441\u0445\u043E\u0434/\u0437\u0430\u043A\u0430\u0442</span><div class="toggle" id="togSunrise"></div></div>
+<div class="row"><span>\u{1F4F8} \u0414\u043E\u0441\u0442\u043E\u043F\u0440\u0438\u043C\u0435\u0447\u0430\u0442\u0435\u043B\u044C\u043D\u043E\u0441\u0442\u0438</span><div class="toggle" id="togLandmark"></div></div>
 </div>
 </div>
 
 <div id="tab-admin" class="tab">
-<div class="section">ð ÐÐ°Ð½ÐµÐ»Ñ ÑÐ¿ÑÐ°Ð²Ð»ÐµÐ½Ð¸Ñ</div>
-<div id="adminContent"><div class="empty">ÐÐµÑ Ð´Ð¾ÑÑÑÐ¿Ð°</div></div>
+<div class="section">\u{1F510} \u041F\u0430\u043D\u0435\u043B\u044C \u0443\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u044F</div>
+<div id="adminContent"><div class="empty">\u041D\u0435\u0442 \u0434\u043E\u0441\u0442\u0443\u043F\u0430</div></div>
 </div>
 
 <div class="nav">
-<div class="nav-item active" data-tab="home"><span class="nav-icon">ð</span>ÐÐ»Ð°Ð²Ð½Ð°Ñ</div>
-<div class="nav-item" data-tab="favs"><span class="nav-icon">â­</span>ÐÐ·Ð±ÑÐ°Ð½Ð½Ð¾Ðµ</div>
-<div class="nav-item" data-tab="profile"><span class="nav-icon">ð¤</span>ÐÑÐ¾ÑÐ¸Ð»Ñ</div>
-<div class="nav-item" data-tab="settings"><span class="nav-icon">âï¸</span>ÐÐ°ÑÑÑÐ¾Ð¹ÐºÐ¸</div>
-<div class="nav-item" data-tab="admin"><span class="nav-icon">ð</span>ÐÐ´Ð¼Ð¸Ð½</div>
+<div class="nav-item active" data-tab="home"><span class="nav-icon">\u{1F552}</span>\u0413\u043B\u0430\u0432\u043D\u0430\u044F</div>
+<div class="nav-item" data-tab="favs"><span class="nav-icon">\u2B50</span>\u0418\u0437\u0431\u0440\u0430\u043D\u043D\u043E\u0435</div>
+<div class="nav-item" data-tab="profile"><span class="nav-icon">\u{1F464}</span>\u041F\u0440\u043E\u0444\u0438\u043B\u044C</div>
+<div class="nav-item" data-tab="settings"><span class="nav-icon">\u2699\uFE0F</span>\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438</div>
+<div class="nav-item" data-tab="admin"><span class="nav-icon">\u{1F510}</span>\u0410\u0434\u043C\u0438\u043D</div>
 </div>
 
 <script>
-const tg=window.Telegram.WebApp;tg.ready();tg.expand();
-let S={},theme=localStorage.getItem('wa_theme')||'light';
+var tg=window.Telegram.WebApp;tg.ready();tg.expand();
+var S={},theme=localStorage.getItem("wa_theme")||"light";
 document.body.className=theme;
-const API='/api';
-const P=()=>{const p=new URLSearchParams();if(tg.initData)p.set('initData',tg.initData);return p;};
+var API="/api";
+function P(){var p=new URLSearchParams();if(tg.initData)p.set("initData",tg.initData);return p;}
 
-// NAV
-document.querySelectorAll('.nav-item').forEach(el=>el.addEventListener('click',function(){
-document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
-document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
-document.getElementById('tab-'+this.dataset.tab).classList.add('active');
-this.classList.add('active');
-if(this.dataset.tab==='favs')renderFavs();
-if(this.dataset.tab==='profile')renderProfile();
-if(this.dataset.tab==='admin')renderAdmin();
-}));
+document.querySelectorAll(".nav-item").forEach(function(el){el.addEventListener("click",function(){
+document.querySelectorAll(".tab").forEach(function(t){t.classList.remove("active");});
+document.querySelectorAll(".nav-item").forEach(function(n){n.classList.remove("active");});
+document.getElementById("tab-"+this.dataset.tab).classList.add("active");
+this.classList.add("active");
+if(this.dataset.tab==="favs")renderFavs();
+if(this.dataset.tab==="profile")renderProfile();
+if(this.dataset.tab==="admin")renderAdmin();
+});});
 
-// LOAD STATE
 async function loadState(){
-try{const r=await fetch(API+'/state?'+P());S=await r.json();if(S.error)return;updateUI();}catch(e){console.log(e);}
+try{var r=await fetch(API+"/state?"+P());S=await r.json();if(S.error)return;updateUI();}catch(e){console.log(e);}
 }
 function updateUI(){
-document.getElementById('btnLang').textContent=S.lang==='ru'?'RU':'EN';
-document.getElementById('btnFormat').textContent=S.timeFormat==='24'?'24Ñ':'12Ñ';
-document.getElementById('btnTheme').textContent=theme==='light'?'Ð¡Ð²ÐµÑÐ»Ð°Ñ':'Ð¢ÑÐ¼Ð½Ð°Ñ';
-setTog('togHome',S.showHomeComparison!==false);
-setTog('togWeather',S.showWeather!==false);
-setTog('togSunrise',S.showSunriseSunset!==false);
-setTog('togLandmark',S.showLandmark!==false);
+document.getElementById("btnLang").textContent=S.lang==="ru"?"RU":"EN";
+document.getElementById("btnFormat").textContent=S.timeFormat==="24"?"24\u0447":"12\u0447";
+document.getElementById("btnTheme").textContent=theme==="light"?"\u0421\u0432\u0435\u0442\u043B\u0430\u044F":"\u0422\u0451\u043C\u043D\u0430\u044F";
+setTog("togHome",S.showHomeComparison!==false);
+setTog("togWeather",S.showWeather!==false);
+setTog("togSunrise",S.showSunriseSunset!==false);
+setTog("togLandmark",S.showLandmark!==false);
 }
-function setTog(id,v){const e=document.getElementById(id);v?e.classList.add('on'):e.classList.remove('on');}
+function setTog(id,v){var e=document.getElementById(id);if(v)e.classList.add("on");else e.classList.remove("on");}
 
-// THEME
-document.getElementById('btnTheme').onclick=()=>{theme=theme==='light'?'dark':'light';localStorage.setItem('wa_theme',theme);document.body.className=theme;document.getElementById('btnTheme').textContent=theme==='light'?'Ð¡Ð²ÐµÑÐ»Ð°Ñ':'Ð¢ÑÐ¼Ð½Ð°Ñ';};
-document.getElementById('btnLang').onclick=async()=>{await postSettings({lang:S.lang==='ru'?'en':'ru'});};
-document.getElementById('btnFormat').onclick=async()=>{await postSettings({format:S.timeFormat==='24'?'12':'24'});};
-['togHome','togWeather','togSunrise','togLandmark'].forEach(id=>{
-const key={togHome:'showHomeComparison',togWeather:'showWeather',togSunrise:'showSunriseSunset',togLandmark:'showLandmark'}[id];
-const apiKey={togHome:'homeCompare',togWeather:'weather',togSunrise:'sunrise',togLandmark:'landmark'}[id];
-document.getElementById(id).onclick=function(){S[key]=!S[key];this.classList.toggle('on');postSettings({[apiKey]:S[key]});};
+document.getElementById("btnTheme").onclick=function(){theme=theme==="light"?"dark":"light";localStorage.setItem("wa_theme",theme);document.body.className=theme;document.getElementById("btnTheme").textContent=theme==="light"?"\u0421\u0432\u0435\u0442\u043B\u0430\u044F":"\u0422\u0451\u043C\u043D\u0430\u044F";};
+document.getElementById("btnLang").onclick=async function(){await postSettings({lang:S.lang==="ru"?"en":"ru"});};
+document.getElementById("btnFormat").onclick=async function(){await postSettings({format:S.timeFormat==="24"?"12":"24"});};
+
+var togMap={togHome:"homeCompare",togWeather:"weather",togSunrise:"sunrise",togLandmark:"landmark"};
+var stateMap={togHome:"showHomeComparison",togWeather:"showWeather",togSunrise:"showSunriseSunset",togLandmark:"showLandmark"};
+["togHome","togWeather","togSunrise","togLandmark"].forEach(function(id){
+document.getElementById(id).onclick=function(){S[stateMap[id]]=!S[stateMap[id]];this.classList.toggle("on");var d={};d[togMap[id]]=S[stateMap[id]];postSettings(d);};
 });
-async function postSettings(d){d.initData=tg.initData||'';await fetch(API+'/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});await loadState();}
 
-// HOME CITY
-document.getElementById('btnSetHome').onclick=async()=>{const c=prompt('ÐÐ²ÐµÐ´Ð¸ÑÐµ Ð´Ð¾Ð¼Ð°ÑÐ½Ð¸Ð¹ Ð³Ð¾ÑÐ¾Ð´:');if(!c)return;await fetch(API+'/home',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:c.toLowerCase(),initData:tg.initData||''})});await loadState();alert('â ÐÐ±Ð½Ð¾Ð²Ð»ÐµÐ½Ð¾!');};
+async function postSettings(d){d.initData=tg.initData||"";await fetch(API+"/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)});await loadState();}
 
-// SEARCH
-let st;document.getElementById('searchInput').addEventListener('input',function(){clearTimeout(st);const q=this.value.trim();st=setTimeout(()=>q.length>=2?searchCities(q):document.getElementById('citiesList').innerHTML='<div class="empty">ÐÐ²ÐµÐ´Ð¸ÑÐµ Ð½Ð°Ð·Ð²Ð°Ð½Ð¸Ðµ Ð³Ð¾ÑÐ¾Ð´Ð°</div>',400);});
+document.getElementById("btnSetHome").onclick=async function(){var c=prompt("\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0434\u043E\u043C\u0430\u0448\u043D\u0438\u0439 \u0433\u043E\u0440\u043E\u0434:");if(!c)return;await fetch(API+"/home",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:c.toLowerCase(),initData:tg.initData||""})});await loadState();alert("\u2705 \u041E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u043E!");};
+
+var st;document.getElementById("searchInput").addEventListener("input",function(){clearTimeout(st);var q=this.value.trim();st=setTimeout(function(){if(q.length>=2)searchCities(q);else document.getElementById("citiesList").innerHTML="<div class=\"empty\">\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u0435 \u0433\u043E\u0440\u043E\u0434\u0430</div>";},400);});
+
 async function searchCities(q){
-const el=document.getElementById('citiesList');el.innerHTML='<div class="empty">ÐÐ¾Ð¸ÑÐº...</div>';
-try{const p=P();p.set('q',q);const r=await fetch(API+'/cities/search?'+p);const cities=await r.json();
-if(!cities.length){el.innerHTML='<div class="empty">ÐÐ¸ÑÐµÐ³Ð¾ Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½Ð¾</div>';return;}
-el.innerHTML=cities.map(c=>'<div class="card" data-key="'+c.key+'"><div class="card-title">'+c.name+'</div><div class="card-sub">'+(c.country||'')+'</div><div class="time" id="t-'+c.key+'">--:--</div><div class="card-sub" id="d-'+c.key+'"></div>'+(S.showHomeComparison!==false&&S.homeCity&&S.homeCity.key!==c.key?'<div class="diff" id="df-'+c.key+'">ð  ...</div>':'')+'<img class="photo" id="ph-'+c.key+'" style="display:none" alt="photo">'+'</div>').join('');
-cities.forEach(c=>loadTime(c.key));
-}catch(e){el.innerHTML='<div class="empty">ÐÑÐ¸Ð±ÐºÐ°</div>';}
+var el=document.getElementById("citiesList");el.innerHTML="<div class=\"empty\">\u041F\u043E\u0438\u0441\u043A...</div>";
+try{var p=P();p.set("q",q);var r=await fetch(API+"/cities/search?"+p);var cities=await r.json();
+if(!cities.length){el.innerHTML="<div class=\"empty\">\u041D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E</div>";return;}
+var h="";for(var i=0;i<cities.length;i++){var c=cities[i];h+="<div class=\"card\" data-key=\""+c.key+"\"><div class=\"card-title\">"+c.name+"</div><div class=\"card-sub\">"+(c.country||"")+"</div><div class=\"time\" id=\"t-"+c.key+"\">--:--</div><div class=\"card-sub\" id=\"d-"+c.key+"\"></div>"+(S.showHomeComparison!==false&&S.homeCity&&S.homeCity.key!==c.key?"<div class=\"diff\" id=\"df-"+c.key+"\">\u{1F3E0} ...</div>":"")+"<img class=\"photo\" id=\"ph-"+c.key+"\" style=\"display:none\" alt=\"photo\"></div>";}
+el.innerHTML=h;
+for(var j=0;j<cities.length;j++)loadTime(cities[j].key);
+}catch(e){el.innerHTML="<div class=\"empty\">\u041E\u0448\u0438\u0431\u043A\u0430</div>";}
 }
+
 async function loadTime(key){
-try{const p=P();p.set('key',key);const r=await fetch(API+'/city/info?'+p);const d=await r.json();if(!d.ok)return;
-const te=document.getElementById('t-'+key),de=document.getElementById('d-'+key);
-if(te)te.textContent=d.currentTime;if(de)de.textContent=d.currentDate+' ('+d.dayOfWeek+')';
-if(S.showHomeComparison!==false&&S.homeCity&&S.homeCity.key!==key){const dp=P();dp.set('city1',key);dp.set('city2',S.homeCity.key);const dr=await fetch(API+'/diff?'+dp);const dd=await dr.json();const df=document.getElementById('df-'+key);if(df&&dd.ok)df.textContent='ð  '+dd.diff+' Ð¾Ñ Ð´Ð¾Ð¼Ð°';}
-if(S.showLandmark!==false){const pp=P();pp.set('city',key);const pr=await fetch(API+'/city/photo?'+pp);const pd=await pr.json();if(pd.ok&&pd.url){const ph=document.getElementById('ph-'+key);if(ph){ph.src=pd.url;ph.style.display='block';}}}
+try{var p=P();p.set("key",key);var r=await fetch(API+"/city/info?"+p);var d=await r.json();if(!d.ok)return;
+var te=document.getElementById("t-"+key),de=document.getElementById("d-"+key);
+if(te)te.textContent=d.currentTime;if(de)de.textContent=d.currentDate+" ("+d.dayOfWeek+")";
+if(S.showHomeComparison!==false&&S.homeCity&&S.homeCity.key!==key){var dp=P();dp.set("city1",key);dp.set("city2",S.homeCity.key);var dr=await fetch(API+"/diff?"+dp);var dd=await dr.json();var df=document.getElementById("df-"+key);if(df&&dd.ok)df.textContent="\u{1F3E0} "+dd.diff+" \u043E\u0442 \u0434\u043E\u043C\u0430";}
+if(S.showLandmark!==false){var pp=P();pp.set("city",key);var pr=await fetch(API+"/city/photo?"+pp);var pd=await pr.json();if(pd.ok&&pd.url){var ph=document.getElementById("ph-"+key);if(ph){ph.src=pd.url;ph.style.display="block";}}}
 }catch(e){}
 }
-document.getElementById('citiesList').addEventListener('click',e=>{const c=e.target.closest('.card');if(c&&c.dataset.key)tg.sendData(JSON.stringify({action:'select_city',city:c.dataset.key}));});
 
-// FAVORITES
+document.getElementById("citiesList").addEventListener("click",function(e){var c=e.target.closest(".card");if(c&&c.dataset.key)tg.sendData(JSON.stringify({action:"select_city",city:c.dataset.key}));});
+
 async function renderFavs(){
-var el=document.getElementById("favsList");
-var favs=S.favorites||[];
-if(!favs.length){el.innerHTML="<div class=\"empty\">No favorites yet</div>";return;}
-var html="";
-for(var i=0;i<favs.length;i++){var f=favs[i];html+="<div class=\"card\"><div class=\"card-title\">"+f.name+"</div><div class=\"fav-actions\"><button class=\"btn btn-sm\" onclick=\"viewFav(\x27"+f.key+"\x27)\">View</button><button class=\"btn btn-sm btn-danger\" onclick=\"removeFav(\x27"+f.key+"\x27)\">Remove</button></div></div>";}
-el.innerHTML=html;
+var el=document.getElementById("favsList");var favs=S.favorites||[];
+if(!favs.length){el.innerHTML="<div class=\"empty\">\u041D\u0435\u0442 \u0438\u0437\u0431\u0440\u0430\u043D\u043D\u044B\u0445 \u0433\u043E\u0440\u043E\u0434\u043E\u0432</div>";return;}
+var h="";for(var i=0;i<favs.length;i++){var f=favs[i];h+="<div class=\"card\"><div class=\"card-title\">"+f.name+"</div><div class=\"fav-actions\"><button class=\"btn btn-sm\" onclick=\"viewFav(\\x27"+f.key+"\\x27)\">\u{1F552} \u0412\u0440\u0435\u043C\u044F</button><button class=\"btn btn-sm btn-danger\" onclick=\"removeFav(\\x27"+f.key+"\\x27)\">\u274C \u0423\u0434\u0430\u043B\u0438\u0442\u044C</button></div></div>";}
+el.innerHTML=h;
 }
 window.viewFav=function(key){document.querySelector("[data-tab=home]").click();document.getElementById("searchInput").value=key;searchCities(key);};
-window.removeFav=async function(key){if(!confirm("Remove?"))return;await fetch(API+"/favorites/remove",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:key,initData:tg.initData||""})});await loadState();renderFavs();};
+window.removeFav=async function(key){if(!confirm("\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0438\u0437 \u0438\u0437\u0431\u0440\u0430\u043D\u043D\u043E\u0433\u043E?"))return;await fetch(API+"/favorites/remove",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:key,initData:tg.initData||""})});await loadState();renderFavs();};
 
-// PROFILE
 function renderProfile(){
-const u=tg.initDataUnsafe?.user;
-document.getElementById('pName').textContent=u?(u.first_name||'')+' '+(u.last_name||''):'ÐÐ¾Ð»ÑÐ·Ð¾Ð²Ð°ÑÐµÐ»Ñ';
-document.getElementById('pId').textContent=u?'@'+(u.username||'')+' â¢ ID: '+u.id:'';
-document.getElementById('pHome').textContent=S.homeCity?S.homeCity.name:'ÐÐµ ÑÑÑÐ°Ð½Ð¾Ð²Ð»ÐµÐ½';
-const rem=S.reminder;
-document.getElementById('pReminder').innerHTML=rem?'â° '+rem.city+' Ð² '+rem.time+'<br>ð '+rem.text:'ÐÐµ ÑÑÑÐ°Ð½Ð¾Ð²Ð»ÐµÐ½Ð°';
+var u=tg.initDataUnsafe&&tg.initDataUnsafe.user;
+document.getElementById("pName").textContent=u?(u.first_name||"")+" "+(u.last_name||""):"\u041F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044C";
+document.getElementById("pId").textContent=u?"@"+(u.username||"")+" \u2022 ID: "+u.id:"";
+document.getElementById("pHome").textContent=S.homeCity?S.homeCity.name:"\u041D\u0435 \u0443\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D";
+var rem=S.reminder;
+document.getElementById("pReminder").innerHTML=rem?"\u23F0 "+rem.city+" \u0432 "+rem.time+"<br>\u{1F4DD} "+rem.text:"\u041D\u0435 \u0443\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u0430";
 }
 
-// ADMIN PANEL (role-based)
 async function renderAdmin(){
-const el=document.getElementById('adminContent');
-const role=S.role||'USER';
-if(role==='USER'){el.innerHTML='<div class="empty">ð ÐÐ¾ÑÑÑÐ¿ ÑÐ¾Ð»ÑÐºÐ¾ Ð´Ð»Ñ Ð¼Ð¾Ð´ÐµÑÐ°ÑÐ¾ÑÐ¾Ð² Ð¸ Ð²ÑÑÐµ</div>';return;}
-let html='<div class="card"><div class="card-title">ÐÐ°Ñ ÑÐ°Ð½Ð³: <span class="badge badge-'+role.toLowerCase()+'">'+role+'</span></div></div>';
-// MODERATOR+
-if(['MODERATOR','SUPPORT','ADMIN','OWNER'].includes(role)){
-html+='<div class="section">ð Ð¡ÑÐ°ÑÐ¸ÑÑÐ¸ÐºÐ°</div><div class="card" id="adminStats">ÐÐ°Ð³ÑÑÐ·ÐºÐ°...</div>';
-}
-// SUPPORT+
-if(['SUPPORT','ADMIN','OWNER'].includes(role)){
-html+='<div class="section">ð¬ Ð¡Ð¾Ð¾Ð±ÑÐµÐ½Ð¸Ñ Ð¿Ð¾Ð´Ð´ÐµÑÐ¶ÐºÐ¸</div><div class="card" id="adminSupport">ÐÐ°Ð³ÑÑÐ·ÐºÐ°...</div>';
-}
-// ADMIN+
-if(['ADMIN','OWNER'].includes(role)){
-html+='<div class="section">ð¥ ÐÐ¾Ð»ÑÐ·Ð¾Ð²Ð°ÑÐµÐ»Ð¸</div><div class="card" id="adminUsers">ÐÐ°Ð³ÑÑÐ·ÐºÐ°...</div>';
-}
-// OWNER only
-if(role==='OWNER'){
-html+='<div class="section">âï¸ Ð¡Ð¸ÑÑÐµÐ¼Ð½ÑÐµ Ð´ÐµÐ¹ÑÑÐ²Ð¸Ñ</div><div class="card"><button class="btn btn-danger" onclick="alert(\'Ð¤ÑÐ½ÐºÑÐ¸Ñ Ð² ÑÐ°Ð·ÑÐ°Ð±Ð¾ÑÐºÐµ\')">ð Ð¡Ð±ÑÐ¾Ñ ÐºÑÑÐ°</button></div>';
-}
+var el=document.getElementById("adminContent");var role=S.role||"USER";
+if(role==="USER"){el.innerHTML="<div class=\"empty\">\u{1F512} \u0414\u043E\u0441\u0442\u0443\u043F \u0442\u043E\u043B\u044C\u043A\u043E \u0434\u043B\u044F \u043C\u043E\u0434\u0435\u0440\u0430\u0442\u043E\u0440\u043E\u0432 \u0438 \u0432\u044B\u0448\u0435</div>";return;}
+var html="<div class=\"card\"><div class=\"card-title\">\u0412\u0430\u0448 \u0440\u0430\u043D\u0433: <span class=\"badge badge-"+role.toLowerCase()+"\">"+role+"</span></div></div>";
+if(["MODERATOR","SUPPORT","ADMIN","OWNER"].indexOf(role)>=0){html+="<div class=\"section\">\u{1F4CA} \u0421\u0442\u0430\u0442\u0438\u0441\u0442\u0438\u043A\u0430</div><div class=\"card\" id=\"adminStats\">\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430...</div>";}
+if(["SUPPORT","ADMIN","OWNER"].indexOf(role)>=0){html+="<div class=\"section\">\u{1F4AC} \u041F\u043E\u0434\u0434\u0435\u0440\u0436\u043A\u0430</div><div class=\"card\" id=\"adminSupport\">\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430...</div>";}
+if(["ADMIN","OWNER"].indexOf(role)>=0){html+="<div class=\"section\">\u{1F465} \u041F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u0438</div><div class=\"card\" id=\"adminUsers\">\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430...</div>";}
+if(role==="OWNER"){html+="<div class=\"section\">\u2699\uFE0F \u0421\u0438\u0441\u0442\u0435\u043C\u0430</div><div class=\"card\"><button class=\"btn btn-danger\" onclick=\"alert(\\x27\u0412 \u0440\u0430\u0437\u0440\u0430\u0431\u043E\u0442\u043A\u0435\\x27)\">\u{1F504} \u0421\u0431\u0440\u043E\u0441 \u043A\u044D\u0448\u0430</button></div>";}
 el.innerHTML=html;
-// Load stats
-if(['MODERATOR','SUPPORT','ADMIN','OWNER'].includes(role)){
-try{const r=await fetch(API+'/admin/stats?'+P());const d=await r.json();
-document.getElementById('adminStats').innerHTML='<div class="admin-stat"><span>ÐÑÐµÐ³Ð¾ Ð¿Ð¾Ð»ÑÐ·Ð¾Ð²Ð°ÑÐµÐ»ÐµÐ¹</span><b>'+d.total+'</b></div><div class="admin-stat"><span>Ð¡ Ð´Ð¾Ð¼Ð°ÑÐ½Ð¸Ð¼ Ð³Ð¾ÑÐ¾Ð´Ð¾Ð¼</span><b>'+d.withHome+'</b></div><div class="admin-stat"><span>Ð¡ Ð¸Ð·Ð±ÑÐ°Ð½Ð½ÑÐ¼</span><b>'+d.withFavs+'</b></div>';
-}catch(e){document.getElementById('adminStats').innerHTML='ÐÑÐ¸Ð±ÐºÐ° Ð·Ð°Ð³ÑÑÐ·ÐºÐ¸';}
-}
-if(['SUPPORT','ADMIN','OWNER'].includes(role)){
-try{const r=await fetch(API+'/admin/support?'+P());const msgs=await r.json();
-document.getElementById('adminSupport').innerHTML=msgs.length?msgs.slice(0,10).map(m=>'<div style="padding:8px 0;border-bottom:1px solid var(--border)"><b>@'+(m.username||'?')+'</b>: '+m.text.substring(0,80)+'<br><small style="color:var(--hint)">'+m.createdAt+'</small></div>').join(''):'ÐÐµÑ ÑÐ¾Ð¾Ð±ÑÐµÐ½Ð¸Ð¹';
-}catch(e){document.getElementById('adminSupport').innerHTML='ÐÑÐ¸Ð±ÐºÐ°';}
-}
-if(['ADMIN','OWNER'].includes(role)){
-try{const r=await fetch(API+'/admin/users?'+P());const users=await r.json();
-document.getElementById('adminUsers').innerHTML=users.slice(0,20).map(u=>'<div class="admin-stat"><span>'+(u.username?'@'+u.username:u.firstName||'ID:'+u.chatId)+'</span><span class="badge badge-'+(u.role||'user').toLowerCase()+'">'+(u.role||'USER')+'</span></div>').join('');
-}catch(e){document.getElementById('adminUsers').innerHTML='ÐÑÐ¸Ð±ÐºÐ°';}
-}
+if(["MODERATOR","SUPPORT","ADMIN","OWNER"].indexOf(role)>=0){try{var r=await fetch(API+"/admin/stats?"+P());var d=await r.json();document.getElementById("adminStats").innerHTML="<div class=\"admin-stat\"><span>\u0412\u0441\u0435\u0433\u043E \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u0435\u0439</span><b>"+d.total+"</b></div><div class=\"admin-stat\"><span>\u0421 \u0434\u043E\u043C\u0430\u0448\u043D\u0438\u043C \u0433\u043E\u0440\u043E\u0434\u043E\u043C</span><b>"+d.withHome+"</b></div><div class=\"admin-stat\"><span>\u0421 \u0438\u0437\u0431\u0440\u0430\u043D\u043D\u044B\u043C</span><b>"+d.withFavs+"</b></div>";}catch(e){document.getElementById("adminStats").innerHTML="\u041E\u0448\u0438\u0431\u043A\u0430";}}
+if(["SUPPORT","ADMIN","OWNER"].indexOf(role)>=0){try{var r=await fetch(API+"/admin/support?"+P());var msgs=await r.json();document.getElementById("adminSupport").innerHTML=msgs.length?msgs.slice(0,10).map(function(m){return "<div style=\"padding:8px 0;border-bottom:1px solid var(--border)\"><b>@"+(m.username||"?")+"</b>: "+m.text.substring(0,80)+"<br><small style=\"color:var(--hint)\">"+m.createdAt+"</small></div>";}).join(""):"\u041D\u0435\u0442 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0439";}catch(e){document.getElementById("adminSupport").innerHTML="\u041E\u0448\u0438\u0431\u043A\u0430";}}
+if(["ADMIN","OWNER"].indexOf(role)>=0){try{var r=await fetch(API+"/admin/users?"+P());var users=await r.json();document.getElementById("adminUsers").innerHTML=users.slice(0,20).map(function(u){return "<div class=\"admin-stat\"><span>"+(u.username?"@"+u.username:u.firstName||"ID:"+u.chatId)+"</span><span class=\"badge badge-"+(u.role||"user").toLowerCase()+"\">"+(u.role||"USER")+"</span></div>";}).join("");}catch(e){document.getElementById("adminUsers").innerHTML="\u041E\u0448\u0438\u0431\u043A\u0430";}}
 }
 
 loadState();
