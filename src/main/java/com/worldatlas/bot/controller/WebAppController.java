@@ -25,18 +25,20 @@ public class WebAppController {
     private final CustomCityService customCityService;
     private final ReminderService reminderService;
     private final SupportService supportService;
+    private final LandmarkService landmarkService;
 
     @Value("${telegram.bot.token}")
     private String botToken;
 
     public WebAppController(UserService userService, CityService cityService,
                             CustomCityService customCityService, ReminderService reminderService,
-                            SupportService supportService) {
+                            SupportService supportService, LandmarkService landmarkService) {
         this.userService = userService;
         this.cityService = cityService;
         this.customCityService = customCityService;
         this.reminderService = reminderService;
         this.supportService = supportService;
+        this.landmarkService = landmarkService;
     }
 
     // ========== ПРОВЕРКА ПОДПИСИ TELEGRAM ==========
@@ -135,6 +137,8 @@ public class WebAppController {
         out.put("timeFormat", user.getTimeFormat());
         out.put("homeCity", cityJson(cityService.findCity(user.getHomeCity()), lang));
         out.put("showHomeComparison", user.isShowHomeComparison());
+        out.put("showLandmark", user.getShowLandmark());
+        out.put("role", user.getRole().name());
         out.put("showWeather", user.getShowWeather());
         out.put("showSunriseSunset", user.getShowSunriseSunset());
         List<Map<String, Object>> favs = new ArrayList<>();
@@ -308,6 +312,10 @@ public class WebAppController {
                 break;
             case "showSunriseSunset":
                 user.setShowSunriseSunset(value);
+                userService.saveUser(user);
+                break;
+            case "showLandmark":
+                user.setShowLandmark(value);
                 userService.saveUser(user);
                 break;
             default:
@@ -525,6 +533,17 @@ public class WebAppController {
         out.put("currentDate", now.toLocalDate().toString());
         out.put("dayOfWeek", now.getDayOfWeek().toString());
         
+        return out;
+    }
+
+    @GetMapping("/city/photo")
+    public Map<String, Object> getCityPhoto(@RequestParam String city, @RequestParam(required = false) String initData) {
+        Map<String, Object> out = new HashMap<>();
+        Long chatId = resolveChatId(initData, null);
+        if (chatId == null) { out.put("ok", false); return out; }
+        String url = landmarkService.getCityImageUrl(city);
+        out.put("ok", true);
+        out.put("url", url != null ? url : "");
         return out;
     }
 }
