@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>World Atlas</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Framer Motion для анимаций -->
+    <script src="https://unpkg.com/framer-motion@10/dist/framer-motion.js"></script>
+    <!-- Telegram Web App SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root { --primary: #007aff; --bg: #f0f2f5; --card-bg: #ffffff; --text: #1c1c1e; --subtext: #8e8e93; }
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; }
+        .app-container { height: 100vh; display: flex; flex-direction: column; position: relative; }
+        .header { padding: 15px; background: white; box-shadow: 0 1px 3px rgba(0,0,0,0.1); z-index: 10; text-align: center; }
+        .content-wrapper { flex: 1; position: relative; overflow: hidden; touch-action: pan-y; }
+        
+        /* Слайдер страниц */
+        .slider-track { width: 200%; height: 100%; display: flex; transition: transform 0.4s cubic-bezier(0.25, 0.1, 0.25, 1); will-change: transform; }
+        .page { width: 50%; height: 100%; overflow-y: auto; padding: 15px; box-sizing: border-box; }
+        
+        /* Карточки */
+        .card { background: var(--card-bg); border-radius: 12px; padding: 15px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; }
+        .card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .card:active { transform: scale(0.98); }
+        
+        /* Кнопки */
+        .btn { background: var(--primary); color: white; border: none; padding: 12px 20px; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 10px; transition: opacity 0.2s, transform 0.1s; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-danger { background: #ff3b30; }
+        .btn-secondary { background: #e5e5ea; color: var(--text); }
+        
+        /* Модальные окна */
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.4); backdrop-filter: blur(2px); display: flex; justify-content: center; align-items: center; z-index: 100; }
+        .modal-content { background: white; padding: 20px; border-radius: 16px; width: 90%; max-width: 400px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        
+        /* Формы */
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; color: var(--subtext); }
+        .input-group input, .input-group select { width: 100%; padding: 12px; border: 1px solid #d1d1d6; border-radius: 10px; font-size: 16px; box-sizing: border-box; outline: none; }
+        .input-group input:focus, .input-group select:focus { border-color: var(--primary); }
+        
+        /* Индикаторы свайпа */
+        .dots-indicator { display: flex; justify-content: center; gap: 8px; padding: 10px 0; background: transparent; position: absolute; bottom: 20px; left: 0; right: 0; z-index: 5; pointer-events: none; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: #ccc; transition: all 0.3s; }
+        .dot.active { width: 24px; background: var(--primary); border-radius: 4px; }
+        
+        .loading-spinner { border: 3px solid #f3f3f3; border-top: 3px solid var(--primary); border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; display: inline-block; vertical-align: middle; margin-right: 8px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useCallback } = React;
+        const { motion, AnimatePresence } = window.FramerMotion || {}; 
+
+        // Инициализация Telegram
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+        tg.setHeaderColor('#ffffff');
+        tg.setBackgroundColor('#f0f2f5');
+
+        // Хук для работы со свайпами
+        function useSwipe(onLeft, onRight) {
+            const startX = useRef(0);
+            const startY = useRef(0);
+            
+            const handleTouchStart = (e) => {
+                startX.current = e.touches[0].clientX;
+                startY.current = e.touches[0].clientY;
+            };
+            
+            const handleTouchEnd = (e) => {
+                const endX = e.changedTouches[0].clientX;
+                const endY = e.changedTouches[0].clientY;
+                const diffX = endX - startX.current;
+                const diffY = endY - startY.current;
+                
+                // Если горизонтальный свайп больше вертикального и превышает порог
+                if (Math.abs(diffX) > Math.abs(diffY)) {
+                    if (diffX < -50) onLeft(); // Свайп влево
+                    if (diffX > 50) onRight(); // Свайп вправо
+                }
+            };
+            
+            return { onTouchStart: handleTouchStart, onTouchEnd: handleTouchEnd };
+        }
+
+        function App() {
+            const [currentPage, setCurrentPage] = useState(0); // 0: Cities, 1: Settings
+            const [cities, setCities] = useState([]);
+            const [selectedCity, setSelectedCity] = useState(null);
+            const [showModal, setShowModal] = useState(false);
+            const [isLoading, setIsLoading] = useState(true);
+            const [error, setError] = useState(null);
+            
+            // Данные для формы настроек
+            const [homeCityName, setHomeCityName] = useState("");
+            const [homeCityTz, setHomeCityTz] = useState("");
+            const [savingStatus, setSavingStatus] = useState(""); // '', 'loading', 'success', 'error'
+
+            // Загрузка городов при старте
+            useEffect(() => {
+                fetch('/api/miniprogram/cities')
+                    .then(res => res.json())
+                    .then(data => {
+                        setCities(data);
+                        setIsLoading(false);
+                    })
+                    .catch(err => {
+                        console.error(err);
+                        setError("Не удалось загрузить города");
+                        setIsLoading(false);
+                    });
+            }, []);
+
+            // Обработчики свайпов
+            const swipeHandlers = useSwipe(
+                () => setCurrentPage(p => Math.min(p + 1, 1)), // Влево -> Настройки
+                () => setCurrentPage(p => Math.max(p - 1, 0))  // Вправо -> Города
+            );
+
+            const openCityDetails = (city) => {
+                setSelectedCity(city);
+                setShowModal(true);
+            };
+
+            const closeModal = () => {
+                setShowModal(false);
+                setTimeout(() => setSelectedCity(null), 300); // Ждем окончания анимации выхода
+            };
+
+            const saveHomeSettings = async () => {
+                if (!homeCityName || !homeCityTz) {
+                    alert("Заполните все поля");
+                    return;
+                }
+                
+                setSavingStatus('loading');
+                try {
+                    const response = await fetch('/api/miniprogram/settings/home-city', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            userId: tg.initDataUnsafe?.user?.id || 0,
+                            cityName: homeCityName,
+                            timeZone: homeCityTz
+                        })
+                    });
+                    
+                    const result = await response.json();
+                    if (result.success) {
+                        setSavingStatus('success');
+                        setTimeout(() => setSavingStatus(''), 2000);
+                    } else {
+                        throw new Error(result.message);
+                    }
+                } catch (err) {
+                    console.error(err);
+                    setSavingStatus('error');
+                    setTimeout(() => setSavingStatus(''), 2000);
+                }
+            };
+
+            return (
+                <div className="app-container" {...swipeHandlers}>
+                    {/* Header */}
+                    <div className="header">
+                        <h2 style={{margin:0, fontSize:'18px'}}>World Atlas</h2>
+                        <small style={{color:'#8e8e93'}}>{tg.initDataUnsafe?.user?.first_name || 'Guest'}</small>
+                    </div>
+                    
+                    {/* Content Slider */}
+                    <div className="content-wrapper">
+                        <div className="slider-track" style={{ transform: `translateX(-${currentPage * 50}%)` }}>
+                            
+                            {/* PAGE 1: CITIES LIST */}
+                            <div className="page">
+                                <h3 style={{marginTop:0}}>🌍 Города мира</h3>
+                                {isLoading ? (
+                                    <div style={{textAlign:'center', padding:'20px'}}>
+                                        <div className="loading-spinner"></div> Загрузка...
+                                    </div>
+                                ) : error ? (
+                                    <div style={{color:'red', textAlign:'center'}}>{error}</div>
+                                ) : (
+                                    cities.map((city, idx) => (
+                                        <motion.div 
+                                            key={idx}
+                                            initial={{ opacity: 0, y: 20 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            transition={{ delay: idx * 0.05 }}
+                                            whileTap={{ scale: 0.98 }}
+                                            className="card"
+                                            onClick={() => openCityDetails(city)}
+                                        >
+                                            <strong style={{fontSize:'16px'}}>{city.name}</strong>
+                                            <br/>
+                                            <span style={{color:'#8e8e93', fontSize:'14px'}}>{city.tz}</span>
+                                        </motion.div>
+                                    ))
+                                )}
+                            </div>
+
+                            {/* PAGE 2: SETTINGS */}
+                            <div className="page">
+                                <h3 style={{marginTop:0}}>⚙️ Настройки</h3>
+                                
+                                <div className="card" style={{cursor:'default'}}>
+                                    <strong>Домашний город</strong>
+                                    <p style={{margin:'5px 0', color:'#8e8e93', fontSize:'14px'}}>Установите основной город для быстрого доступа.</p>
+                                    
+                                    <div className="input-group">
+                                        <label>Название города</label>
+                                        <input 
+                                            type="text" 
+                                            placeholder="Например: Moscow" 
+                                            value={homeCityName} 
+                                            onChange={(e) => setHomeCityName(e.target.value)}
+                                        />
+                                    </div>
+                                    
+                                    <div className="input-group">
+                                        <label>Часовой пояс (TZ Database)</label>
+                                        <select 
+                                            value={homeCityTz} 
+                                            onChange={(e) => setHomeCityTz(e.target.value)}
+                                        >
+                                            <option value="">Выберите пояс...</option>
+                                            <option value="Europe/Moscow">Europe/Moscow</option>
+                                            <option value="America/New_York">America/New_York</option>
+                                            <option value="Asia/Tokyo">Asia/Tokyo</option>
+                                            <option value="Europe/London">Europe/London</option>
+                                            <option value="U               >
+                                        {savingStatus === 'loading' && <div className="loading-spinner" style={{width:'16px',height:'16px',borderWidth:'2px'}}></div>}
+                                        {savingStatus === 'success' ? '✅ Сохранено!' : savingStatus === 'error' ? '❌ Ошибка' : '💾 Сохранить настройки'}
+                                    </button>
+                                </div>
+
+                                <div className="card">
+                                    <strong>Язык интерфейса</strong>
+                                    <p style={{margin:'5px 0', color:'#8e8e93', fontSize:'14px'}}>Русский (по умолчанию)</p>
+                                    <button className="btn btn-secondary" onClick={() => alert('Функция смены языка в разработке')}>Изменить язык</button>
+                                </div>
+                                
+                                <div className="card">
+                                    <strong>Администратор</strong>
+                                    <button className="btn btn-danger" onClick={() => {
+                                        if(tg.initDataUnsafe?.user?.username === 'BobrArbuz') {
+                                            alert('Панель админа доступна только через бота!');
+                                        } else {
+                                            alert('Нет прав доступа.');
+                                        }
+                                    }}>Проверить права</button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        {/* Dots Indicator */}
+                        <div className="dots-indicator">
+                            <div className={`dot ${currentPage === 0 ? 'active' : ''}`}></div>
+                            <div className={`dot ${currentPage === 1 ? 'active' : ''}`}></div>
+                        </div>
+                    </div>
+
+                    {/* MODAL: CITY LEGEND */}
+                    <AnimatePresence>
+                        {showModal && selectedCity && (
+                            <motion.div 
+                                initial={{opacity: 0}} 
+                                animate={{opacity: 1}} 
+                                exit={{opacity: 0}}
+                                className="modal-overlay" 
+                                onClick={closeModal}
+                            >
+                                <motion.div 
+                                    initial={{y: 50, opacity: 0, scale: 0.95}} 
+                                    animate={{y: 0, opacity: 1, scale: 1}} 
+                                    exit={{y: 50, opacity: 0, scale: 0.95}}
+                                    transition={{type: "spring", damping: 25}}
+                                    className="modal-content" 
+                                    onClick={(e) => e.stopPropagation()}
+                                >
+                                    <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'15px'}}>
+                                        <h3 style={{margin:0}}>{selectedCity.name}</h3>
+                                        <button onClick={closeModal} style={{background:'none', border:'none', fontSize:'24px', cursor:'pointer', lineHeight:1}}>×</button>
+                                    </div>
+                                    
+                                    <p><strong>Часовой пояс:</strong> {selectedCity.tz}</p>
+                                    <p><em>Легенда города загружается через Wikipedia API...</em></p>
+                                    
+                                    {/* Здесь можно добавить img tag, если backend вернет URL фото */}
+                                    {/* <img src={photoUrl} alt={selectedCity.name} style={{width:'100%', borderRadius:'10px', marginTop:'10px'}} /> */}
+                                    
+                                    <button className="btn" onClick={() => {
+                                        tg.openLink(`https://en.wikipedia.org/wiki/${encodeURIComponent(selectedCity.name.replace(/ /g,'_'))}`);
+                                    }}>Подробнее в Wiki</button>
+                                </motion.div>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
