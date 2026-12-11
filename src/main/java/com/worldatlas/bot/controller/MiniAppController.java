@@ -23,14 +23,14 @@ public class MiniAppController {
             return ResponseEntity.ok(List.of());
         }
         
-        // Используем fuzzy search для поддержки английского и русского
         List<City> cities = cityService.searchCitiesFuzzy(q); 
         
+        // Используем getName() как уникальный ключ для фронтенда
         List<Map<String, String>> result = cities.stream().map(c -> Map.of(
             "name", c.getName(),
             "country", c.getCountry() != null ? c.getCountry() : "",
-            "tz", c.getTimeZone() != null ? c.getTimeZone() : "UTC",
-            "key", c.getKey() != null ? c.getKey() : ""
+            "tz", c.getTimezone() != null ? c.getTimezone() : "UTC",
+            "key", c.getName() 
         )).collect(Collectors.toList());
         
         return ResponseEntity.ok(result);
@@ -45,7 +45,7 @@ public class MiniAppController {
         return ResponseEntity.ok(Map.of(
             "ok", true,
             "name", city.getName(),
-            "timezone", city.getTimeZone() != null ? city.getTimeZone() : "UTC",
+            "timezone", city.getTimezone() != null ? city.getTimezone() : "UTC",
             "country", city.getCountry() != null ? city.getCountry() : ""
         ));
     }
