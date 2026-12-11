@@ -23,9 +23,9 @@ public class MiniAppController {
             return ResponseEntity.ok(List.of());
         }
         
+        // Используем fuzzy search для поддержки EN/RU
         List<City> cities = cityService.searchCitiesFuzzy(q); 
         
-        // Используем getName() как уникальный ключ для фронтенда
         List<Map<String, String>> result = cities.stream().map(c -> Map.of(
             "name", c.getName(),
             "country", c.getCountry() != null ? c.getCountry() : "",
