@@ -7,255 +7,427 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#f2f2f7;color:#000;height:100vh;display:flex;flex-direction:column;overflow:hidden}
-.app-container{flex:1;position:relative;overflow:hidden}
-.slider-track{display:flex;width:200%;height:100%;transition:transform .4s cubic-bezier(.25,.1,.25,1)}
-.page{width:50%;height:100%;overflow-y:auto;padding:16px;box-sizing:border-box;background:#f2f2f7}
-.nav-bar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e5e5ea;display:flex;justify-content:space-around;padding:8px 0;z-index:100}
-.nav-item{text-align:center;font-size:10px;color:#8e8e93;cursor:pointer;flex:1}
-.nav-item.active{color:#007aff;font-weight:600}
-.nav-icon{font-size:20px;display:block;margin-bottom:2px}
-.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.1);cursor:pointer;transition:transform .2s}
-.card:active{transform:scale(.98)}
-.input-field{width:100%;padding:12px 16px;border-radius:12px;border:none;background:#fff;font-size:16px;margin-bottom:12px;outline:none;box-shadow:0 1px 3px rgba(0,0,0,.1)}
-.btn{padding:10px 20px;border-radius:10px;border:none;background:#007aff;color:#fff;font-size:14px;font-weight:600;cursor:pointer;transition:opacity .2s}
-.btn:disabled{opacity:.5}
-.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.4);display:flex;justify-content:center;align-items:center;z-index:200;animation:fadeIn .3s}
-.modal-content{background:#fff;padding:20px;border-radius:16px;width:90%;max-width:400px;animation:slideUp .3s}
-@keyframes fadeIn{from{opacity:0}to{opacity:1}}
-@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
-.section-title{font-size:12px;font-weight:600;color:#8e8e93;text-transform:uppercase;margin:16px 0 8px;letter-spacing:.5px}
-.empty-state{text-align:center;color:#8e8e93;padding:40px 20px;font-size:15px}
-.loading-spinner{border:3px solid #f3f3f3;border-top:3px solid #007aff;border-radius:50%;width:20px;height:20px;animation:spin 1s linear infinite;display:inline-block;vertical-align:middle;margin-right:8px}
-@keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--tx);height:100vh;overflow:hidden;transition:background .3s,color .3s}
+body.light{--bg:#f2f2f7;--card:#fff;--tx:#000;--hint:#8e8e93;--bd:#e5e5ea;--ac:#007aff;--dg:#ff3b30;--ok:#34c759}
+body.dark{--bg:#1c1c1e;--card:#2c2c2e;--tx:#fff;--hint:#98989f;--bd:#38383a;--ac:#0a84ff;--dg:#ff453a;--ok:#30d158}
+#viewport{height:calc(100vh - 58px);overflow:hidden;position:relative}
+#track{display:flex;height:100%;width:500%;transition:transform .35s cubic-bezier(.25,.1,.25,1)}
+.page{width:20%;height:100%;overflow-y:auto;padding:16px;-webkit-overflow-scrolling:touch}
+.nav{position:fixed;bottom:0;left:0;right:0;height:58px;background:var(--card);border-top:1px solid var(--bd);display:flex;z-index:50}
+.ni{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;color:var(--hint);cursor:pointer;transition:color .2s,transform .15s}
+.ni:active{transform:scale(.9)}
+.ni.on{color:var(--ac);font-weight:600}
+.ni i{font-size:20px;font-style:normal;margin-bottom:2px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px;transition:transform .15s}
+.card.tap{cursor:pointer}
+.card.tap:active{transform:scale(.97)}
+.ct{font-size:17px;font-weight:600}
+.cs{font-size:13px;color:var(--hint);margin-top:3px}
+.tm{font-size:26px;font-weight:700;color:var(--ac);margin-top:6px}
+.df{display:inline-block;background:rgba(0,122,255,.14);color:var(--ac);padding:3px 10px;border-radius:14px;font-size:12px;margin-top:6px}
+.ph{width:100%;border-radius:10px;margin-top:10px;max-height:190px;object-fit:cover;display:none}
+.inp{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:16px;margin-bottom:10px;outline:none}
+.inp:focus{border-color:var(--ac)}
+.btn{padding:10px 16px;border-radius:10px;border:none;background:var(--ac);color:#fff;font-size:14px;font-weight:600;cursor:pointer;transition:transform .12s,opacity .2s}
+.btn:active{transform:scale(.94);opacity:.85}
+.btn.sm{padding:6px 12px;font-size:12px}
+.btn.dg{background:var(--dg)}
+.btn.gy{background:var(--hint)}
+.btn.w{width:100%}
+.row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--bd)}
+.row:last-child{border-bottom:none}
+.tg{width:48px;height:28px;background:#ccc;border-radius:14px;position:relative;cursor:pointer;transition:background .3s;flex-shrink:0}
+.tg.on{background:var(--ok)}
+.tg::after{content:"";position:absolute;width:24px;height:24px;background:#fff;border-radius:50%;top:2px;left:2px;transition:left .25s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.tg.on::after{left:22px}
+.sec{font-size:12px;font-weight:600;color:var(--hint);text-transform:uppercase;margin:16px 0 8px;letter-spacing:.5px}
+.em{text-align:center;color:var(--hint);padding:36px 16px;font-size:15px}
+.bd{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;margin-left:6px}
+.bd.owner{background:#ffd700;color:#000}.bd.admin{background:#ff9500;color:#fff}.bd.support{background:#5856d6;color:#fff}.bd.moderator{background:#5ac8fa;color:#000}.bd.user{background:var(--hint);color:#fff}
+.st{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--bd)}
+.st:last-child{border-bottom:none}
+.ov{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+.ov.show{display:flex;animation:fi .25s}
+.mo{background:var(--card);border-radius:16px;padding:18px;width:100%;max-width:400px;max-height:85vh;overflow-y:auto;animation:su .3s}
+@keyframes fi{from{opacity:0}to{opacity:1}}
+@keyframes su{from{transform:translateY(24px);opacity:0}to{transform:translateY(0);opacity:1}}
+.lbl{display:block;font-size:13px;color:var(--hint);margin-bottom:4px;font-weight:600}
+.fa{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.msg{padding:9px 0;border-bottom:1px solid var(--bd);font-size:14px}
+.rep{background:rgba(52,199,89,.12);border-radius:8px;padding:8px;margin-top:6px;font-size:13px}
 </style>
 </head>
-<body>
+<body class="light">
+<div id="viewport"><div id="track">
 
-<div id="app-root"></div>
+<div class="page" id="p0">
+<input class="inp" id="q" autocomplete="off">
+<div id="list"></div>
+</div>
+
+<div class="page" id="p1">
+<div class="sec" id="s_fav"></div>
+<div id="favlist"></div>
+<div class="sec" id="s_cus"></div>
+<div id="cuslist"></div>
+<button class="btn w" id="b_addcus"></button>
+</div>
+
+<div class="page" id="p2">
+<div class="sec" id="s_prof"></div>
+<div class="card"><div class="ct" id="pname">-</div><div class="cs" id="pid"></div></div>
+<div class="sec" id="s_home"></div>
+<div class="card tap" id="homecard"><div class="ct" id="phome">-</div><div class="cs" id="hhint"></div></div>
+<div class="sec" id="s_rem"></div>
+<div class="card"><div class="cs" id="prem">-</div><div class="fa"><button class="btn sm" id="b_rem"></button><button class="btn sm dg" id="b_remdel"></button></div></div>
+<div class="sec" id="s_sup"></div>
+<div class="card"><textarea class="inp" id="suptext" rows="3"></textarea><button class="btn w" id="b_sup"></button><div id="suplist" style="margin-top:10px"></div></div>
+</div>
+
+<div class="page" id="p3">
+<div class="sec" id="s_main"></div>
+<div class="card">
+<div class="row"><span id="l_lang"></span><button class="btn sm" id="b_lang">RU</button></div>
+<div class="row"><span id="l_fmt"></span><button class="btn sm" id="b_fmt">24h</button></div>
+<div class="row"><span id="l_theme"></span><button class="btn sm" id="b_theme"></button></div>
+</div>
+<div class="sec" id="s_card"></div>
+<div class="card">
+<div class="row"><span id="l_hc"></span><div class="tg" id="t_showHomeComparison"></div></div>
+<div class="row"><span id="l_wt"></span><div class="tg" id="t_showWeather"></div></div>
+<div class="row"><span id="l_sr"></span><div class="tg" id="t_showSunriseSunset"></div></div>
+<div class="row"><span id="l_lm"></span><div class="tg" id="t_showLandmark"></div></div>
+</div>
+<div class="sec" id="s_home2"></div>
+<div class="card tap" id="homecard2"><div class="ct" id="phome2">-</div><div class="cs" id="hhint2"></div></div>
+<div class="sec" id="s_cus2"></div>
+<button class="btn w" id="b_addcus2"></button>
+<div class="sec" id="s_rem2"></div>
+<button class="btn w" id="b_rem2"></button>
+</div>
+
+<div class="page" id="p4">
+<div class="sec" id="s_adm"></div>
+<div id="admbox"></div>
+</div>
+
+</div></div>
+
+<div class="nav">
+<div class="ni on" data-p="0"><i>&#128338;</i><span data-k="n0"></span></div>
+<div class="ni" data-p="1"><i>&#11088;</i><span data-k="n1"></span></div>
+<div class="ni" data-p="2"><i>&#128100;</i><span data-k="n2"></span></div>
+<div class="ni" data-p="3"><i>&#9881;&#65039;</i><span data-k="n3"></span></div>
+<div class="ni" data-p="4"><i>&#128272;</i><span data-k="n4"></span></div>
+</div>
+
+<div class="ov" id="ov_city"><div class="mo">
+<div class="ct" id="mc_name"></div><div class="cs" id="mc_sub"></div>
+<div class="tm" id="mc_time">--:--</div><div class="cs" id="mc_date"></div>
+<div class="df" id="mc_diff" style="display:none"></div>
+<img class="ph" id="mc_ph">
+<div class="cs" id="mc_leg" style="margin-top:10px"></div>
+<div class="fa"><button class="btn sm" id="mc_fav"></button><button class="btn sm gy" id="mc_home"></button><button class="btn sm dg" id="mc_close"></button></div>
+</div></div>
+
+<div class="ov" id="ov_home"><div class="mo">
+<div class="ct" id="mh_title"></div>
+<label class="lbl" id="mh_l1"></label><input class="inp" id="mh_name">
+<label class="lbl" id="mh_l2"></label><input class="inp" id="mh_tz" list="tzlist">
+<datalist id="tzlist"><option>Europe/Moscow</option><option>Asia/Novosibirsk</option><option>Asia/Tokyo</option><option>Europe/London</option><option>America/New_York</option><option>UTC</option></datalist>
+<button class="btn w" id="mh_save"></button>
+<button class="btn w dg" id="mh_del" style="margin-top:8px"></button>
+<button class="btn w gy" id="mh_close" style="margin-top:8px"></button>
+</div></div>
+
+<div class="ov" id="ov_cus"><div class="mo">
+<div class="ct" id="mcu_title"></div>
+<label class="lbl" id="mcu_l1"></label><input class="inp" id="mcu_name">
+<label class="lbl" id="mcu_l2"></label><input class="inp" id="mcu_tz" list="tzlist">
+<button class="btn w" id="mcu_save"></button>
+<button class="btn w gy" id="mcu_close" style="margin-top:8px"></button>
+</div></div>
+
+<div class="ov" id="ov_rem"><div class="mo">
+<div class="ct" id="mr_title"></div>
+<label class="lbl" id="mr_l1"></label><input class="inp" id="mr_city">
+<label class="lbl" id="mr_l2"></label><input class="inp" id="mr_time" placeholder="20:45">
+<label class="lbl" id="mr_l3"></label><input class="inp" id="mr_text">
+<button class="btn w" id="mr_save"></button>
+<button class="btn w gy" id="mr_close" style="margin-top:8px"></button>
+</div></div>
 
 <script>
-const tg = window.Telegram.WebApp;
-tg.ready();
-tg.expand();
 
-// State Management
-let state = {
-    page: 0, // 0: Home/Search, 1: Settings
-    cities: [],
-    loading: false,
-    searchTerm: '',
-    user: {},
-    homeCity: null,
-    showModal: false,
-    selectedCity: null
+var tg=window.Telegram.WebApp;tg.ready();tg.expand();
+var S={},page=0,theme=localStorage.getItem("wa_theme")||"light",curCity=null;
+document.body.className=theme;
+var L={
+ru:{n0:"\u0413\u043b\u0430\u0432\u043d\u0430\u044f",n1:"\u0418\u0437\u0431\u0440\u0430\u043d\u043d\u043e\u0435",n2:"\u041f\u0440\u043e\u0444\u0438\u043b\u044c",n3:"\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438",n4:"\u0410\u0434\u043c\u0438\u043d",
+q:"\ud83d\udd0d \u041f\u043e\u0438\u0441\u043a: London, \u041c\u043e\u0441\u043a\u0432\u0430...",
+empty:"\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u043d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 \u0433\u043e\u0440\u043e\u0434\u0430",
+searching:"\u041f\u043e\u0438\u0441\u043a...",nf:"\u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e",err:"\u041e\u0448\u0438\u0431\u043a\u0430",
+s_fav:"\u2b50 \u0418\u0437\u0431\u0440\u0430\u043d\u043d\u044b\u0435",s_cus:"\ud83d\udccd \u041c\u043e\u0438 \u0433\u043e\u0440\u043e\u0434\u0430",
+nofav:"\u041f\u0443\u0441\u0442\u043e. \u0414\u043e\u0431\u0430\u0432\u044c\u0442\u0435 \u0433\u043e\u0440\u043e\u0434 \u0438\u0437 \u043f\u043e\u0438\u0441\u043a\u0430",
+nocus:"\u041d\u0435\u0442 \u0441\u0432\u043e\u0438\u0445 \u0433\u043e\u0440\u043e\u0434\u043e\u0432",addcus:"+ \u0421\u043e\u0437\u0434\u0430\u0442\u044c \u0433\u043e\u0440\u043e\u0434",
+s_prof:"\ud83d\udc64 \u041f\u0440\u043e\u0444\u0438\u043b\u044c",s_home:"\ud83c\udfe0 \u0414\u043e\u043c\u0430\u0448\u043d\u0438\u0439 \u0433\u043e\u0440\u043e\u0434",
+s_rem:"\u23f0 \u041d\u0430\u043f\u043e\u043c\u0438\u043d\u0430\u043b\u043a\u0430",s_sup:"\ud83d\udcac \u041f\u043e\u0434\u0434\u0435\u0440\u0436\u043a\u0430",
+notset:"\u041d\u0435 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u043e",tapset:"\u041d\u0430\u0436\u043c\u0438\u0442\u0435, \u0447\u0442\u043e\u0431\u044b \u0438\u0437\u043c\u0435\u043d\u0438\u0442\u044c",
+rem_set:"\u041d\u0430\u0441\u0442\u0440\u043e\u0438\u0442\u044c",rem_del:"\u0423\u0434\u0430\u043b\u0438\u0442\u044c",
+sup_ph:"\u0412\u0430\u0448\u0435 \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435 \u0440\u0430\u0437\u0440\u0430\u0431\u043e\u0442\u0447\u0438\u043a\u0443...",sup_send:"\u041e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c",
+sup_ok:"\u2705 \u041e\u0442\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u043e",sup_rl:"\u23f3 \u041f\u043e\u0434\u043e\u0436\u0434\u0438\u0442\u0435 \u043f\u0435\u0440\u0435\u0434 \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0438\u043c",
+sup_nomsg:"\u0421\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0439 \u043f\u043e\u043a\u0430 \u043d\u0435\u0442",sup_reply:"\u041e\u0442\u0432\u0435\u0442",
+s_main:"\u2699\ufe0f \u041e\u0441\u043d\u043e\u0432\u043d\u044b\u0435",s_card:"\ud83c\udfa8 \u041a\u0430\u0440\u0442\u043e\u0447\u043a\u0430 \u0433\u043e\u0440\u043e\u0434\u0430",
+l_lang:"\ud83c\udf10 \u042f\u0437\u044b\u043a",l_fmt:"\ud83d\udd50 \u0424\u043e\u0440\u043c\u0430\u0442",l_theme:"\ud83c\udf19 \u0422\u0435\u043c\u0430",
+l_hc:"\ud83c\udfe0 \u0421\u0440\u0430\u0432\u043d\u0435\u043d\u0438\u0435 \u0441 \u0434\u043e\u043c\u043e\u043c",l_wt:"\ud83c\udf24\ufe0f \u041f\u043e\u0433\u043e\u0434\u0430",
+l_sr:"\ud83c\udf05 \u0412\u043e\u0441\u0445\u043e\u0434/\u0437\u0430\u043a\u0430\u0442",l_lm:"\ud83d\udcf8 \u0414\u043e\u0441\u0442\u043e\u043f\u0440\u0438\u043c\u0435\u0447\u0430\u0442\u0435\u043b\u044c\u043d\u043e\u0441\u0442\u0438",
+th_l:"\u0421\u0432\u0435\u0442\u043b\u0430\u044f",th_d:"\u0422\u0451\u043c\u043d\u0430\u044f",
+s_adm:"\ud83d\udd10 \u041f\u0430\u043d\u0435\u043b\u044c \u0443\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0438\u044f",noacc:"\ud83d\udd12 \u0414\u043e\u0441\u0442\u0443\u043f \u0441 \u0440\u0430\u043d\u0433\u0430 MODERATOR",
+rank:"\u0412\u0430\u0448 \u0440\u0430\u043d\u0433",stats:"\ud83d\udcca \u0421\u0442\u0430\u0442\u0438\u0441\u0442\u0438\u043a\u0430",users:"\ud83d\udc65 \u041f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u0438",
+tot:"\u0412\u0441\u0435\u0433\u043e",wh:"\u0421 \u0434\u043e\u043c\u0430\u0448\u043d\u0438\u043c \u0433\u043e\u0440\u043e\u0434\u043e\u043c",ban:"\u0417\u0430\u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u0430\u043d\u043e",
+load:"\u0417\u0430\u0433\u0440\u0443\u0437\u043a\u0430...",
+fav_add:"\u2b50 \u0412 \u0438\u0437\u0431\u0440\u0430\u043d\u043d\u043e\u0435",fav_del:"\u274c \u0423\u0431\u0440\u0430\u0442\u044c",sethome:"\ud83c\udfe0 \u0421\u0434\u0435\u043b\u0430\u0442\u044c \u0434\u043e\u043c\u043e\u043c",close:"\u0417\u0430\u043a\u0440\u044b\u0442\u044c",
+mh_t:"\ud83c\udfe0 \u0414\u043e\u043c\u0430\u0448\u043d\u0438\u0439 \u0433\u043e\u0440\u043e\u0434",mh1:"\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 \u0433\u043e\u0440\u043e\u0434\u0430",mh2:"\u0427\u0430\u0441\u043e\u0432\u043e\u0439 \u043f\u043e\u044f\u0441",
+save:"\ud83d\udcbe \u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c",del:"\ud83d\uddd1 \u0423\u0434\u0430\u043b\u0438\u0442\u044c",
+mcu_t:"\ud83d\udccd \u041d\u043e\u0432\u044b\u0439 \u0433\u043e\u0440\u043e\u0434",mr_t:"\u23f0 \u041d\u0430\u043f\u043e\u043c\u0438\u043d\u0430\u043b\u043a\u0430",
+mr1:"\u0413\u043e\u0440\u043e\u0434",mr2:"\u0412\u0440\u0435\u043c\u044f (\u0427\u0427:\u041c\u041c)",mr3:"\u0422\u0435\u043a\u0441\u0442",
+ok:"\u2705 \u0413\u043e\u0442\u043e\u0432\u043e",fail:"\u274c \u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c",fill:"\u0417\u0430\u043f\u043e\u043b\u043d\u0438\u0442\u0435 \u043f\u043e\u043b\u044f",
+fromhome:"\u043e\u0442 \u0434\u043e\u043c\u0430",legend:"\u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u043d\u0430 \u0444\u043e\u0442\u043e \u0438\u043b\u0438 \u0434\u043e\u0431\u0430\u0432\u044c\u0442\u0435 \u0433\u043e\u0440\u043e\u0434 \u0432 \u0438\u0437\u0431\u0440\u0430\u043d\u043d\u043e\u0435",
+view:"\ud83d\udd52 \u0412\u0440\u0435\u043c\u044f"},
+en:{n0:"Home",n1:"Favorites",n2:"Profile",n3:"Settings",n4:"Admin",
+q:"\ud83d\udd0d Search: London, Moscow...",empty:"Enter a city name",searching:"Searching...",nf:"Nothing found",err:"Error",
+s_fav:"\u2b50 Favorites",s_cus:"\ud83d\udccd My cities",nofav:"Empty. Add a city from search",nocus:"No custom cities",addcus:"+ Create city",
+s_prof:"\ud83d\udc64 Profile",s_home:"\ud83c\udfe0 Home city",s_rem:"\u23f0 Reminder",s_sup:"\ud83d\udcac Support",
+notset:"Not set",tapset:"Tap to change",rem_set:"Configure",rem_del:"Delete",
+sup_ph:"Your message to developer...",sup_send:"Send",sup_ok:"\u2705 Sent",sup_rl:"\u23f3 Please wait before next message",sup_nomsg:"No messages yet",sup_reply:"Reply",
+s_main:"\u2699\ufe0f General",s_card:"\ud83c\udfa8 City card",l_lang:"\ud83c\udf10 Language",l_fmt:"\ud83d\udd50 Format",l_theme:"\ud83c\udf19 Theme",
+l_hc:"\ud83c\udfe0 Home comparison",l_wt:"\ud83c\udf24\ufe0f Weather",l_sr:"\ud83c\udf05 Sunrise/Sunset",l_lm:"\ud83d\udcf8 Landmarks",
+th_l:"Light",th_d:"Dark",s_adm:"\ud83d\udd10 Admin panel",noacc:"\ud83d\udd12 MODERATOR rank required",
+rank:"Your rank",stats:"\ud83d\udcca Statistics",users:"\ud83d\udc65 Users",tot:"Total",wh:"With home city",ban:"Banned",load:"Loading...",
+fav_add:"\u2b50 Add favorite",fav_del:"\u274c Remove",sethome:"\ud83c\udfe0 Set as home",close:"Close",
+mh_t:"\ud83c\udfe0 Home city",mh1:"City name",mh2:"Timezone",save:"\ud83d\udcbe Save",del:"\ud83d\uddd1 Delete",
+mcu_t:"\ud83d\udccd New city",mr_t:"\u23f0 Reminder",mr1:"City",mr2:"Time (HH:MM)",mr3:"Text",
+ok:"\u2705 Done",fail:"\u274c Failed",fill:"Fill the fields",fromhome:"from home",legend:"Tap photo or add city to favorites",view:"\ud83d\udd52 Time"}
 };
+function T(k){var l=S.lang||"ru";return (L[l]&&L[l][k])||L.ru[k]||k;}
+function E(id){return document.getElementById(id);}
+function P(){var p=new URLSearchParams();if(tg.initData)p.set("initData",tg.initData);return p;}
+function body(o){o=o||{};o.initData=tg.initData||"";return o;}
+async function GET(u){var r=await fetch(u+(u.indexOf("?")>=0?"&":"?")+P());return await r.json();}
+async function POST(u,b){var r=await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body(b))});return await r.json();}
 
-const root = document.getElementById('app-root');
-
-// Helper: Fetch with InitData
-async function apiFetch(url, options = {}) {
-    const initData = tg.initData || '';
-    const separator = url.includes('?') ? '&' : '?';
-    const fullUrl = `${url}${separator}initData=${encodeURIComponent(initData)}`;
-    try {
-        const res = await fetch(fullUrl, options);
-        return await res.json();
-    } catch (e) {
-        console.error(e);
-        return { error: e.message };
-    }
+function applyLang(){
+document.querySelectorAll("[data-k]").forEach(function(e){e.textContent=T(e.dataset.k);});
+["s_fav","s_cus","s_prof","s_home","s_rem","s_sup","s_main","s_card","s_adm","l_lang","l_fmt","l_theme","l_hc","l_wt","l_sr","l_lm"].forEach(function(id){var e=E(id);if(e)e.textContent=T(id);});
+E("s_home2").textContent=T("s_home");E("s_cus2").textContent=T("s_cus");E("s_rem2").textContent=T("s_rem");
+E("q").placeholder=T("q");
+E("b_addcus").textContent=T("addcus");E("b_addcus2").textContent=T("addcus");
+E("b_rem").textContent=T("rem_set");E("b_rem2").textContent=T("rem_set");E("b_remdel").textContent=T("rem_del");
+E("b_sup").textContent=T("sup_send");E("suptext").placeholder=T("sup_ph");
+E("b_theme").textContent=theme==="light"?T("th_l"):T("th_d");
+E("b_lang").textContent=(S.lang||"ru")==="ru"?"RU":"EN";
+E("b_fmt").textContent=(S.timeFormat||"24")==="24"?"24h":"12h";
+E("hhint").textContent=T("tapset");E("hhint2").textContent=T("tapset");
+E("mc_close").textContent=T("close");E("mc_home").textContent=T("sethome");
+E("mh_title").textContent=T("mh_t");E("mh_l1").textContent=T("mh1");E("mh_l2").textContent=T("mh2");
+E("mh_save").textContent=T("save");E("mh_del").textContent=T("del");E("mh_close").textContent=T("close");
+E("mcu_title").textContent=T("mcu_t");E("mcu_l1").textContent=T("mh1");E("mcu_l2").textContent=T("mh2");
+E("mcu_save").textContent=T("save");E("mcu_close").textContent=T("close");
+E("mr_title").textContent=T("mr_t");E("mr_l1").textContent=T("mr1");E("mr_l2").textContent=T("mr2");E("mr_l3").textContent=T("mr3");
+E("mr_save").textContent=T("save");E("mr_close").textContent=T("close");
+E("phome").textContent=S.homeCity?S.homeCity.name:T("notset");
+E("phome2").textContent=S.homeCity?S.homeCity.name:T("notset");
+if(!S.reminder)E("prem").textContent=T("notset");
+if(!E("list").children.length)E("list").innerHTML='<div class="em">'+T("empty")+"</div>";
+renderFavs();renderCustom();renderReminder();
 }
+function setTog(k,v){var e=E("t_"+k);if(!e)return;if(v)e.classList.add("on");else e.classList.remove("on");}
+function syncUI(){applyLang();setTog("showHomeComparison",S.showHomeComparison!==false);setTog("showWeather",S.showWeather!==false);setTog("showSunriseSunset",S.showSunriseSunset!==false);setTog("showLandmark",S.showLandmark!==false);}
+async function loadState(){try{S=await GET("/api/state");if(S.error)return;syncUI();}catch(e){}}
 
-// Initialize User Data
-async function init() {
-    const data = await apiFetch('/api/state');
-    if (!data.error) {
-        state.user = data;
-        render();
-    }
-}
+function go(p){page=p;E("track").style.transform="translateX(-"+(p*20)+"%)";
+document.querySelectorAll(".ni").forEach(function(n){n.classList.toggle("on",+n.dataset.p===p);});
+if(p===1){renderFavs();renderCustom();}
+if(p===2){renderProfile();renderSupport();}
+if(p===4)renderAdmin();}
+document.querySelectorAll(".ni").forEach(function(n){n.addEventListener("click",function(){go(+this.dataset.p);});});
 
-// Search Logic (Debounced)
-let searchTimer;
-function onSearchInput(val) {
-    state.searchTerm = val;
-    clearTimeout(searchTimer);
-    if (val.length < 2) {
-        state.cities = [];
-        render();
-        return;
-    }
-    searchTimer = setTimeout(async () => {
-        state.loading = true;
-        render();
-        const results = await apiFetch(`/api/miniprogram/cities/search?q=${encodeURIComponent(val)}`);
-        state.cities = Array.isArray(results) ? results : [];
-        state.loading = false;
-        render();
-    }, 500);
-}
+var sx=0,sy=0,sw=false;
+E("viewport").addEventListener("touchstart",function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY;sw=true;},{passive:true});
+E("viewport").addEventListener("touchend",function(e){
+if(!sw)return;sw=false;
+var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){
+if(dx<0&&page<4)go(page+1);else if(dx>0&&page>0)go(page-1);}
+},{passive:true});
 
-// Navigation Swipe Handlers
-let touchStartX = 0;
-function handleTouchStart(e) {
-    touchStartX = e.changedTouches[0].screenX;
-}
-function handleTouchEnd(e) {
-    const endX = e.changedTouches[0].screenX;
-    const diff = endX - touchStartX;
-    if (Math.abs(diff) > 50) {
-        if (diff < 0 && state.page === 0) setPage(1); // Left -> Settings
-        if (diff > 0 && state.page === 1) setPage(0); // Right -> Home
-    }
-}
+var tmr;
+E("q").addEventListener("input",function(){
+var v=this.value.trim();clearTimeout(tmr);
+if(v.length<2){E("list").innerHTML='<div class="em">'+T("empty")+"</div>";return;}
+tmr=setTimeout(function(){doSearch(v);},350);});
+async function doSearch(q){
+E("list").innerHTML='<div class="em">'+T("searching")+"</div>";
+try{var p=P();p.set("q",q);
+var r=await fetch("/api/cities/search?"+p);var arr=await r.json();
+if(!arr.length){E("list").innerHTML='<div class="em">'+T("nf")+"</div>";return;}
+var h="";for(var i=0;i<arr.length;i++){var c=arr[i];
+h+='<div class="card tap" data-city="'+encodeURIComponent(c.key)+'"><div class="ct">'+c.name+'</div><div class="cs">'+(c.country||"")+" \u2022 "+(c.timezone||"")+'</div><div class="tm" id="lt-'+i+'">--:--</div><div class="df" id="ld-'+i+'" style="display:none"></div></div>';}
+E("list").innerHTML=h;
+for(var j=0;j<arr.length;j++)fillTime(arr[j].key,"lt-"+j,"ld-"+j);
+}catch(e){E("list").innerHTML='<div class="em">'+T("err")+"</div>";}}
+async function fillTime(key,tid,did){
+try{var p=P();p.set("key",key);var r=await fetch("/api/city/info?"+p);var d=await r.json();
+var te=E(tid);if(te&&d.currentTime)te.textContent=d.currentTime;
+if(S.showHomeComparison!==false&&S.homeCity&&S.homeCity.key!==key){
+var dp=P();dp.set("city1",key);dp.set("city2",S.homeCity.key);
+var dr=await fetch("/api/diff?"+dp);var dd=await dr.json();
+var de=E(did);if(de&&dd.ok){de.textContent="\ud83c\udfe0 "+dd.diff+" "+T("fromhome");de.style.display="inline-block";}}
+}catch(e){}}
+E("list").addEventListener("click",function(e){
+var c=e.target.closest("[data-city]");if(c)openCity(decodeURIComponent(c.dataset.city));});
 
-function setPage(p) {
-    state.page = p;
-    render();
-}
+async function openCity(key){
+curCity=key;
+E("mc_name").textContent=key;E("mc_sub").textContent="";E("mc_time").textContent="--:--";
+E("mc_date").textContent="";E("mc_diff").style.display="none";E("mc_ph").style.display="none";
+E("mc_leg").textContent=T("legend");
+var isFav=(S.favorites||[]).some(function(f){return f.key===key;});
+E("mc_fav").textContent=isFav?T("fav_del"):T("fav_add");
+E("ov_city").classList.add("show");
+try{var p=P();p.set("key",key);var r=await fetch("/api/city/info?"+p);var d=await r.json();
+if(d.name)E("mc_name").textContent=d.name;
+E("mc_sub").textContent=(d.country||"")+" \u2022 "+(d.timezone||"");
+if(d.currentTime)E("mc_time").textContent=d.currentTime;
+if(d.currentDate)E("mc_date").textContent=d.currentDate+(d.dayOfWeek?" ("+d.dayOfWeek+")":"");
+}catch(e){}
+if(S.showHomeComparison!==false&&S.homeCity&&S.homeCity.key!==key){
+try{var dp=P();dp.set("city1",key);dp.set("city2",S.homeCity.key);
+var dr=await fetch("/api/diff?"+dp);var dd=await dr.json();
+if(dd.ok){E("mc_diff").textContent="\ud83c\udfe0 "+dd.diff+" "+T("fromhome");E("mc_diff").style.display="inline-block";}}catch(e){}}
+if(S.showLandmark!==false){
+try{var pp=P();pp.set("city",key);var pr=await fetch("/api/city/photo?"+pp);var pd=await pr.json();
+if(pd.ok&&pd.url){var im=E("mc_ph");im.src=pd.url;im.style.display="block";}}catch(e){}}}
+E("mc_close").onclick=function(){E("ov_city").classList.remove("show");};
+E("mc_fav").onclick=async function(){
+var isFav=(S.favorites||[]).some(function(f){return f.key===curCity;});
+await POST("/api/favorites/toggle",{key:curCity,add:!isFav});
+await loadState();
+E("mc_fav").textContent=!isFav?T("fav_del"):T("fav_add");};
+E("mc_home").onclick=async function(){
+await POST("/api/home",{key:curCity});await loadState();
+E("ov_city").classList.remove("show");alert(T("ok"));};
+E("mc_ph").onclick=function(){if(this.src)window.open(this.src,"_blank");};
 
-// Modal Actions
-function openCityModal(city) {
-    state.selectedCity = city;
-    state.showModal = true;
-    render();
-}
-function closeModal() {
-    state.showModal = false;
-    state.selectedCity = null;
-    render();
-}
+function renderFavs(){
+var f=S.favorites||[],el=E("favlist");
+if(!f.length){el.innerHTML='<div class="em">'+T("nofav")+"</div>";return;}
+var h="";for(var i=0;i<f.length;i++){
+h+='<div class="card"><div class="ct">'+f[i].name+'</div><div class="cs">'+(f[i].country||"")+'</div><div class="fa"><button class="btn sm" data-fv="'+encodeURIComponent(f[i].key)+'">'+T("view")+'</button><button class="btn sm dg" data-fr="'+encodeURIComponent(f[i].key)+'">'+T("fav_del")+"</button></div></div>";}
+el.innerHTML=h;}
+E("favlist").addEventListener("click",async function(e){
+var v=e.target.closest("[data-fv]"),r=e.target.closest("[data-fr]");
+if(v){openCity(decodeURIComponent(v.dataset.fv));}
+if(r){await POST("/api/favorites/toggle",{key:decodeURIComponent(r.dataset.fr),add:false});await loadState();}});
 
-// Save Home City
-async function saveHomeCity(name, tz) {
-    const payload = { cityName: name, timeZone: tz, userId: tg.initDataUnsafe?.user?.id };
-    const res = await apiFetch('/api/miniprogram/settings/home-city', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify(payload)
-    });
-    if (res.success) {
-        alert('✅ Сохранено!');
-        state.homeCity = { name, tz };
-        closeModal();
-        render();
-    } else {
-        alert('❌ Ошибка: ' + (res.message || 'Unknown'));
-    }
-}
+function renderCustom(){
+var c=S.customCities||[],el=E("cuslist");
+if(!c.length){el.innerHTML='<div class="em">'+T("nocus")+"</div>";return;}
+var h="";for(var i=0;i<c.length;i++){
+h+='<div class="card"><div class="ct">'+c[i].name+'</div><div class="cs">'+c[i].timezone+'</div><div class="fa"><button class="btn sm dg" data-cd="'+c[i].id+'">'+T("del")+"</button></div></div>";}
+el.innerHTML=h;}
+E("cuslist").addEventListener("click",async function(e){
+var d=e.target.closest("[data-cd]");
+if(d){await POST("/api/custom/delete",{id:+d.dataset.cd});await loadState();}});
+function openCus(){E("mcu_name").value="";E("mcu_tz").value="";E("ov_cus").classList.add("show");}
+E("b_addcus").onclick=openCus;E("b_addcus2").onclick=openCus;
+E("mcu_close").onclick=function(){E("ov_cus").classList.remove("show");};
+E("mcu_save").onclick=async function(){
+var n=E("mcu_name").value.trim(),z=E("mcu_tz").value.trim();
+if(!n||!z){alert(T("fill"));return;}
+var r=await POST("/api/custom",{name:n,timezone:z});
+if(r.ok){await loadState();E("ov_cus").classList.remove("show");alert(T("ok"));}else alert(T("fail"));};
 
-// Render Function
-function render() {
-    let html = `
-    <div class="app-container" ontouchstart="${handleTouchStart}" ontouchend="${handleTouchEnd}">
-        <div class="slider-track" style="transform: translateX(-${state.page * 50}%)">
-            
-            <!-- PAGE 1: HOME / SEARCH -->
-            <div class="page">
-                <h2 style="margin-bottom:16px">🌍 World Atlas</h2>
-                <input type="text" class="input-field" placeholder="Поиск города..." value="${state.searchTerm}" oninput="onSearchInput(this.value)">
-                
-                ${state.loading ? '<div class="empty-state"><span class="loading-spinner"></span> Поиск...</div>' : ''}
-                
-                ${!state.loading && state.cities.length === 0 && state.searchTerm.length >= 2 ? '<div class="empty-state">Ничего не найдено</div>' : ''}
-                
-                ${state.cities.map(c => `
-                    <div class="card" onclick="openCityModal(${JSON.stringify(c)})">
-                        <strong>${c.name}</strong><br>
-                        <small style="color:#8e8e93">${c.country} • ${c.tz}</small>
-                    </div>
-                `).join('')}
-                
-                ${state.cities.length === 0 && state.searchTerm.length < 2 ? '<div class="empty-state">Введите название города<br>(напр.: London, Москва)</div>' : ''}
-            </div>
+function renderProfile(){
+var u=tg.initDataUnsafe&&tg.initDataUnsafe.user;
+E("pname").textContent=u?((u.first_name||"")+" "+(u.last_name||"")).trim():"User";
+E("pid").textContent=u?("@"+(u.username||"")+" \u2022 ID: "+u.id):"";
+E("phome").textContent=S.homeCity?S.homeCity.name:T("notset");
+renderReminder();}
+function renderReminder(){
+var r=S.reminder;
+E("prem").innerHTML=r?("\u23f0 "+r.city+" "+r.time+"<br>\ud83d\udcdd "+(r.text||"")):T("notset");}
+function openHome(){
+E("mh_name").value=S.homeCity?S.homeCity.name:"";
+E("mh_tz").value=S.homeCity?S.homeCity.timezone:"";
+E("ov_home").classList.add("show");}
+E("homecard").onclick=openHome;E("homecard2").onclick=openHome;
+E("mh_close").onclick=function(){E("ov_home").classList.remove("show");};
+E("mh_save").onclick=async function(){
+var n=E("mh_name").value.trim(),z=E("mh_tz").value.trim();
+if(!n){alert(T("fill"));return;}
+var r=await POST("/api/home",{key:n});
+if(!r.ok&&z){await POST("/api/custom",{name:n,timezone:z});r=await POST("/api/home",{key:n});}
+await loadState();E("ov_home").classList.remove("show");alert(r.ok?T("ok"):T("fail"));};
+E("mh_del").onclick=async function(){
+await POST("/api/home",{key:""});await loadState();
+E("ov_home").classList.remove("show");alert(T("ok"));};
+function openRem(){
+E("mr_city").value=S.homeCity?S.homeCity.name:"";
+E("mr_time").value=S.reminder?S.reminder.time:"";
+E("mr_text").value=S.reminder?(S.reminder.text||""):"";
+E("ov_rem").classList.add("show");}
+E("b_rem").onclick=openRem;E("b_rem2").onclick=openRem;
+E("mr_close").onclick=function(){E("ov_rem").classList.remove("show");};
+E("mr_save").onclick=async function(){
+var c=E("mr_city").value.trim(),t=E("mr_time").value.trim(),x=E("mr_text").value.trim();
+if(!c||!t){alert(T("fill"));return;}
+var r=await POST("/api/reminders",{key:c,time:t,text:x,days:"all"});
+if(r.ok){S.reminder=r.reminder;await loadState();E("ov_rem").classList.remove("show");alert(T("ok"));}else alert(T("fail"));};
+E("b_remdel").onclick=async function(){
+await POST("/api/reminders/delete",{});await loadState();alert(T("ok"));};
 
-            <!-- PAGE 2: SETTINGS -->
-            <div class="page">
-                <h2 style="margin-bottom:16px">⚙️ Настройки</h2>
-                
-                <div class="section-title">Домашний город</div>
-                <div class="card" onclick="openCityModal({name:'Настроить...', country:'', tz:''})">
-                    <strong>${state.homeCity ? state.homeCity.name : 'Не установлен'}</strong><br>
-                    <small style="color:#8e8e93">Нажмите, чтобы изменить</small>
-                </div>
+async function renderSupport(){
+try{var arr=await GET("/api/support");var el=E("suplist");
+if(!arr||!arr.length){el.innerHTML='<div class="cs">'+T("sup_nomsg")+"</div>";return;}
+var h="";for(var i=0;i<arr.length;i++){var m=arr[i];
+h+='<div class="msg">'+m.text+(m.answered&&m.reply?'<div class="rep"><b>'+T("sup_reply")+":</b> "+m.reply+"</div>":"")+"</div>";}
+el.innerHTML=h;}catch(e){}}
+E("b_sup").onclick=async function(){
+var t=E("suptext").value.trim();
+if(!t){alert(T("fill"));return;}
+var r=await POST("/api/support",{text:t});
+if(r.ok){E("suptext").value="";alert(T("sup_ok"));renderSupport();}
+else alert(r.error==="rate_limit"?T("sup_rl"):T("fail"));};
 
-                <div class="section-title">Язык и Формат</div>
-                <div class="card">
-                    <div style="display:flex;justify-content:space-between;align-items:center">
-                        <span>Язык: ${state.user.lang === 'en' ? 'English' : 'Русский'}</span>
-                        <button class="btn" onclick="alert('Смена языка требует перезагрузки бота')">Изменить</button>
-                    </div>
-                </div>
-                <div class="card">
-                    <div style="display:flex;justify-content:space-between;align-items:center">
-                        <span>Формат: ${state.user.timeFormat === '24' ? '24ч' : '12ч'}</span>
-                        <button class="btn" onclick="alert('Смена формата требует перезагрузки бота')">Изменить</button>
-                    </div>
-                </div>
-            </div>
-        </div>
+E("b_theme").onclick=function(){theme=theme==="light"?"dark":"light";localStorage.setItem("wa_theme",theme);document.body.className=theme;this.textContent=theme==="light"?T("th_l"):T("th_d");};
+E("b_lang").onclick=async function(){await POST("/api/settings",{lang:(S.lang||"ru")==="ru"?"en":"ru"});await loadState();};
+E("b_fmt").onclick=async function(){await POST("/api/settings",{format:(S.timeFormat||"24")==="24"?"12":"24"});await loadState();};
+["showHomeComparison","showWeather","showSunriseSunset","showLandmark"].forEach(function(k){
+E("t_"+k).onclick=async function(){
+var nv=!this.classList.contains("on");
+this.classList.toggle("on",nv);S[k]=nv;
+await fetch("/api/settings/"+k+"?value="+nv,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body({}))});
+await loadState();};});
 
-        <!-- BOTTOM NAV -->
-        <div class="nav-bar">
-            <div class="nav-item ${state.page === 0 ? 'active' : ''}" onclick="setPage(0)">
-                <span class="nav-icon">🕒</span>Главная
-            </div>
-            <div class="nav-item ${state.page === 1 ? 'active' : ''}" onclick="setPage(1)">
-                <span class="nav-icon">⚙️</span>Настройки
-            </div>
-        </div>
-    </div>
+function rk(r){return r==="OWNER"?4:r==="ADMIN"?3:r==="SUPPORT"?2:r==="MODERATOR"?1:0;}
+async function renderAdmin(){
+var el=E("admbox"),role=S.role||"USER";
+if(rk(role)<1){el.innerHTML='<div class="em">'+T("noacc")+"</div>";return;}
+var h='<div class="card"><div class="ct">'+T("rank")+'<span class="bd '+role.toLowerCase()+'">'+role+"</span></div></div>";
+h+='<div class="sec">'+T("stats")+'</div><div class="card" id="a_st">'+T("load")+"</div>";
+if(rk(role)>=2)h+='<div class="sec">'+T("s_sup")+'</div><div class="card" id="a_su">'+T("load")+"</div>";
+if(rk(role)>=3)h+='<div class="sec">'+T("users")+'</div><div class="card" id="a_us">'+T("load")+"</div>";
+el.innerHTML=h;
+try{var d=await GET("/api/admin/stats");
+E("a_st").innerHTML=d.ok?('<div class="st"><span>'+T("tot")+"</span><b>"+d.total+'</b></div><div class="st"><span>'+T("wh")+"</span><b>"+d.withHome+'</b></div><div class="st"><span>'+T("ban")+"</span><b>"+d.banned+"</b></div>"):T("noacc");}catch(e){E("a_st").textContent=T("err");}
+if(rk(role)>=2){try{var s=await GET("/api/admin/support");
+E("a_su").innerHTML=s.ok&&s.messages.length?s.messages.map(function(m){return '<div class="msg">#'+m.id+" "+m.text+"</div>";}).join(""):T("sup_nomsg");}catch(e){E("a_su").textContent=T("err");}}
+if(rk(role)>=3){try{var u=await GET("/api/admin/users");
+E("a_us").innerHTML=u.ok?u.users.map(function(x){return '<div class="st"><span>'+(x.username?"@"+x.username:(x.firstName||x.chatId))+'</span><span class="bd '+(x.role||"user").toLowerCase()+'">'+x.role+"</span></div>";}).join(""):T("noacc");}catch(e){E("a_us").textContent=T("err");}}}
 
-    <!-- MODAL -->
-    ${state.showModal && state.selectedCity ? `
-    <div class="modal-overlay" onclick="closeModal()">
-        <div class="modal-content" onclick="event.stopPropagation()">
-            <h3>${state.selectedCity.name}</h3>
-            <p style="color:#8e8e93;margin:8px 0">${state.selectedCity.country || ''} • ${state.selectedCity.tz || ''}</p>
-            
-            ${state.selectedCity.name === 'Настроить...' ? `
-                <div style="margin-top:16px">
-                    <label style="display:block;margin-bottom:4px;font-size:14px">Город:</label>
-                    <input type="text" id="home-name" class="input-field" placeholder="Moscow">
-                    <label style="display:block;margin-bottom:4px;font-size:14px">Часовой пояс:</label>
-                    <select id="home-tz" class="input-field">
-                        <option value="Europe/Moscow">Europe/Moscow</option>
-                        <option value="Asia/Tokyo">Asia/Tokyo</option>
-                        <option value="America/New_York">America/New_York</option>
-                        <option value="UTC">UTC</option>
-                    </select>
-                    <button class="btn" style="width:100%" onclick="saveHomeCity(document.getElementById('home-name').value, document.getElementById('home-tz').value)">💾 Сохранить</button>
-                </div>
-            ` : `
-                <p style="margin:16px 0;font-size:14px">Информация о городе загружается из Wikipedia...</p>
-                <button class="btn" style="width:100%" onclick="window.open('https://en.wikipedia.org/wiki/${encodeURIComponent(state.selectedCity.name.replace(/ /g,'_'))}','_blank')">📖 Открыть Wiki</button>
-            `}
-            <button class="btn" style="width:100%;margin-top:10px;background:#ff3b30" onclick="closeModal()">Закрыть</button>
-        </div>
-    </div>
-    ` : ''}
-    `;
-    
-    root.innerHTML = html;
-    
-    // Attach event listeners after render since innerHTML replaces nodes
-    document.querySelectorAll('.nav-item').forEach(el => {
-        el.onclick = () => setPage(parseInt(el.getAttribute('onclick').match(/\d+/)[0]));
-    });
-    document.querySelector('.input-field').addEventListener('input', e => onSearchInput(e.target.value));
-    
-    // Touch events for swipe
-    const container = document.querySelector('.app-container');
-    if(container) {
-        container.addEventListener('touchstart', handleTouchStart);
-        container.addEventListener('touchend', handleTouchEnd);
-    }
-}
+loadState().then(function(){go(0);});
 
-// Start
-init();
-render();
 </script>
 </body>
 </html>

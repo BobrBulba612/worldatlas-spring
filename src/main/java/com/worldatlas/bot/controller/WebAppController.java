@@ -169,7 +169,7 @@ public class WebAppController {
         Long chatId = resolveChatId(initData, devChatId);
         String lang = chatId != null ? langOf(chatId) : "ru";
         List<Map<String, Object>> out = new ArrayList<>();
-        List<City> found = cityService.searchCities(q);
+        List<City> found = cityService.searchCitiesFuzzy(q);
         for (int i = 0; i < found.size() && i < 20; i++) out.add(cityJson(found.get(i), lang));
         return out;
     }
@@ -419,7 +419,7 @@ public class WebAppController {
             java.time.ZonedDateTime now1 = java.time.ZonedDateTime.now(z1);
             java.time.ZonedDateTime now2 = now1.withZoneSameInstant(z2);
             
-            long diffMinutes = java.time.Duration.between(now1, now2).toMinutes();
+            long diffMinutes = (now2.getOffset().getTotalSeconds() - now1.getOffset().getTotalSeconds()) / 60L;
             long hours = Math.abs(diffMinutes) / 60;
             long minutes = Math.abs(diffMinutes) % 60;
             String sign = diffMinutes >= 0 ? "+" : "-";
