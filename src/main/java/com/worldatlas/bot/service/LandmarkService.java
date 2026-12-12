@@ -2,31 +2,79 @@ package com.worldatlas.bot.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class LandmarkService {
     private final RestTemplate restTemplate = new RestTemplate();
+    private final Map<String, String> cache = new ConcurrentHashMap<>();
+
+    public String getCityImageUrl(String cityName) {
+        return getCityImageUrl(cityName, null);
+    }
 
     @SuppressWarnings("unchecked")
-    public String getCityImageUrl(String cityName) {
+    public String getCityImageUrl(String cityName, String lang) {
+        if (cityName == null || cityName.trim().isEmpty()) return null;
+        String ck = cityName + "|" + (lang == null ? "any" : lang);
+        if (cache.containsKey(ck)) return cache.get(ck);
+
+        String title = cityName.trim().replace(' ', '_');
+        String enc = URLEncoder.encode(title, StandardCharsets.UTF_8).replace("+", "%20");
+        boolean cyrillic = title.chars().anyMatch(c -> c >= 0x400 && c <= 0x4FF);
+        String[] hosts = cyrillic
+            ? new String[]{"ru.wikipedia.org", "en.wikipedia.org"}
+            : new String[]{"en.wikipedia.org", "ru.wikipedia.org"};
+
+        for (String host : hosts) {
+            String u = thumbByTitle(host, enc);
+            if (u != null) { cache.put(ck, u); return u; }
+        }
+        for (String host : hosts) {
+            String u = thumbBySearch(host, enc);
+            if (u != null) { cache.put(ck, u); return u; }
+        }
+        cache.put(ck, null);
+        return null;
+    }
+
+    @SuppressWarnings("unchecked")
+    private String thumbByTitle(String host, String encTitle) {
         try {
-            String url = "https://en.wikipedia.org/w/api.php?action=query&titles=" +
-                cityName.replace(" ", "_") + "&prop=pageimages&format=json&pithumbsize=800";
+            String url = "https://" + host + "/w/api.php?action=query&titles=" + encTitle
+                + "&prop=pageimages&format=json&pithumbsize=800&redirects=1";
             Map<String, Object> resp = restTemplate.getForObject(url, Map.class);
-            if (resp != null && resp.containsKey("query")) {
-                Map<String, Object> query = (Map<String, Object>) resp.get("query");
-                Map<String, Object> pages = (Map<String, Object>) query.get("pages");
-                if (pages != null && !pages.isEmpty()) {
-                    Map<String, Object> page = (Map<String, Object>) pages.values().iterator().next();
-                    if (page.containsKey("thumbnail")) {
-                        Map<String, Object> thumb = (Map<String, Object>) page.get("thumbnail");
-                        return (String) thumb.get("source");
-                    }
-                }
+            return extract(resp);
+        } catch (Exception e) { return null; }
+    }
+
+    @SuppressWarnings("unchecked")
+    private String thumbBySearch(String host, String encTitle) {
+        try {
+            String url = "https://" + host + "/w/api.php?action=query&generator=search&gsrsearch="
+                + encTitle + "&gsrlimit=1&prop=pageimages&format=json&pithumbsize=800";
+            Map<String, Object> resp = restTemplate.getForObject(url, Map.class);
+            return extract(resp);
+        } catch (Exception e) { return null; }
+    }
+
+    @SuppressWarnings("unchecked")
+    private String extract(Map<String, Object> resp) {
+        if (resp == null) return null;
+        Object q = resp.get("query");
+        if (!(q instanceof Map)) return null;
+        Object p = ((Map<String, Object>) q).get("pages");
+        if (!(p instanceof Map)) return null;
+        for (Object v : ((Map<String, Object>) p).values()) {
+            if (!(v instanceof Map)) continue;
+            Object t = ((Map<String, Object>) v).get("thumbnail");
+            if (t instanceof Map) {
+                Object src = ((Map<String, Object>) t).get("source");
+                if (src instanceof String) return (String) src;
             }
-        } catch (Exception e) {
-            System.out.println("Landmark error: " + e.getMessage());
         }
         return null;
     }
