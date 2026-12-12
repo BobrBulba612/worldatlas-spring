@@ -1860,6 +1860,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                         "❌ Название занято. Возможно, вы искали этот город:";
                     sendMsg(chatId, msg);
                     sendMsg(chatId, cityService.getCityInfo(existingCity, lang, user.getTimeFormat()), getCityActionsKeyboard(existingCity.getName(), lang));
+                    sendCityPhoto(chatId, existingCity.getName(), lang);
                     return;
                 }
                 
@@ -2186,6 +2187,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         City city = cityService.findCity(text);
                 if (city != null) {
                     sendMsg(chatId, cityService.getCityInfoWithWeather(city, lang, user.getTimeFormat(), user), getCityActionsKeyboard(city.getName(), lang));
+                    sendCityPhoto(chatId, city.getName(), lang);
                 } else {
                     sendMsg(chatId, "en".equals(lang) ? "❌ City not found." : "❌ Город не найден.");
                 }
@@ -2361,6 +2363,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             }
             
             sendMsg(chatId, baseMessage, getCityActionsKeyboard(city.getName(), lang));
+            sendCityPhoto(chatId, city.getName(), lang);
         } else {
             sendMsg(chatId, "en".equals(lang) ? "❓ Unknown command or city not found. Use /help" : "❓ Неизвестная команда или город не найден. Используйте /help");
         }
@@ -2892,6 +2895,27 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         return row;
     }
 
+
+    private void handleDownloadCallback(Long chatId, String data, String lang) {
+        boolean en = "en".equals(lang);
+        String win = "https://drive.google.com/file/d/1H_-f3yTqhGvstVwLw37paltGU5TQHgWD/view";
+        String txt;
+        if ("download_windows".equals(data)) {
+            txt = en
+                ? "\ud83d\udcbb <b>Windows</b>\n\n\ud83d\udce5 <a href=\"" + win + "\">Download installer</a>\n\n1. Open the link\n2. Press Download\n3. Run the file\n4. Follow setup\n5. Launch the app"
+                : "\ud83d\udcbb <b>Windows</b>\n\n\ud83d\udce5 <a href=\"" + win + "\">\u0421\u043a\u0430\u0447\u0430\u0442\u044c \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u0449\u0438\u043a</a>\n\n1. \u041e\u0442\u043a\u0440\u043e\u0439\u0442\u0435 \u0441\u0441\u044b\u043b\u043a\u0443\n2. \u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u0421\u043a\u0430\u0447\u0430\u0442\u044c\n3. \u0417\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435 \u0444\u0430\u0439\u043b\n4. \u0421\u043b\u0435\u0434\u0443\u0439\u0442\u0435 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0435\n5. \u041e\u0442\u043a\u0440\u043e\u0439\u0442\u0435 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435";
+        } else if ("download_android".equals(data)) {
+            txt = en
+                ? "\ud83d\udcf1 <b>Android</b>\n\nUse the Mini App button in the bot menu \u2014 no install needed."
+                : "\ud83d\udcf1 <b>Android</b>\n\n\u0418\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0439\u0442\u0435 \u043a\u043d\u043e\u043f\u043a\u0443 Mini App \u0432 \u043c\u0435\u043d\u044e \u0431\u043e\u0442\u0430 \u2014 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0430 \u043d\u0435 \u043d\u0443\u0436\u043d\u0430.";
+        } else {
+            txt = en
+                ? "\ud83d\udc27 <b>Linux</b>\n\nRun the JAR with Java 21:\n<code>java -jar worldatlas.jar</code>"
+                : "\ud83d\udc27 <b>Linux</b>\n\n\u0417\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435 JAR \u0447\u0435\u0440\u0435\u0437 Java 21:\n<code>java -jar worldatlas.jar</code>";
+        }
+        sendMsg(chatId, txt);
+    }
+
     private InlineKeyboardMarkup getCityActionsKeyboard(String cityName, String lang) {
         InlineKeyboardMarkup markup = new InlineKeyboardMarkup();
         List<List<InlineKeyboardButton>> rows = new ArrayList<>();
@@ -2913,6 +2937,21 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         rows.add(row);
         markup.setKeyboard(rows);
         return markup;
+    }
+
+
+    private void sendCityPhoto(Long chatId, String cityName, String lang) {
+        try {
+            User u = userService.getUser(chatId);
+            if (u == null || u.getShowLandmark() == null || !u.getShowLandmark()) return;
+            String url = landmarkService.getCityImageUrl(cityName, lang);
+            if (url == null || url.isEmpty()) return;
+            org.telegram.telegrambots.meta.api.methods.send.SendPhoto ph =
+                new org.telegram.telegrambots.meta.api.methods.send.SendPhoto();
+            ph.setChatId(String.valueOf(chatId));
+            ph.setPhoto(new org.telegram.telegrambots.meta.api.objects.InputFile(url));
+            execute(ph);
+        } catch (Exception ignored) {}
     }
 
     private void sendMsg(long chatId, String text) {
@@ -3057,6 +3096,9 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     public void onCallbackQueryReceived(org.telegram.telegrambots.meta.api.objects.CallbackQuery callbackQuery) {
         String data = callbackQuery.getData();
         Long chatId = callbackQuery.getMessage().getChatId();
+        String _dlLang = "ru";
+        try { com.worldatlas.bot.entity.User _u = userService.getUser(chatId); if (_u != null && _u.getLanguage() != null) _dlLang = _u.getLanguage(); } catch (Exception ignored) {}
+        if (data != null && data.startsWith("download_")) { answerCallback(callbackQuery.getId()); handleDownloadCallback(chatId, data, _dlLang); return; }
         Integer messageId = callbackQuery.getMessage().getMessageId();
         String callbackId = callbackQuery.getId();
         
