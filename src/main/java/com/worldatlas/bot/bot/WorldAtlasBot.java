@@ -1386,6 +1386,41 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             sendMsg(chatId, sb.toString());
             return;
         }
+        // === Режим ожидания сообщения в поддержку ===
+        if (STATE_WAITING_SUPPORT.equals(userStates.get(chatId))) {
+            userStates.remove(chatId);
+            String question = text.trim();
+            if (question.isEmpty() || "/cancel".equals(question)) {
+                sendMsg(chatId, "en".equals(lang) ? "Cancelled." : "Отменено.", getMainMenuKeyboard(lang));
+                return;
+            }
+            if (!supportService.canSendMessage(chatId)) {
+                userStates.put(chatId, STATE_WAITING_SUPPORT);
+                sendMsg(chatId, "en".equals(lang) ? "\u23f3 Too many messages. Try again in a minute." : "\u23f3 \u0421\u043b\u0438\u0448\u043a\u043e\u043c \u0447\u0430\u0441\u0442\u043e. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0447\u0435\u0440\u0435\u0437 \u043c\u0438\u043d\u0443\u0442\u0443.");
+                return;
+            }
+            try {
+                User sender = userService.getUser(chatId);
+                String displayName = sender != null && sender.getFirstName() != null ? sender.getFirstName() : "@" + (sender != null && sender.getUsername() != null ? sender.getUsername() : String.valueOf(chatId));
+                SupportMessage msg = supportService.createMessage(chatId, sender != null ? sender.getUsername() : null, question);
+                SendMessage adminMsg = new SendMessage();
+                adminMsg.setChatId(com.worldatlas.bot.service.UserService.MAIN_ADMIN_ID);
+                adminMsg.setText("\ud83c\udd98 <b>\u041e\u0431\u0440\u0430\u0449\u0435\u043d\u0438\u0435 \u0432 \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u043a\u0443 #" + msg.getId() + "</b>\n\n" +
+                    "\ud83d\udc64 " + displayName + " (<code>" + chatId + "</code>)\n" +
+                    "\ud83d\udcac " + question + "\n\n" +
+                    "\u041e\u0442\u0432\u0435\u0442\u0438\u0442\u044c:\n<code>/reply " + msg.getId() + " \u0432\u0430\u0448 \u043e\u0442\u0432\u0435\u0442</code>");
+                adminMsg.setParseMode("HTML");
+                execute(adminMsg);
+                sendMsg(chatId, "en".equals(lang) ?
+                    "\u2705 Your message has been sent to support! We'll reply within 24 hours." :
+                    "\u2705 \u0412\u0430\u0448\u0435 \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435 \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u043e \u0432 \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u043a\u0443! \u041e\u0442\u0432\u0435\u0442\u0438\u043c \u0432 \u0442\u0435\u0447\u0435\u043d\u0438\u0435 24 \u0447\u0430\u0441\u043e\u0432.",
+                    getMainMenuKeyboard(lang));
+            } catch (Exception e) {
+                sendMsg(chatId, "\u274c " + e.getMessage());
+            }
+            return;
+        }
+
         // ========== ПОДДЕРЖКА ==========
         if (text.equals("💬 Поддержка") || text.equals("💬 Support") || text.equals("/support")) {
             userStates.put(chatId, STATE_WAITING_SUPPORT);
@@ -2899,19 +2934,21 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     private void handleDownloadCallback(Long chatId, String data, String lang) {
         boolean en = "en".equals(lang);
         String win = "https://drive.google.com/file/d/1H_-f3yTqhGvstVwLw37paltGU5TQHgWD/view";
+        String releases = "https://github.com/BobrBulba612/worldatlas-spring/releases";
+        String repo = "https://github.com/BobrBulba612/worldatlas-spring";
         String txt;
         if ("download_windows".equals(data)) {
             txt = en
-                ? "\ud83d\udcbb <b>Windows</b>\n\n\ud83d\udce5 <a href=\"" + win + "\">Download installer</a>\n\n1. Open the link\n2. Press Download\n3. Run the file\n4. Follow setup\n5. Launch the app"
-                : "\ud83d\udcbb <b>Windows</b>\n\n\ud83d\udce5 <a href=\"" + win + "\">\u0421\u043a\u0430\u0447\u0430\u0442\u044c \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u0449\u0438\u043a</a>\n\n1. \u041e\u0442\u043a\u0440\u043e\u0439\u0442\u0435 \u0441\u0441\u044b\u043b\u043a\u0443\n2. \u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u0421\u043a\u0430\u0447\u0430\u0442\u044c\n3. \u0417\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435 \u0444\u0430\u0439\u043b\n4. \u0421\u043b\u0435\u0434\u0443\u0439\u0442\u0435 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0435\n5. \u041e\u0442\u043a\u0440\u043e\u0439\u0442\u0435 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435";
+                ? "\ud83d\udcbb <b>Windows</b>\n\n\ud83d\udce5 <a href=\"" + win + "\">Download installer (.exe)</a>\n\n1. Open the link and press Download\n2. Run the file\n3. Follow setup and launch\n\n\ud83d\udd17 All builds: <a href=\"" + releases + "\">GitHub Releases</a>"
+                : "\ud83d\udcbb <b>Windows</b>\n\n\ud83d\udce5 <a href=\"" + win + "\">\u0421\u043a\u0430\u0447\u0430\u0442\u044c \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u0449\u0438\u043a (.exe)</a>\n\n1. \u041e\u0442\u043a\u0440\u043e\u0439\u0442\u0435 \u0441\u0441\u044b\u043b\u043a\u0443 \u0438 \u043d\u0430\u0436\u043c\u0438\u0442\u0435 \u0421\u043a\u0430\u0447\u0430\u0442\u044c\n2. \u0417\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435 \u0444\u0430\u0439\u043b\n3. \u0421\u043b\u0435\u0434\u0443\u0439\u0442\u0435 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0435 \u0438 \u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435\n\n\ud83d\udd17 \u0412\u0441\u0435 \u0441\u0431\u043e\u0440\u043a\u0438: <a href=\"" + releases + "\">GitHub Releases</a>";
         } else if ("download_android".equals(data)) {
             txt = en
-                ? "\ud83d\udcf1 <b>Android</b>\n\nUse the Mini App button in the bot menu \u2014 no install needed."
-                : "\ud83d\udcf1 <b>Android</b>\n\n\u0418\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0439\u0442\u0435 \u043a\u043d\u043e\u043f\u043a\u0443 Mini App \u0432 \u043c\u0435\u043d\u044e \u0431\u043e\u0442\u0430 \u2014 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0430 \u043d\u0435 \u043d\u0443\u0436\u043d\u0430.";
+                ? "\ud83d\udcf1 <b>Android</b>\n\n\ud83d\udce5 <a href=\"" + releases + "\">Download APK from GitHub Releases</a>\n\nOr use the Mini App button in the bot menu \u2014 it works on any phone with no install."
+                : "\ud83d\udcf1 <b>Android</b>\n\n\ud83d\udce5 <a href=\"" + releases + "\">\u0421\u043a\u0430\u0447\u0430\u0442\u044c APK \u0441 GitHub Releases</a>\n\n\u0418\u043b\u0438 \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0439\u0442\u0435 \u043a\u043d\u043e\u043f\u043a\u0443 Mini App \u0432 \u043c\u0435\u043d\u044e \u0431\u043e\u0442\u0430 \u2014 \u0440\u0430\u0431\u043e\u0442\u0430\u0435\u0442 \u043d\u0430 \u043b\u044e\u0431\u043e\u043c \u0442\u0435\u043b\u0435\u0444\u043e\u043d\u0435 \u0431\u0435\u0437 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0438.";
         } else {
             txt = en
-                ? "\ud83d\udc27 <b>Linux</b>\n\nRun the JAR with Java 21:\n<code>java -jar worldatlas.jar</code>"
-                : "\ud83d\udc27 <b>Linux</b>\n\n\u0417\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435 JAR \u0447\u0435\u0440\u0435\u0437 Java 21:\n<code>java -jar worldatlas.jar</code>";
+                ? "\ud83d\udc27 <b>Linux</b>\n\n\ud83d\udce5 <a href=\"" + releases + "\">Download JAR from GitHub Releases</a>\n\nRun with Java 21:\n<code>java -jar worldatlas.jar</code>\n\n\ud83d\udd17 Source: <a href=\"" + repo + "\">GitHub repo</a>"
+                : "\ud83d\udc27 <b>Linux</b>\n\n\ud83d\udce5 <a href=\"" + releases + "\">\u0421\u043a\u0430\u0447\u0430\u0442\u044c JAR \u0441 GitHub Releases</a>\n\n\u0417\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435 \u0447\u0435\u0440\u0435\u0437 Java 21:\n<code>java -jar worldatlas.jar</code>\n\n\ud83d\udd17 \u0418\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u0438: <a href=\"" + repo + "\">GitHub</a>";
         }
         sendMsg(chatId, txt);
     }
@@ -2943,7 +2980,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     private void sendCityPhoto(Long chatId, String cityName, String lang) {
         try {
             User u = userService.getUser(chatId);
-            if (u == null || u.getShowLandmark() == null || !u.getShowLandmark()) return;
+            if (u != null && Boolean.FALSE.equals(u.getShowLandmark())) return;
             String url = landmarkService.getCityImageUrl(cityName, lang);
             if (url == null || url.isEmpty()) return;
             org.telegram.telegrambots.meta.api.methods.send.SendPhoto ph =
