@@ -2833,22 +2833,22 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
 
     private void showWindowsInstructions(long chatId, String lang) {
         String text = "en".equals(lang) ? 
-            "💻 <b>Download for Windows</b>\n\n📥 <a href=\"https://drive.google.com/file/d/1H_-f3yTqhGvstVwLw37paltGU5TQHgWD/view\">Download file</a>\n\n<b>Instructions:</b>\n1. Click the link above\n2. Click the Download button\n3. Open the downloaded file\n4. Follow the installer instructions\n5. Launch the application" :
-            "💻 <b>Скачать для Windows</b>\n\n📥 <a href=\"https://drive.google.com/file/d/1H_-f3yTqhGvstVwLw37paltGU5TQHgWD/view\">Скачать файл</a>\n\n<b>Инструкция:</b>\n1. Нажмите на ссылку выше\n2. Нажмите кнопку Скачать\n3. Откройте скачанный файл\n4. Следуйте инструкциям установщика\n5. Запустите приложение";
+            "💻 <b>Download for Windows</b>\n\n📥 <a href=\"\">Download file</a>\n\n<b>Instructions:</b>\n1. Click the link above\n2. Click the Download button\n3. Open the downloaded file\n4. Follow the installer instructions\n5. Launch the application" :
+            "💻 <b>Скачать для Windows</b>\n\n📥 <a href=\"\">Скачать файл</a>\n\n<b>Инструкция:</b>\n1. Нажмите на ссылку выше\n2. Нажмите кнопку Скачать\n3. Откройте скачанный файл\n4. Следуйте инструкциям установщика\n5. Запустите приложение";
         sendMsg(chatId, text, getBackKeyboard(lang));
     }
 
     private void showAndroidInstructions(long chatId, String lang) {
         String text = "en".equals(lang) ? 
-            "📱 <b>Download for Android</b>\n\n📥 <a href=\"https://drive.google.com/file/d/1cHzF9ba-91bKSv_3G7Wn7-fEfNPDHETR/view\">Download APK</a>\n\n<b>Instructions:</b>\n1. Click the link above\n2. Click Download\n3. Open phone settings\n4. Allow installation from unknown sources\n5. Open the downloaded APK file\n6. Tap Install" :
-            "📱 <b>Скачать для Android</b>\n\n📥 <a href=\"https://drive.google.com/file/d/1cHzF9ba-91bKSv_3G7Wn7-fEfNPDHETR/view\">Скачать APK</a>\n\n<b>Инструкция:</b>\n1. Нажмите на ссылку выше\n2. Нажмите Скачать\n3. Откройте настройки телефона\n4. Разрешите установку из неизвестных источников\n5. Откройте скачанный APK файл\n6. Нажмите Установить";
+            "📱 <b>Download for Android</b>\n\n📥 <a href=\"\">Download APK</a>\n\n<b>Instructions:</b>\n1. Click the link above\n2. Click Download\n3. Open phone settings\n4. Allow installation from unknown sources\n5. Open the downloaded APK file\n6. Tap Install" :
+            "📱 <b>Скачать для Android</b>\n\n📥 <a href=\"\">Скачать APK</a>\n\n<b>Инструкция:</b>\n1. Нажмите на ссылку выше\n2. Нажмите Скачать\n3. Откройте настройки телефона\n4. Разрешите установку из неизвестных источников\n5. Откройте скачанный APK файл\n6. Нажмите Установить";
         sendMsg(chatId, text, getBackKeyboard(lang));
     }
 
     private void showLinuxInstructions(long chatId, String lang) {
         String text = "en".equals(lang) ? 
-            "🐧 <b>Download for Linux</b>\n\n📥 <a href=\"https://drive.google.com/file/d/1F2324DmMfWR2UIQGD-sSMLliGevMKXsi/view\">Download file</a>\n\n<b>Instructions:</b>\n1. Click the link above\n2. Click Download\n3. Open terminal in the folder with the file\n4. Make the file executable: <code>chmod +x worldatlas-linux</code>\n5. Run: <code>./worldatlas-linux</code>" :
-            "🐧 <b>Скачать для Linux</b>\n\n📥 <a href=\"https://drive.google.com/file/d/1F2324DmMfWR2UIQGD-sSMLliGevMKXsi/view\">Скачать файл</a>\n\n<b>Инструкция:</b>\n1. Нажмите на ссылку выше\n2. Нажмите Скачать\n3. Откройте терминал в папке с файлом\n4. Сделайте файл исполняемым: <code>chmod +x worldatlas-linux</code>\n5. Запустите: <code>./worldatlas-linux</code>";
+            "🐧 <b>Download for Linux</b>\n\n📥 <a href=\"\">Download file</a>\n\n<b>Instructions:</b>\n1. Click the link above\n2. Click Download\n3. Open terminal in the folder with the file\n4. Make the file executable: <code>chmod +x worldatlas-linux</code>\n5. Run: <code>./worldatlas-linux</code>" :
+            "🐧 <b>Скачать для Linux</b>\n\n📥 <a href=\"\">Скачать файл</a>\n\n<b>Инструкция:</b>\n1. Нажмите на ссылку выше\n2. Нажмите Скачать\n3. Откройте терминал в папке с файлом\n4. Сделайте файл исполняемым: <code>chmod +x worldatlas-linux</code>\n5. Запустите: <code>./worldatlas-linux</code>";
         sendMsg(chatId, text, getBackKeyboard(lang));
     }
 
@@ -2933,23 +2933,9 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
 
     private void handleDownloadCallback(Long chatId, String data, String lang) {
         boolean en = "en".equals(lang);
-        String win = "https://drive.google.com/file/d/1H_-f3yTqhGvstVwLw37paltGU5TQHgWD/view";
-        String releases = "https://github.com/BobrBulba612/worldatlas-spring/releases";
-        String repo = "https://github.com/BobrBulba612/worldatlas-spring";
-        String txt;
-        if ("download_windows".equals(data)) {
-            txt = en
-                ? "\ud83d\udcbb <b>Windows</b>\n\n\ud83d\udce5 <a href=\"" + win + "\">Download installer (.exe)</a>\n\n1. Open the link and press Download\n2. Run the file\n3. Follow setup and launch\n\n\ud83d\udd17 All builds: <a href=\"" + releases + "\">GitHub Releases</a>"
-                : "\ud83d\udcbb <b>Windows</b>\n\n\ud83d\udce5 <a href=\"" + win + "\">\u0421\u043a\u0430\u0447\u0430\u0442\u044c \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u0449\u0438\u043a (.exe)</a>\n\n1. \u041e\u0442\u043a\u0440\u043e\u0439\u0442\u0435 \u0441\u0441\u044b\u043b\u043a\u0443 \u0438 \u043d\u0430\u0436\u043c\u0438\u0442\u0435 \u0421\u043a\u0430\u0447\u0430\u0442\u044c\n2. \u0417\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435 \u0444\u0430\u0439\u043b\n3. \u0421\u043b\u0435\u0434\u0443\u0439\u0442\u0435 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0435 \u0438 \u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435\n\n\ud83d\udd17 \u0412\u0441\u0435 \u0441\u0431\u043e\u0440\u043a\u0438: <a href=\"" + releases + "\">GitHub Releases</a>";
-        } else if ("download_android".equals(data)) {
-            txt = en
-                ? "\ud83d\udcf1 <b>Android</b>\n\n\ud83d\udce5 <a href=\"" + releases + "\">Download APK from GitHub Releases</a>\n\nOr use the Mini App button in the bot menu \u2014 it works on any phone with no install."
-                : "\ud83d\udcf1 <b>Android</b>\n\n\ud83d\udce5 <a href=\"" + releases + "\">\u0421\u043a\u0430\u0447\u0430\u0442\u044c APK \u0441 GitHub Releases</a>\n\n\u0418\u043b\u0438 \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0439\u0442\u0435 \u043a\u043d\u043e\u043f\u043a\u0443 Mini App \u0432 \u043c\u0435\u043d\u044e \u0431\u043e\u0442\u0430 \u2014 \u0440\u0430\u0431\u043e\u0442\u0430\u0435\u0442 \u043d\u0430 \u043b\u044e\u0431\u043e\u043c \u0442\u0435\u043b\u0435\u0444\u043e\u043d\u0435 \u0431\u0435\u0437 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0438.";
-        } else {
-            txt = en
-                ? "\ud83d\udc27 <b>Linux</b>\n\n\ud83d\udce5 <a href=\"" + releases + "\">Download JAR from GitHub Releases</a>\n\nRun with Java 21:\n<code>java -jar worldatlas.jar</code>\n\n\ud83d\udd17 Source: <a href=\"" + repo + "\">GitHub repo</a>"
-                : "\ud83d\udc27 <b>Linux</b>\n\n\ud83d\udce5 <a href=\"" + releases + "\">\u0421\u043a\u0430\u0447\u0430\u0442\u044c JAR \u0441 GitHub Releases</a>\n\n\u0417\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435 \u0447\u0435\u0440\u0435\u0437 Java 21:\n<code>java -jar worldatlas.jar</code>\n\n\ud83d\udd17 \u0418\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u0438: <a href=\"" + repo + "\">GitHub</a>";
-        }
+        String txt = en
+            ? "\ud83d\udce5 <b>Downloads</b>\n\nStandalone desktop and mobile apps are not published yet.\n\n\u2705 Use the <b>Mini App</b> \u2014 tap the menu button in the chat. It works on any phone and computer, no install needed."
+            : "\ud83d\udce5 <b>\u0421\u043a\u0430\u0447\u0438\u0432\u0430\u043d\u0438\u0435</b>\n\n\u041e\u0442\u0434\u0435\u043b\u044c\u043d\u044b\u0435 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f \u0434\u043b\u044f \u041f\u041a \u0438 \u0442\u0435\u043b\u0435\u0444\u043e\u043d\u0430 \u043f\u043e\u043a\u0430 \u043d\u0435 \u043e\u043f\u0443\u0431\u043b\u0438\u043a\u043e\u0432\u0430\u043d\u044b.\n\n\u2705 \u0418\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0439\u0442\u0435 <b>Mini App</b> \u2014 \u043d\u0430\u0436\u043c\u0438\u0442\u0435 \u043a\u043d\u043e\u043f\u043a\u0443 \u043c\u0435\u043d\u044e \u0432 \u0447\u0430\u0442\u0435. \u0420\u0430\u0431\u043e\u0442\u0430\u0435\u0442 \u043d\u0430 \u043b\u044e\u0431\u043e\u043c \u0442\u0435\u043b\u0435\u0444\u043e\u043d\u0435 \u0438 \u043a\u043e\u043c\u043f\u044c\u044e\u0442\u0435\u0440\u0435 \u0431\u0435\u0437 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0438.";
         sendMsg(chatId, txt);
     }
 
