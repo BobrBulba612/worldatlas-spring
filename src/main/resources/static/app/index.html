@@ -585,15 +585,26 @@ if(t)openUser(+t.dataset.uid,decodeURIComponent(t.dataset.uname),t.dataset.urole
 
 
 var SWC={light:"#ffffff",dark:"#1c1c1e",red:"#e53935",orange:"#ef6c00",yellow:"#f9a825",green:"#2e7d32",blue:"#1565c0",indigo:"#3949ab",violet:"#8e24aa"};
+var HUES=[["neutral",""],["red","red"],["orange","orange"],["yellow","yellow"],["green","green"],["blue","blue"],["indigo","indigo"],["violet","violet"]];
+function hueOf(t){if(t==="light"||t==="dark")return "neutral";return t.replace(/^dark/,"");}
+function modeOf(t){if(t==="dark")return "dark";if(t.indexOf("dark")===0)return "dark";return "light";}
+function themeFrom(hue,mode){if(hue==="neutral")return mode==="dark"?"dark":"light";return mode==="dark"?"dark"+hue:hue;}
+var HUE_SW={neutral:"#888888",red:"#e53935",orange:"#ef6c00",yellow:"#f9a825",green:"#2e7d32",blue:"#1565c0",indigo:"#3949ab",violet:"#8e24aa"};
+var HUE_NAME={ru:{neutral:"\u041d\u0435\u0439\u0442\u0440\u0430\u043b\u044c\u043d\u044b\u0439",red:"\u041a\u0440\u0430\u0441\u043d\u044b\u0439",orange:"\u041e\u0440\u0430\u043d\u0436\u0435\u0432\u044b\u0439",yellow:"\u0416\u0451\u043b\u0442\u044b\u0439",green:"\u0417\u0435\u043b\u0451\u043d\u044b\u0439",blue:"\u0421\u0438\u043d\u0438\u0439",indigo:"\u0418\u043d\u0434\u0438\u0433\u043e",violet:"\u0424\u0438\u043e\u043b\u0435\u0442\u043e\u0432\u044b\u0439"},en:{neutral:"Neutral",red:"Red",orange:"Orange",yellow:"Yellow",green:"Green",blue:"Blue",indigo:"Indigo",violet:"Violet"}};
 E("b_theme").onclick=function(){
-var h='<div class="ct">'+T("l_theme")+'</div><div style="margin-top:12px">';
-for(var i=0;i<THEMES.length;i++){var k=THEMES[i];
-h+='<div class="sw'+(k===theme?" on":"")+'" data-th="'+k+'"><i style="background:'+SWC[k]+'"></i><span>'+((TN[k]&&(TN[k][S.lang||"ru"]))||k)+'</span></div>';}
-h+='</div><button class="btn w gy" id="th_close" style="margin-top:6px">'+T("close")+'</button>';
+var curH=hueOf(theme),curM=modeOf(theme),lang=S.lang||"ru";
+var h='<div class="ct">'+T("l_theme")+'</div><div style="margin-top:14px">';
+for(var i=0;i<HUES.length;i++){var hue=HUES[i][0];
+h+='<div class="sw" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:10px"><i style="background:'+HUE_SW[hue]+'"></i>'+(HUE_NAME[lang][hue]||hue)+'</span>'
++'<span style="display:flex;gap:6px">'
++'<button class="btn sm '+(curH===hue&&curM==="light"?"":"gy")+'" data-hue="'+hue+'" data-mode="light">\u2600\ufe0f</button>'
++'<button class="btn sm '+(curH===hue&&curM==="dark"?"":"gy")+'" data-hue="'+hue+'" data-mode="dark">\ud83c\udf19</button>'
++'</span></div>';}
+h+='</div><button class="btn w gy" id="th_close" style="margin-top:10px">'+T("close")+'</button>';
 admModal(h);
 E("th_close").onclick=admClose;
-E("adm_mo").onclick=function(e){var t=e.target.closest("[data-th]");if(!t)return;
-theme=t.dataset.th;localStorage.setItem("wa_theme",theme);document.body.className=theme;
+E("adm_mo").onclick=function(e){var b=e.target.closest("[data-hue]");if(!b)return;
+theme=themeFrom(b.dataset.hue,b.dataset.mode);localStorage.setItem("wa_theme",theme);document.body.className=document.body.className.replace(/show-p\d/g,"").trim()+" show-p"+page;
 E("b_theme").textContent=themeName();admClose();};};
 
 </script>
