@@ -898,6 +898,26 @@ public class CityService {
         return cityRepository.findByNameContainingIgnoreCase(query.trim());
     }
 
+
+    public java.util.List<City> searchBilingual(String query) {
+        java.util.List<City> out = new java.util.ArrayList<>();
+        if (query == null || query.trim().isEmpty()) return out;
+        String q = query.trim().toLowerCase();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (City c : searchCitiesFuzzy(query)) {
+            if (c != null && seen.add(c.getName())) out.add(c);
+        }
+        for (java.util.Map.Entry<String, String> e : RU_TO_EN.entrySet()) {
+            if (out.size() >= 25) break;
+            String en = e.getValue();
+            if (en != null && en.toLowerCase().contains(q)) {
+                City c = findCity(e.getKey());
+                if (c != null && seen.add(c.getName())) out.add(c);
+            }
+        }
+        return out;
+    }
+
     public String getCityNameLocalized(City city, String lang) {
         if ("en".equals(lang)) {
             return RU_TO_EN.getOrDefault(city.getName(), capitalizeFirst(city.getName()));

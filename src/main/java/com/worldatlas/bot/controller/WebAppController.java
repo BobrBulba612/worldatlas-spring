@@ -26,19 +26,21 @@ public class WebAppController {
     private final ReminderService reminderService;
     private final SupportService supportService;
     private final LandmarkService landmarkService;
+    private final VisitService visitService;
 
     @Value("${telegram.bot.token}")
     private String botToken;
 
     public WebAppController(UserService userService, CityService cityService,
                             CustomCityService customCityService, ReminderService reminderService,
-                            SupportService supportService, LandmarkService landmarkService) {
+                            SupportService supportService, LandmarkService landmarkService, VisitService visitService) {
         this.userService = userService;
         this.cityService = cityService;
         this.customCityService = customCityService;
         this.reminderService = reminderService;
         this.supportService = supportService;
         this.landmarkService = landmarkService;
+        this.visitService = visitService;
     }
 
     // ========== ПРОВЕРКА ПОДПИСИ TELEGRAM ==========
@@ -97,6 +99,19 @@ public class WebAppController {
         return resolveChatId((String) body.get("initData"), (String) body.get("devChatId"));
     }
 
+
+    private java.time.ZoneId zoneOf(String tz) {
+        if (tz == null || tz.trim().isEmpty()) return java.time.ZoneId.of("UTC");
+        String t = tz.trim();
+        try { return java.time.ZoneId.of(t); } catch (Exception ignored) {}
+        try {
+            String u = t.toUpperCase().replace("UTC", "").replace("GMT", "").trim();
+            if (u.isEmpty()) return java.time.ZoneId.of("UTC");
+            if (!u.startsWith("+") && !u.startsWith("-")) u = "+" + u;
+            return java.time.ZoneId.ofOffset("UTC", java.time.ZoneOffset.of(u));
+        } catch (Exception e) { return java.time.ZoneId.of("UTC"); }
+    }
+
     private String langOf(Long chatId) {
         User u = userService.getUser(chatId);
         return u != null ? u.getLanguage() : "ru";
@@ -130,6 +145,7 @@ public class WebAppController {
         Map<String, Object> out = new HashMap<>();
         Long chatId = resolveChatId(initData, devChatId);
         if (chatId == null) { out.put("error", "unauthorized"); return out; }
+        try { visitService.hit(chatId); } catch (Exception ignored) {}
         User user = userService.getUser(chatId);
         if (user == null) user = userService.findOrCreate(chatId, "webapp", "", "");
         String lang = user.getLanguage();
@@ -169,7 +185,7 @@ public class WebAppController {
         Long chatId = resolveChatId(initData, devChatId);
         String lang = chatId != null ? langOf(chatId) : "ru";
         List<Map<String, Object>> out = new ArrayList<>();
-        List<City> found = cityService.searchCitiesFuzzy(q);
+        List<City> found = cityService.searchBilingual(q);
         for (int i = 0; i < found.size() && i < 20; i++) out.add(cityJson(found.get(i), lang));
         return out;
     }
@@ -414,8 +430,8 @@ public class WebAppController {
         }
         
         try {
-            java.time.ZoneId z1 = java.time.ZoneId.of(c1.getTimezone());
-            java.time.ZoneId z2 = java.time.ZoneId.of(c2.getTimezone());
+            java.time.ZoneId z1 = zoneOf(c1.getTimezone());
+            java.time.ZoneId z2 = zoneOf(c2.getTimezone());
             java.time.ZonedDateTime now1 = java.time.ZonedDateTime.now(z1);
             java.time.ZonedDateTime now2 = now1.withZoneSameInstant(z2);
             
@@ -541,7 +557,7 @@ public class WebAppController {
         Map<String, Object> out = new HashMap<>();
         Long chatId = resolveChatId(initData, null);
         if (chatId == null) { out.put("ok", false); return out; }
-        String url = landmarkService.getCityImageUrl(city);
+        String url = landmarkService.getCityImageUrl(city, langOf(chatId));
         out.put("ok", true);
         out.put("url", url != null ? url : "");
         return out;

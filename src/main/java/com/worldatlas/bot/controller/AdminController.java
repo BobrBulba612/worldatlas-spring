@@ -5,16 +5,21 @@ import com.worldatlas.bot.service.UserService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 
 @RestController
 @RequestMapping("/api/admin")
+@Transactional
 public class AdminController {
 
     private final UserService userService;
+    private final com.worldatlas.bot.service.VisitService visitService;
     @PersistenceContext private EntityManager em;
 
-    public AdminController(UserService userService) { this.userService = userService; }
+    public AdminController(UserService userService, com.worldatlas.bot.service.VisitService visitService) {
+        this.userService = userService; this.visitService = visitService;
+    }
 
     private User auth(String initData, String devChatId) {
         Long id = null;
@@ -101,6 +106,100 @@ public class AdminController {
         }
         out.put("ok", true);
         out.put("messages", arr);
+        return out;
+    }
+
+    @GetMapping("/roles")
+    public Map<String, Object> roles(@RequestParam(required=false) String initData,
+                                     @RequestParam(required=false) String devChatId) {
+        Map<String, Object> out = new HashMap<>();
+        User u = auth(initData, devChatId);
+        if (u == null || rank(u.getRole().name()) < 3) { out.put("ok", false); return out; }
+        List<String> rs = new ArrayList<>();
+        for (User.Role r : User.Role.values()) rs.add(r.name());
+        out.put("ok", true);
+        out.put("roles", rs);
+        out.put("myRank", rank(u.getRole().name()));
+        return out;
+    }
+
+    @PostMapping("/role")
+    public Map<String, Object> setRole(@RequestBody Map<String, Object> b) {
+        Map<String, Object> out = new HashMap<>();
+        User me = auth((String) b.get("initData"), (String) b.get("devChatId"));
+        if (me == null || rank(me.getRole().name()) < 3) { out.put("ok", false); return out; }
+        Object ido = b.get("chatId");
+        Long target = ido instanceof Number ? ((Number) ido).longValue() : null;
+        if (target == null) { out.put("ok", false); return out; }
+        User t = userService.getUser(target);
+        if (t == null) { out.put("ok", false); return out; }
+        if (rank(t.getRole().name()) >= rank(me.getRole().name()) && !target.equals(me.getChatId())) {
+            out.put("ok", false); out.put("error", "rank_too_high"); return out;
+        }
+        try {
+            User.Role nr = User.Role.valueOf(String.valueOf(b.get("role")));
+            if (rank(nr.name()) >= rank(me.getRole().name())) { out.put("ok", false); out.put("error", "cannot_grant"); return out; }
+            userService.setRole(target, nr);
+            out.put("ok", true); out.put("role", nr.name());
+        } catch (Exception e) { out.put("ok", false); out.put("error", "bad_role"); }
+        return out;
+    }
+
+    @PostMapping("/ban")
+    public Map<String, Object> ban(@RequestBody Map<String, Object> b) {
+        Map<String, Object> out = new HashMap<>();
+        User me = auth((String) b.get("initData"), (String) b.get("devChatId"));
+        if (me == null || rank(me.getRole().name()) < 3) { out.put("ok", false); return out; }
+        Object ido = b.get("chatId");
+        Long target = ido instanceof Number ? ((Number) ido).longValue() : null;
+        if (target == null) { out.put("ok", false); return out; }
+        User t = userService.getUser(target);
+        if (t == null) { out.put("ok", false); return out; }
+        if (rank(t.getRole().name()) >= rank(me.getRole().name())) { out.put("ok", false); out.put("error", "rank_too_high"); return out; }
+        boolean v = Boolean.TRUE.equals(b.get("banned"));
+        userService.setBanned(target, v);
+        out.put("ok", true); out.put("banned", v);
+        return out;
+    }
+
+    @PostMapping("/support/reply")
+    public Map<String, Object> reply(@RequestBody Map<String, Object> b) {
+        Map<String, Object> out = new HashMap<>();
+        User me = auth((String) b.get("initData"), (String) b.get("devChatId"));
+        if (me == null || rank(me.getRole().name()) < 2) { out.put("ok", false); return out; }
+        Object ido = b.get("id");
+        Long mid = ido instanceof Number ? ((Number) ido).longValue() : null;
+        String text = String.valueOf(b.get("text"));
+        if (mid == null || text.trim().isEmpty()) { out.put("ok", false); return out; }
+        com.worldatlas.bot.entity.SupportMessage m =
+            em.find(com.worldatlas.bot.entity.SupportMessage.class, mid);
+        if (m == null) { out.put("ok", false); return out; }
+        m.setAdminReply(text.trim());
+        m.setAnswered(true);
+        em.merge(m);
+        try {
+            com.worldatlas.bot.bot.WorldAtlasBot bot = com.worldatlas.bot.config.BotConfig.getBot();
+            if (bot != null) {
+                org.telegram.telegrambots.meta.api.methods.send.SendMessage sm =
+                    new org.telegram.telegrambots.meta.api.methods.send.SendMessage();
+                sm.setChatId(String.valueOf(m.getChatId()));
+                sm.setText("\ud83d\udcac \u041e\u0442\u0432\u0435\u0442 \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u043a\u0438:\n\n" + text.trim());
+                bot.execute(sm);
+            }
+        } catch (Exception ignored) {}
+        out.put("ok", true);
+        return out;
+    }
+
+    @GetMapping("/stats/daily")
+    public Map<String, Object> daily(@RequestParam(required=false) String initData,
+                                     @RequestParam(required=false) String devChatId,
+                                     @RequestParam(defaultValue="60") int days) {
+        Map<String, Object> out = new HashMap<>();
+        User u = auth(initData, devChatId);
+        if (u == null || rank(u.getRole().name()) < 1) { out.put("ok", false); return out; }
+        out.put("ok", true);
+        out.put("series", visitService.series(days));
         return out;
     }
 }

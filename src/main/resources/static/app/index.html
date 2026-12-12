@@ -55,6 +55,13 @@ body.dark{--bg:#1c1c1e;--card:#2c2c2e;--tx:#fff;--hint:#98989f;--bd:#38383a;--ac
 .fa{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .msg{padding:9px 0;border-bottom:1px solid var(--bd);font-size:14px}
 .rep{background:rgba(52,199,89,.12);border-radius:8px;padding:8px;margin-top:6px;font-size:13px}
+body.red{--bg:#fff5f5;--card:#fff;--tx:#2b0000;--hint:#a06060;--bd:#ffd6d6;--ac:#e53935;--dg:#b71c1c;--ok:#43a047}
+body.orange{--bg:#fff8f0;--card:#fff;--tx:#2b1600;--hint:#a07850;--bd:#ffe0bf;--ac:#fb8c00;--dg:#e65100;--ok:#43a047}
+body.yellow{--bg:#fffdf0;--card:#fff;--tx:#2b2600;--hint:#9a9150;--bd:#f5eebb;--ac:#f9a825;--dg:#ef6c00;--ok:#43a047}
+body.green{--bg:#f3fbf4;--card:#fff;--tx:#00220a;--hint:#5f8f68;--bd:#cdeBD2;--ac:#2e7d32;--dg:#c62828;--ok:#43a047}
+body.blue{--bg:#f2f8ff;--card:#fff;--tx:#001a33;--hint:#5a7fa0;--bd:#cfe4ff;--ac:#1565c0;--dg:#c62828;--ok:#2e7d32}
+body.indigo{--bg:#f4f4ff;--card:#fff;--tx:#0d0d33;--hint:#6b6ba0;--bd:#d8d8ff;--ac:#3949ab;--dg:#c62828;--ok:#2e7d32}
+body.violet{--bg:#faf4ff;--card:#fff;--tx:#1f0033;--hint:#8a6aa0;--bd:#ecd8ff;--ac:#8e24aa;--dg:#c62828;--ok:#2e7d32}
 </style>
 </head>
 <body class="light">
@@ -134,7 +141,7 @@ body.dark{--bg:#1c1c1e;--card:#2c2c2e;--tx:#fff;--hint:#98989f;--bd:#38383a;--ac
 <div class="ct" id="mh_title"></div>
 <label class="lbl" id="mh_l1"></label><input class="inp" id="mh_name">
 <label class="lbl" id="mh_l2"></label><input class="inp" id="mh_tz" list="tzlist">
-<datalist id="tzlist"><option>Europe/Moscow</option><option>Asia/Novosibirsk</option><option>Asia/Tokyo</option><option>Europe/London</option><option>America/New_York</option><option>UTC</option></datalist>
+<datalist id="tzlist"><option>Europe/Moscow</option><option>Asia/Novosibirsk</option><option>Asia/Tokyo</option><option>Europe/London</option><option>America/New_York</option><option>UTC</option><option>UTC-12:00</option><option>UTC-11:00</option><option>UTC-10:00</option><option>UTC-09:00</option><option>UTC-08:00</option><option>UTC-07:00</option><option>UTC-06:00</option><option>UTC-05:00</option><option>UTC-04:00</option><option>UTC-03:00</option><option>UTC-02:00</option><option>UTC-01:00</option><option>UTC+00:00</option><option>UTC+01:00</option><option>UTC+02:00</option><option>UTC+03:00</option><option>UTC+04:00</option><option>UTC+05:00</option><option>UTC+06:00</option><option>UTC+07:00</option><option>UTC+08:00</option><option>UTC+09:00</option><option>UTC+10:00</option><option>UTC+11:00</option><option>UTC+12:00</option><option>UTC+13:00</option><option>UTC+14:00</option></datalist>
 <button class="btn w" id="mh_save"></button>
 <button class="btn w dg" id="mh_del" style="margin-top:8px"></button>
 <button class="btn w gy" id="mh_close" style="margin-top:8px"></button>
@@ -224,7 +231,7 @@ E("q").placeholder=T("q");
 E("b_addcus").textContent=T("addcus");E("b_addcus2").textContent=T("addcus");
 E("b_rem").textContent=T("rem_set");E("b_rem2").textContent=T("rem_set");E("b_remdel").textContent=T("rem_del");
 E("b_sup").textContent=T("sup_send");E("suptext").placeholder=T("sup_ph");
-E("b_theme").textContent=theme==="light"?T("th_l"):T("th_d");
+E("b_theme").textContent=themeName();
 E("b_lang").textContent=(S.lang||"ru")==="ru"?"RU":"EN";
 E("b_fmt").textContent=(S.timeFormat||"24")==="24"?"24h":"12h";
 E("hhint").textContent=T("tapset");E("hhint2").textContent=T("tapset");
@@ -252,6 +259,10 @@ if(p===2){renderProfile();renderSupport();}
 if(p===4)renderAdmin();}
 document.querySelectorAll(".ni").forEach(function(n){n.addEventListener("click",function(){go(+this.dataset.p);});});
 
+document.addEventListener("keydown",function(e){
+if(e.target&&(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA"))return;
+if(e.key==="ArrowRight"&&page<4)go(page+1);
+if(e.key==="ArrowLeft"&&page>0)go(page-1);});
 var sx=0,sy=0,sw=false;
 E("viewport").addEventListener("touchstart",function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY;sw=true;},{passive:true});
 E("viewport").addEventListener("touchend",function(e){
@@ -400,7 +411,10 @@ var r=await POST("/api/support",{text:t});
 if(r.ok){E("suptext").value="";alert(T("sup_ok"));renderSupport();}
 else alert(r.error==="rate_limit"?T("sup_rl"):T("fail"));};
 
-E("b_theme").onclick=function(){theme=theme==="light"?"dark":"light";localStorage.setItem("wa_theme",theme);document.body.className=theme;this.textContent=theme==="light"?T("th_l"):T("th_d");};
+var THEMES=["light","dark","red","orange","yellow","green","blue","indigo","violet"];
+var TN={light:{ru:"\u0421\u0432\u0435\u0442\u043b\u0430\u044f",en:"Light"},dark:{ru:"\u0422\u0451\u043c\u043d\u0430\u044f",en:"Dark"},red:{ru:"\u041a\u0440\u0430\u0441\u043d\u044b\u0439",en:"Red"},orange:{ru:"\u041e\u0440\u0430\u043d\u0436\u0435\u0432\u044b\u0439",en:"Orange"},yellow:{ru:"\u0416\u0451\u043b\u0442\u044b\u0439",en:"Yellow"},green:{ru:"\u0417\u0435\u043b\u0451\u043d\u044b\u0439",en:"Green"},blue:{ru:"\u0421\u0438\u043d\u0438\u0439",en:"Blue"},indigo:{ru:"\u0418\u043d\u0434\u0438\u0433\u043e",en:"Indigo"},violet:{ru:"\u0424\u0438\u043e\u043b\u0435\u0442\u043e\u0432\u044b\u0439",en:"Violet"}};
+function themeName(){var l=S.lang||"ru";return (TN[theme]&&TN[theme][l])||theme;}
+E("b_theme").onclick=function(){var i=THEMES.indexOf(theme);theme=THEMES[(i+1)%THEMES.length];localStorage.setItem("wa_theme",theme);document.body.className=theme;this.textContent=themeName();};
 E("b_lang").onclick=async function(){await POST("/api/settings",{lang:(S.lang||"ru")==="ru"?"en":"ru"});await loadState();};
 E("b_fmt").onclick=async function(){await POST("/api/settings",{format:(S.timeFormat||"24")==="24"?"12":"24"});await loadState();};
 ["showHomeComparison","showWeather","showSunriseSunset","showLandmark"].forEach(function(k){
@@ -426,7 +440,117 @@ E("a_su").innerHTML=s.ok&&s.messages.length?s.messages.map(function(m){return '<
 if(rk(role)>=3){try{var u=await GET("/api/admin/users");
 E("a_us").innerHTML=u.ok?u.users.map(function(x){return '<div class="st"><span>'+(x.username?"@"+x.username:(x.firstName||x.chatId))+'</span><span class="bd '+(x.role||"user").toLowerCase()+'">'+x.role+"</span></div>";}).join(""):T("noacc");}catch(e){E("a_us").textContent=T("err");}}}
 
-loadState().then(function(){go(0);});
+S.lang=(tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.language_code==="ru")?"ru":((tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.language_code)? "en":"ru");
+var cached=localStorage.getItem("wa_state");
+if(cached){try{S=JSON.parse(cached);}catch(e){}}
+applyLang();go(0);
+loadState().then(function(){localStorage.setItem("wa_state",JSON.stringify(S));});
+
+
+L.ru=Object.assign(L.ru,{ban:"\u0417\u0430\u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u0430\u0442\u044c",unban:"\u0420\u0430\u0437\u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u0430\u0442\u044c",chart:"\ud83d\udcc8 \u041f\u043e\u0441\u0435\u0449\u0435\u043d\u0438\u044f",visits:"\u0432\u0441\u0435",uniq:"\u0443\u043d\u0438\u043a.",nodata:"\u041d\u0435\u0442 \u0434\u0430\u043d\u043d\u044b\u0445"});
+L.en=Object.assign(L.en,{ban:"Ban",unban:"Unban",chart:"\ud83d\udcc8 Visits",visits:"all",uniq:"unique",nodata:"No data"});
+
+function admModal(html){
+var ov=E("ov_adm");
+if(!ov){ov=document.createElement("div");ov.id="ov_adm";ov.className="ov";
+ov.innerHTML='<div class="mo" id="adm_mo"></div>';document.body.appendChild(ov);
+ov.addEventListener("click",function(e){if(e.target===ov)ov.classList.remove("show");});}
+E("adm_mo").innerHTML=html;ov.classList.add("show");}
+function admClose(){var o=E("ov_adm");if(o)o.classList.remove("show");}
+
+async function openUser(chatId,name,role,banned){
+var r=await GET("/api/admin/roles");
+if(!r.ok){alert(T("noacc"));return;}
+var opts="";for(var i=0;i<r.roles.length;i++){
+opts+='<option value="'+r.roles[i]+'"'+(r.roles[i]===role?" selected":"")+'>'+r.roles[i]+"</option>";}
+var h='<div class="ct">'+name+'</div><div class="cs">ID: '+chatId+'</div>'
++'<label class="lbl" style="margin-top:12px">'+T("rank")+'</label>'
++'<select class="inp" id="au_role">'+opts+'</select>'
++'<button class="btn w" id="au_save">'+T("save")+'</button>'
++'<button class="btn w '+(banned?"gy":"dg")+'" id="au_ban" style="margin-top:8px">'+(banned?T("unban"):T("ban"))+'</button>'
++'<button class="btn w gy" id="au_close" style="margin-top:8px">'+T("close")+'</button>';
+admModal(h);
+E("au_close").onclick=admClose;
+E("au_save").onclick=async function(){
+var nr=E("au_role").value;
+var res=await POST("/api/admin/role",{chatId:chatId,role:nr});
+alert(res.ok?T("ok"):(res.error||T("fail")));
+if(res.ok){admClose();renderAdmin();}};
+E("au_ban").onclick=async function(){
+var res=await POST("/api/admin/ban",{chatId:chatId,banned:!banned});
+alert(res.ok?T("ok"):(res.error||T("fail")));
+if(res.ok){admClose();renderAdmin();}};}
+
+async function openReply(id,text){
+var h='<div class="ct">'+T("sup_reply")+'</div><div class="cs">'+text+'</div>'
++'<textarea class="inp" id="ar_text" rows="4" style="margin-top:12px"></textarea>'
++'<button class="btn w" id="ar_send">'+T("sup_send")+'</button>'
++'<button class="btn w gy" id="ar_close" style="margin-top:8px">'+T("close")+'</button>';
+admModal(h);
+E("ar_close").onclick=admClose;
+E("ar_send").onclick=async function(){
+var t=E("ar_text").value.trim();if(!t){alert(T("fill"));return;}
+var res=await POST("/api/admin/support/reply",{id:id,text:t});
+alert(res.ok?T("ok"):T("fail"));if(res.ok){admClose();renderAdmin();}};}
+
+function chart(series){
+if(!series||!series.length)return '<div class="em">'+T("nodata")+'</div>';
+var W=560,H=260,pl=44,pr=70,pt=16,pb=54;
+var iw=W-pl-pr,ih=H-pt-pb;
+var max=0;for(var i=0;i<series.length;i++){max=Math.max(max,series[i].visits,series[i].uniq);}
+if(max<5)max=5;
+var step=Math.pow(10,Math.floor(Math.log(max)/Math.LN10));
+var top=Math.ceil(max/step)*step;
+function X(i){return pl+(series.length<2?iw/2:iw*i/(series.length-1));}
+function Y(v){return pt+ih-ih*v/top;}
+var g="";
+for(var t=0;t<=5;t++){var v=top*t/5,y=Y(v);
+g+='<line x1="'+pl+'" y1="'+y+'" x2="'+(W-pr)+'" y2="'+y+'" stroke="currentColor" stroke-opacity=".13"/>'
++'<text x="'+(pl-6)+'" y="'+(y+4)+'" font-size="10" text-anchor="end" fill="currentColor" opacity=".65">'+Math.round(v)+'</text>';}
+var pv="",pu="";
+for(var j=0;j<series.length;j++){pv+=X(j)+","+Y(series[j].visits)+" ";pu+=X(j)+","+Y(series[j].uniq)+" ";}
+var lbl="";var every=Math.max(1,Math.ceil(series.length/8));
+for(var k=0;k<series.length;k+=every){var d=series[k].day.substring(5);
+lbl+='<text x="'+X(k)+'" y="'+(H-pb+16)+'" font-size="9" text-anchor="end" fill="currentColor" opacity=".65" transform="rotate(-45 '+X(k)+' '+(H-pb+16)+')">'+d+'</text>';}
+return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;color:var(--tx)">'
++'<line x1="'+pl+'" y1="'+pt+'" x2="'+pl+'" y2="'+(H-pb)+'" stroke="currentColor" stroke-opacity=".3"/>'
++'<line x1="'+pl+'" y1="'+(H-pb)+'" x2="'+(W-pr)+'" y2="'+(H-pb)+'" stroke="currentColor" stroke-opacity=".3"/>'
++g+lbl
++'<polyline points="'+pv+'" fill="none" stroke="#0f7b6c" stroke-width="2.5"/>'
++'<polyline points="'+pu+'" fill="none" stroke="#e8703a" stroke-width="2.5"/>'
++'<text x="'+(W-pr+6)+'" y="'+(Y(series[series.length-1].visits)+4)+'" font-size="10" fill="#0f7b6c">'+T("visits")+'</text>'
++'<text x="'+(W-pr+6)+'" y="'+(Y(series[series.length-1].uniq)+4)+'" font-size="10" fill="#e8703a">'+T("uniq")+'</text>'
++'</svg>';}
+
+async function renderAdmin(){
+var el=E("admbox"),role=S.role||"USER";
+if(rk(role)<1){el.innerHTML='<div class="em">'+T("noacc")+"</div>";return;}
+var h='<div class="card"><div class="ct">'+T("rank")+'<span class="bd '+role.toLowerCase()+'">'+role+"</span></div></div>";
+h+='<div class="sec">'+T("stats")+'</div><div class="card" id="a_st">'+T("load")+"</div>";
+h+='<div class="sec">'+T("chart")+'</div><div class="card" id="a_ch">'+T("load")+"</div>";
+if(rk(role)>=2)h+='<div class="sec">'+T("s_sup")+'</div><div class="card" id="a_su">'+T("load")+"</div>";
+if(rk(role)>=3)h+='<div class="sec">'+T("users")+'</div><div class="card" id="a_us">'+T("load")+"</div>";
+el.innerHTML=h;
+try{var d=await GET("/api/admin/stats");
+E("a_st").innerHTML=d.ok?('<div class="st"><span>'+T("tot")+"</span><b>"+d.total+'</b></div><div class="st"><span>'+T("wh")+"</span><b>"+d.withHome+'</b></div><div class="st"><span>'+T("ban")+"</span><b>"+d.banned+"</b></div>"):T("noacc");}catch(e){E("a_st").textContent=T("err");}
+try{var c=await GET("/api/admin/stats/daily?days=60");
+E("a_ch").innerHTML=c.ok?chart(c.series):T("noacc");}catch(e){E("a_ch").textContent=T("err");}
+if(rk(role)>=2){try{var s=await GET("/api/admin/support");
+if(s.ok&&s.messages.length){
+var sh="";for(var i=0;i<s.messages.length;i++){var m=s.messages[i];
+sh+='<div class="msg" data-rep="'+m.id+'" data-txt="'+encodeURIComponent(m.text||"")+'" style="cursor:pointer">#'+m.id+" "+(m.text||"")+(m.answered?' <span class="bd moderator">OK</span>':"")+"</div>";}
+E("a_su").innerHTML=sh;
+E("a_su").onclick=function(e){var t=e.target.closest("[data-rep]");
+if(t)openReply(+t.dataset.rep,decodeURIComponent(t.dataset.txt));};
+}else E("a_su").innerHTML=T("sup_nomsg");}catch(e){E("a_su").textContent=T("err");}}
+if(rk(role)>=3){try{var u=await GET("/api/admin/users");
+if(u.ok){var uh="";for(var n=0;n<u.users.length;n++){var x=u.users[n];
+var nm=x.username?"@"+x.username:(x.firstName||String(x.chatId));
+uh+='<div class="st" data-uid="'+x.chatId+'" data-uname="'+encodeURIComponent(nm)+'" data-urole="'+x.role+'" data-uban="'+(x.banned?1:0)+'" style="cursor:pointer"><span>'+nm+(x.banned?' \ud83d\udeab':"")+'</span><span class="bd '+(x.role||"user").toLowerCase()+'">'+x.role+"</span></div>";}
+E("a_us").innerHTML=uh;
+E("a_us").onclick=function(e){var t=e.target.closest("[data-uid]");
+if(t)openUser(+t.dataset.uid,decodeURIComponent(t.dataset.uname),t.dataset.urole,t.dataset.uban==="1");};
+}else E("a_us").innerHTML=T("noacc");}catch(e){E("a_us").textContent=T("err");}}}
 
 </script>
 </body>
