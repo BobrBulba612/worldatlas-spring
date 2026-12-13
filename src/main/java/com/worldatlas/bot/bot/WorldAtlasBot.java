@@ -2899,21 +2899,11 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         List<KeyboardRow> rows = new ArrayList<>();
         if ("en".equals(lang)) {
             rows.add(createRow("🔍 Search", "⭐ Favorites"));
-            KeyboardRow webRowEn = new KeyboardRow();
-            KeyboardButton webBtnEn = new KeyboardButton("🌍 Mini App");
-            webBtnEn.setWebApp(new WebAppInfo("https://worldatlas-spring.onrender.com/app/index.html?v=3"));
-            webRowEn.add(webBtnEn);
-            rows.add(webRowEn);
             rows.add(createRow("📥 Download", "⚙️ Settings"));
             rows.add(createRow("🏙️ Custom City", "📖 Help"));
             rows.add(createRow("💬 Support", "❌ Cancel"));
         } else {
             rows.add(createRow("🔍 Поиск", "⭐ Избранное"));
-            KeyboardRow webRowRu = new KeyboardRow();
-            KeyboardButton webBtnRu = new KeyboardButton("🌍 Мини-приложение");
-            webBtnRu.setWebApp(new WebAppInfo("https://worldatlas-spring.onrender.com/app/index.html?v=3"));
-            webRowRu.add(webBtnRu);
-            rows.add(webRowRu);
             rows.add(createRow("📥 Скачать", "⚙️ Настройки"));
             rows.add(createRow("🏙️ Пользовательский город", "📖 Помощь"));
             rows.add(createRow("💬 Поддержка", "❌ Отмена"));
