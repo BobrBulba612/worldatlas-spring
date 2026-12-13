@@ -37,8 +37,10 @@ public class LandmarkService {
             String u = thumbBySearch(host, enc);
             if (u != null) { cache.put(ck, u); return u; }
         }
-        cache.put(ck, null);
-        return null;
+        String seed = cityName.trim().replaceAll("[^A-Za-zА-Яа-я0-9]", "_");
+        String fallback = "https://picsum.photos/seed/" + java.net.URLEncoder.encode(seed, java.nio.charset.StandardCharsets.UTF_8) + "/800/450";
+        cache.put(ck, fallback);
+        return fallback;
     }
 
     @SuppressWarnings("unchecked")

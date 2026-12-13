@@ -604,7 +604,7 @@ h+='</div><button class="btn w gy" id="th_close" style="margin-top:10px">'+T("cl
 admModal(h);
 E("th_close").onclick=admClose;
 E("adm_mo").onclick=function(e){var b=e.target.closest("[data-hue]");if(!b)return;
-theme=themeFrom(b.dataset.hue,b.dataset.mode);localStorage.setItem("wa_theme",theme);document.body.className=document.body.className.replace(/show-p\d/g,"").trim()+" show-p"+page;
+theme=themeFrom(b.dataset.hue,b.dataset.mode);localStorage.setItem("wa_theme",theme);document.body.className=theme+" show-p"+page;
 E("b_theme").textContent=themeName();admClose();};};
 
 </script>

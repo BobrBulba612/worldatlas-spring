@@ -106,6 +106,7 @@ public class WebAppController {
         try { return java.time.ZoneId.of(t); } catch (Exception ignored) {}
         try {
             String u = t.toUpperCase().replace("UTC", "").replace("GMT", "").trim();
+            if (u.matches("-?\\d{1,2}")) u = (u.startsWith("-") ? "" : "+") + u + ":00";
             if (u.isEmpty()) return java.time.ZoneId.of("UTC");
             if (!u.startsWith("+") && !u.startsWith("-")) u = "+" + u;
             return java.time.ZoneId.ofOffset("UTC", java.time.ZoneOffset.of(u));
@@ -421,7 +422,9 @@ public class WebAppController {
                                         @RequestParam(required = false) String devChatId) {
         Map<String, Object> out = new HashMap<>();
         City c1 = cityService.findCity(city1);
+        if (c1 == null) { for (City x : cityService.searchBilingual(city1)) { c1 = x; break; } }
         City c2 = cityService.findCity(city2);
+        if (c2 == null) { for (City x : cityService.searchBilingual(city2)) { c2 = x; break; } }
         
         if (c1 == null || c2 == null) {
             out.put("ok", false);
