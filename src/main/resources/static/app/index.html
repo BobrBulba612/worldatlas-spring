@@ -381,8 +381,8 @@ try{var dp=P();dp.set("city1",key);dp.set("city2",S.homeCity.key);
 var dr=await fetch("/api/diff?"+dp);var dd=await dr.json();
 if(dd.ok){E("mc_diff").textContent="\ud83c\udfe0 "+dd.diff+" "+T("fromhome");E("mc_diff").style.display="inline-block";}}catch(e){}}
 if(S.showLandmark!==false){
-try{var pp=P();pp.set("city",key);var pr=await fetch("/api/city/photo?"+pp);var pd=await pr.json();
-if(pd.ok&&pd.url){var im=E("mc_ph");im.src=pd.url;im.style.display="block";}}catch(e){}}}
+var cityData=(S.cities||[]).find(function(x){return x.key===curCity;})||(S.favorites||[]).find(function(x){return x.key===curCity;});
+if(cityData&&cityData.photoUrl){var im=E("mc_ph");im.src=cityData.photoUrl;im.style.display="block";}else{E("mc_ph").style.display="none";}}
 E("mc_close").onclick=function(){E("ov_city").classList.remove("show");};
 E("mc_fav").onclick=async function(){
 var isFav=(S.favorites||[]).some(function(f){return f.key===curCity;});

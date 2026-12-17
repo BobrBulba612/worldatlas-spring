@@ -6,4 +6,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface CityPhotoRepository extends JpaRepository<CityPhoto, String> {
+    void deleteByPhotoUrlContaining(String fragment);
 }
