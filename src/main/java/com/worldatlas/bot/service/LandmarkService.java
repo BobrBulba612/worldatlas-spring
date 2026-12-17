@@ -61,25 +61,51 @@ public class LandmarkService {
 
         String title = cityName.trim().replace(' ', '_');
         String enc = URLEncoder.encode(title, StandardCharsets.UTF_8).replace("+", "%20");
-        boolean cyrillic = title.chars().anyMatch(c -> c >= 0x400 && c <= 0x4FF);
-        String[] hosts = cyrillic
-            ? new String[]{"ru.wikipedia.org", "en.wikipedia.org"}
-            : new String[]{"en.wikipedia.org", "ru.wikipedia.org"};
-
-        for (String host : hosts) {
-            String u = thumbByTitle(host, enc);
-            if (u != null) { cache.put(ck, u); return u; }
-        }
-        for (String host : hosts) {
-            String u = thumbBySearch(host, enc);
-            if (u != null) { cache.put(ck, u); return u; }
-        }
-        String seed = cityName.trim().replaceAll("[^A-Za-zА-Яа-я0-9]", "_");
-        String fallback = "https://picsum.photos/seed/" + java.net.URLEncoder.encode(seed, java.nio.charset.StandardCharsets.UTF_8) + "/800/450";
-        cache.put(ck, fallback);
-        return fallback;
+        
+        String url = null;
+        
+        // 1. Direct page image from English Wikipedia
+        url = thumbByTitle("en.wikipedia.org", enc);
+        if (url != null && !isBadImage(url)) { cache.put(ck, url); return url; }
+        
+        // 2. Russian Wikipedia
+        url = thumbByTitle("ru.wikipedia.org", enc);
+        if (url != null && !isBadImage(url)) { cache.put(ck, url); return url; }
+        
+        // 3. Search on English Wikipedia
+        url = thumbBySearch("en.wikipedia.org", enc);
+        if (url != null && !isBadImage(url)) { cache.put(ck, url); return url; }
+        
+        // 4. Search on Russian Wikipedia  
+        url = thumbBySearch("ru.wikipedia.org", enc);
+        if (url != null && !isBadImage(url)) { cache.put(ck, url); return url; }
+        
+        // 5. Try with "city" suffix for disambiguation
+        String encCity = URLEncoder.encode(title + "_city", StandardCharsets.UTF_8).replace("+", "%20");
+        url = thumbBySearch("en.wikipedia.org", encCity);
+        if (url != null && !isBadImage(url)) { cache.put(ck, url); return url; }
+        
+        // NO Picsum fallback — return null so UI hides photo gracefully
+        cache.put(ck, null);
+        return null;
     }
-
+    
+    /** Check if image URL is likely bad (placeholder, icon, etc.) */
+    private boolean isBadImage(String url) {
+        if (url == null) return true;
+        String lower = url.toLowerCase();
+        // Reject tiny thumbnails, icons, flags, maps
+        if (lower.contains("flag") || lower.contains("coat_of_arms") 
+            || lower.contains("location_map") || lower.contains("icon")
+            || lower.contains("logo") || lower.contains("wordmark")) return true;
+        // Reject very small images (< 200px width in URL pattern like /200px-)
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("/(\\d+)px-").matcher(lower);
+        if (m.find()) {
+            int px = Integer.parseInt(m.group(1));
+            if (px < 200) return true;
+        }
+        return false;
+    }
 
     @SuppressWarnings("unchecked")
     private String thumbByTitle(String host, String encTitle) {

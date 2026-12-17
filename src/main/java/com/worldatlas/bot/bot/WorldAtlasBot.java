@@ -234,21 +234,40 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 City wCity = cityService.findCity(cityKey);
                 if (wCity != null && wUser != null) {
                     String baseMsg = cityService.getCityInfoWithWeather(wCity, wLang, wUser.getTimeFormat(), wUser);
+                    
+                    // Try to send as single SendPhoto with caption (legend + photo together)
+                    boolean sentAsPhoto = false;
                     if (wUser.getShowLandmark() != null && wUser.getShowLandmark()) {
                         String imgUrl = landmarkService.getCityImageUrl(wCity.getName());
                         if (imgUrl != null) {
                             try {
-                                org.telegram.telegrambots.meta.api.methods.send.SendPhoto photo = new org.telegram.telegrambots.meta.api.methods.send.SendPhoto();
+                                org.telegram.telegrambots.meta.api.methods.send.SendPhoto photo = 
+                                    new org.telegram.telegrambots.meta.api.methods.send.SendPhoto();
                                 photo.setChatId(String.valueOf(chatId));
-                                photo.setPhoto(new org.telegram.telegrambots.meta.api.objects.InputFile(new java.net.URL(imgUrl).openStream(), wCity.getName() + ".jpg"));
-                                photo.setCaption("\uD83D\uDCF8 " + cityService.getCityNameLocalized(wCity, wLang));
+                                photo.setPhoto(new org.telegram.telegrambots.meta.api.objects.InputFile(
+                                    new java.net.URL(imgUrl).openStream(), wCity.getName() + ".jpg"));
+                                // Caption = full legend text (HTML supported up to 1024 chars)
+                                String caption = baseMsg.length() > 1000 ? baseMsg.substring(0, 997) + "..." : baseMsg;
+                                photo.setCaption(caption);
+                                photo.setParseMode("HTML");
+                                
+                                // Attach inline keyboard to the photo message
+                                org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup kb = 
+                                    (org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup) getCityActionsKeyboard(wCity.getName(), wLang);
+                                photo.setReplyMarkup(kb);
+                                
                                 execute(photo);
+                                sentAsPhoto = true;
                             } catch (Exception ex) {
-                                baseMsg += "\n\n\uD83D\uDCF8 <a href=\"" + imgUrl + "\">Фото</a>";
+                                System.out.println("SendPhoto failed, falling back to text: " + ex.getMessage());
                             }
                         }
                     }
-                    sendMsg(chatId, baseMsg, getCityActionsKeyboard(wCity.getName(), wLang));
+                    
+                    // Fallback: send text-only if photo failed or disabled
+                    if (!sentAsPhoto) {
+                        sendMsg(chatId, baseMsg, getCityActionsKeyboard(wCity.getName(), wLang));
+                    }
                 }
             } catch (Exception e) {
                 System.out.println("WebAppData error: " + e.getMessage());
