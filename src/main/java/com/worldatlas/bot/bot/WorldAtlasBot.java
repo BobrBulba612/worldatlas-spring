@@ -271,6 +271,36 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 "⏳ Слишком много запросов. Подождите минуту.");
             return;
         }
+
+        // === SUCCESSFUL PAYMENT: thank user and log donation ===
+        if (message.getSuccessfulPayment() != null) {
+            org.telegram.telegrambots.meta.api.objects.payments.SuccessfulPayment payment = message.getSuccessfulPayment();
+            int stars = payment.getTotalAmount();
+            String payload = payment.getInvoicePayload();
+            
+            // Log to console (in production: save to DB)
+            System.out.println("💰 DONATION RECEIVED | chatId=" + maskChatId(chatId) + " | stars=" + stars + " | payload=" + payload);
+            
+            sendMsg(chatId, "en".equals(lang) ?
+                "🎉 <b>Thank you for your support!</b>\n\n" +
+                "You donated <b>" + stars + " stars</b> to WorldAtlas.\n" +
+                "Your contribution helps keep the servers running and the project alive! ❤️\n\n" +
+                "With gratitude,\nThe WorldAtlas Team 🌍" :
+                "🎉 <b>Спасибо за поддержку!</b>\n\n" +
+                "Вы задонатили <b>" + stars + " звёзд</b> в WorldAtlas.\n" +
+                "Ваш вклад помогает держать серверы и развивать проект! ❤️\n\n" +
+                "С благодарностью,\nКоманда WorldAtlas 🌍");
+            
+            // Optional: grant SUPPORTER role
+            User donor = userService.getUser(chatId);
+            if (donor != null && donor.getRole() == User.Role.USER) {
+                donor.setRole(User.Role.SUPPORTER);
+                userService.saveUser(donor);
+                System.out.println("⭐ User " + maskChatId(chatId) + " promoted to SUPPORTER");
+            }
+            
+            return;
+        }
         
 
 
@@ -1852,7 +1882,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                         case ADMIN -> "👑";
                         case MODERATOR -> "🛡️";
                         case SUPPORT -> "🎧";
-                        case USER -> "👤";
+                        case USER, SUPPORTER -> "👤";
                     };
                     body.append(count + 1).append(". ").append(roleEmoji).append(" ").append(name).append(" (<code>").append(u.getChatId()).append("</code>)\n");
                 }
@@ -3226,7 +3256,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                         case ADMIN -> "👑";
                         case MODERATOR -> "🛡️";
                         case SUPPORT -> "🎧";
-                        case USER -> "👤";
+                        case USER, SUPPORTER -> "👤";
                     };
                     body.append(count + 1).append(". ").append(roleEmoji).append(" ").append(name).append(" (<code>").append(u.getChatId()).append("</code>)\n");
                 }
@@ -3342,7 +3372,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                         case ADMIN -> "👑";
                         case MODERATOR -> "🛡️";
                         case SUPPORT -> "🎧";
-                        case USER -> "👤";
+                        case USER, SUPPORTER -> "👤";
                     };
                     body.append(count + 1).append(". ").append(roleEmoji).append(" ").append(name).append(" (<code>").append(u.getChatId()).append("</code>)\n");
                 }
@@ -3639,6 +3669,21 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             "🏠 Домашний город: " + homeCity;
         
         editMessageText(chatId, messageId, text, getSettingsKeyboard(lang, user));
+    }
+
+
+    public void onPreCheckoutQuery(org.telegram.telegrambots.meta.api.objects.payments.PreCheckoutQuery preCheckoutQuery) {
+        try {
+            // Always approve star payments
+            org.telegram.telegrambots.meta.api.methods.AnswerPreCheckoutQuery answer = 
+                new org.telegram.telegrambots.meta.api.methods.AnswerPreCheckoutQuery();
+            answer.setPreCheckoutQueryId(preCheckoutQuery.getId());
+            answer.setOk(true);
+            execute(answer);
+            System.out.println("✅ PreCheckout approved for " + preCheckoutQuery.getFrom().getId());
+        } catch (Exception e) {
+            System.out.println("❌ PreCheckout error: " + e.getMessage());
+        }
     }
 
 }
