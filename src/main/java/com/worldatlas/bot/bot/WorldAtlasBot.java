@@ -65,6 +65,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     private final LandmarkService landmarkService;
     private final TelegramRetryService retryService;
     private final RateLimitService rateLimitService;
+    private final com.worldatlas.bot.repository.CommandUsageRepository commandUsageRepository;
     private final com.worldatlas.bot.service.ErrorNotifier errorNotifier;
     private final com.worldatlas.bot.service.FeatureFlagService featureFlagService;
     private final LocalizationService localization;
@@ -94,7 +95,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     @Value("${app.owner.secret:REMOVED_OWNER_SECRET}")
     private String ownerSecretKey;
 
-    public WorldAtlasBot(DefaultBotOptions options, UserService userService, CityService cityService, LocalizationService localization, TimeService timeService, CustomCityService customCityService, ReminderService reminderService, SupportService supportService, LandmarkService landmarkService, TelegramRetryService retryService, RateLimitService rateLimitService, com.worldatlas.bot.service.ErrorNotifier errorNotifier, com.worldatlas.bot.service.FeatureFlagService featureFlagService, String botUsername, String botToken) {
+    public WorldAtlasBot(DefaultBotOptions options, UserService userService, CityService cityService, LocalizationService localization, TimeService timeService, CustomCityService customCityService, ReminderService reminderService, SupportService supportService, LandmarkService landmarkService, TelegramRetryService retryService, RateLimitService rateLimitService, com.worldatlas.bot.repository.CommandUsageRepository commandUsageRepository, com.worldatlas.bot.service.ErrorNotifier errorNotifier, com.worldatlas.bot.service.FeatureFlagService featureFlagService, String botUsername, String botToken) {
         super(options, botToken);
         this.userService = userService;
         this.cityService = cityService;
@@ -106,6 +107,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         this.landmarkService = landmarkService;
         this.retryService = retryService;
         this.rateLimitService = rateLimitService;
+        this.commandUsageRepository = commandUsageRepository;
         this.errorNotifier = errorNotifier;
         this.featureFlagService = featureFlagService;
         this.botUsername = botUsername;
@@ -267,7 +269,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         // === RATE LIMITING: protect against spam/DDoS ===
         if (!rateLimitService.checkGlobalRateLimit(chatId)) {
             sendMsg(chatId, "en".equals(lang) ? 
-                "⏳ Too many requests. Please wait a minute." : 
+                "en".equals(lang) ? "⏳ Too many requests. Please wait a minute." : "⏳ Слишком много запросов. Подождите минуту." : 
                 "⏳ Слишком много запросов. Подождите минуту.");
             return;
         }
@@ -606,6 +608,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
 
         // НАПОМИНАЛКА
         if (text.equals("/remind")) {
+            logCommandUsage("/remind", chatId);
             if (reminderService.hasReminder(chatId)) {
                 sendMsg(chatId, "en".equals(lang) ?
                     "❌ You already have a reminder. Use /delete_remind to delete it first." :
@@ -708,6 +711,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         }
 
         if (text.equals("/home")) {
+            logCommandUsage("/home", chatId);
             String homeCity = userService.getHomeCity(chatId);
             if (homeCity != null) {
                 City city = cityService.findCity(homeCity);
@@ -739,6 +743,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
 
         // МИРОВЫЕ ЧАСЫ
         if (text.equals("/worldclock")) {
+            logCommandUsage("/worldclock", chatId);
             String[] worldCities = {"moscow", "london", "new york", "tokyo", "dubai", "sydney", "los angeles", "beijing"};
             
             StringBuilder sb = new StringBuilder();
@@ -1033,7 +1038,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             
             User currentUser = userService.getUser(chatId);
             if (currentUser == null || (currentUser.getRole() != User.Role.ADMIN && currentUser.getRole() != User.Role.OWNER)) {
-                sendMsg(chatId, "en".equals(lang) ? "❌ Admins only." : "❌ Только для админов.");
+                sendMsg(chatId, "en".equals(lang) ? "en".equals(lang) ? "❌ Admins only." : "❌ Только для админов." : "❌ Только для админов.");
                 return;
             }
             
@@ -1292,11 +1297,13 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             return;
         }
         if (text.equals("/search_city") || text.equals("🔍 Поиск") || text.equals("🔍 Search")) {
+            logCommandUsage("/search_city", chatId);
             userStates.put(chatId, STATE_WAITING_CITY);
             sendMsg(chatId, "en".equals(lang) ? "🔍 Enter city name:" : "🔍 Введите название города:");
             return;
         }
                 if (text.equals("/view_favorites") || text.equals("⭐ Избранное") || text.equals("⭐ Favorites")) {
+            logCommandUsage("/view_favorites", chatId);
             try {
                 List<String> favs = userService.getFavorites(chatId);
                 List<CustomCity> customCities = customCityService.getUserCustomCities(chatId);
@@ -1362,6 +1369,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             return;
         }
                 if (text.equals("/create_custom")) {
+            logCommandUsage("/create_custom", chatId);
             userStates.put(chatId, STATE_WAITING_CUSTOM_CITY_NAME);
             sendMsg(chatId, "en".equals(lang) ? 
                 "🏙️ Enter the name of your custom city:" :
@@ -2470,7 +2478,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         // === RATE LIMITING: protect against spam/DDoS ===
         if (!rateLimitService.checkGlobalRateLimit(chatId)) {
             sendMsg(chatId, "en".equals(lang) ? 
-                "⏳ Too many requests. Please wait a minute." : 
+                "en".equals(lang) ? "⏳ Too many requests. Please wait a minute." : "⏳ Слишком много запросов. Подождите минуту." : 
                 "⏳ Слишком много запросов. Подождите минуту.");
             return;
         }
@@ -3046,6 +3054,17 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         } catch (Exception ignored) {}
     }
 
+
+
+    private void logCommandUsage(String command, Long chatId) {
+        try {
+            com.worldatlas.bot.entity.CommandUsage usage = 
+                new com.worldatlas.bot.entity.CommandUsage(command, chatId);
+            commandUsageRepository.save(usage);
+        } catch (Exception e) {
+            System.out.println("⚠️ Failed to log command usage: " + e.getMessage());
+        }
+    }
 
     private String maskChatId(Long chatId) {
         if (chatId == null) return "null";
