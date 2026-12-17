@@ -661,5 +661,112 @@ E("b_theme").textContent=themeName();admClose();};};
     }
 })();
 </script>
+
+<!-- Multi-City Clock Widget -->
+<section id="multi-city-widget" style="display:none; padding:16px; background:#1c1c1e; border-radius:12px; margin-top:16px;">
+    <h3 style="color:#fff; font-size:18px; margin-bottom:12px;">🕐 World Clock Widget</h3>
+    <div id="widget-cities-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+    <button onclick="toggleWidget()" style="margin-top:12px; background:#0a84ff; color:#fff; border:none; padding:8px 16px; border-radius:8px; cursor:pointer;">Hide Widget</button>
+</section>
+
+<script>
+let widgetCities = []; // Array of {name, timezone}
+let widgetInterval = null;
+
+function toggleWidget() {
+    const section = document.getElementById('multi-city-widget');
+    if (section.style.display === 'none') {
+        loadFavoriteCitiesForWidget();
+        section.style.display = 'block';
+        startWidgetUpdate();
+    } else {
+        section.style.display = 'none';
+        stopWidgetUpdate();
+    }
+}
+
+async function loadFavoriteCitiesForWidget() {
+    try {
+        const resp = await fetch('/api/favorites', {headers: {'X-InitData': window.Telegram?.WebApp?.initData || ''}});
+        const data = await resp.json();
+        if (data.cities && Array.isArray(data.cities)) {
+            widgetCities = data.cities.slice(0, 5).map(c => ({name: c.name, timezone: c.timezone}));
+            renderWidget();
+        }
+    } catch(e) {
+        console.error("Failed to load favorites for widget:", e);
+    }
+}
+
+function renderWidget() {
+    const container = document.getElementById('widget-cities-list');
+    container.innerHTML = '';
+    
+    widgetCities.forEach(city => {
+        const div = document.createElement('div');
+        div.className = 'widget-city-card';
+        div.style.cssText = 'background:#2c2c2e; padding:12px; border-radius:8px; display:flex; justify-content:space-between; align-items:center;';
+        
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = city.name;
+        nameSpan.style.color = '#fff';
+        nameSpan.style.fontWeight = '500';
+        
+        const timeSpan = document.createElement('span');
+        timeSpan.id = `time-${city.name.replace(/[^a-z0-9]/gi, '')}`;
+        timeSpan.style.color = '#0a84ff';
+        timeSpan.style.fontSize = '16px';
+        timeSpan.style.fontFamily = 'monospace';
+        
+        div.appendChild(nameSpan);
+        div.appendChild(timeSpan);
+        container.appendChild(div);
+    });
+    
+    updateTimes();
+}
+
+function updateTimes() {
+    const now = new Date();
+    widgetCities.forEach(city => {
+        try {
+            const tzTime = new Intl.DateTimeFormat('en-US', {
+                timeZone: city.timezone,
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            }).format(now);
+            
+            const el = document.getElementById(`time-${city.name.replace(/[^a-z0-9]/gi, '')}`);
+            if (el) el.textContent = tzTime;
+        } catch(e) {
+            console.warn(`Invalid timezone ${city.timezone}`, e);
+        }
+    });
+}
+
+function startWidgetUpdate() {
+    stopWidgetUpdate();
+    widgetInterval = setInterval(updateTimes, 1000);
+}
+
+function stopWidgetUpdate() {
+    if (widgetInterval) clearInterval(widgetInterval);
+}
+
+// Auto-show widget if user has favorites on page load
+document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+        const favSection = document.querySelector('[id*="favorites"]');
+        if (favSection && favSection.children.length > 0) {
+            document.getElementById('multi-city-widget').style.display = 'block';
+            loadFavoriteCitiesForWidget();
+            startWidgetUpdate();
+        }
+    }, 1000);
+});
+</script>
+
 </body>
 </html>
