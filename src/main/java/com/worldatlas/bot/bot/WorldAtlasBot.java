@@ -132,8 +132,12 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 new BotCommand("create_custom", "Create custom city"),
                 new BotCommand("list_custom", "List custom cities"),
                 new BotCommand("delete_custom", "Delete custom city"),
+                new BotCommand("change_UTC_custom", "Change timezone"),
+                new BotCommand("change_name_custom", "Rename city"),
                 new BotCommand("lang", "Change language"),
                 new BotCommand("download", "Download the app"),
+                new BotCommand("donate", "Support with 50 stars"),
+                new BotCommand("donate25", "Support with 25 stars"),
                 new BotCommand("help", "Bot help"),
                 new BotCommand("support", "Contact support"),
                 new BotCommand("cancel", "Cancel current action")
@@ -159,8 +163,12 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 new BotCommand("create_custom", "Создать пользовательский город"),
                 new BotCommand("list_custom", "Список пользовательских городов"),
                 new BotCommand("delete_custom", "Удалить пользовательский город"),
+                new BotCommand("change_UTC_custom", "Изменить часовой пояс"),
+                new BotCommand("change_name_custom", "Переименовать город"),
                 new BotCommand("lang", "Сменить язык"),
                 new BotCommand("download", "Скачать приложение"),
+                new BotCommand("donate", "Поддержать 50 звёздами"),
+                new BotCommand("donate25", "Поддержать 25 звёздами"),
                 new BotCommand("help", "Помощь по боту"),
                 new BotCommand("cancel", "Отменить текущее действие")
             );
@@ -3530,6 +3538,48 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         } catch (Exception e) {
             answerCallback(callbackId);
         }
+    
+        // === DONATE CALLBACKS: 25 and 50 stars ===
+        if ("donate_25".equals(data)) {
+            answerCallback(callbackId);
+            try {
+                org.telegram.telegrambots.meta.api.methods.send.SendInvoice invoice25 = 
+                    new org.telegram.telegrambots.meta.api.methods.send.SendInvoice();
+                invoice25.setChatId(String.valueOf(chatId));
+                invoice25.setTitle("Support WorldAtlas (Small)");
+                invoice25.setDescription("Every star counts! Thank you for supporting the project. ❤️");
+                invoice25.setPayload("donate25_" + chatId);
+                invoice25.setCurrency("XTR");
+                invoice25.setPrices(java.util.List.of(
+                    new org.telegram.telegrambots.meta.api.objects.payments.LabeledPrice("Support", 25)
+                ));
+                execute(invoice25);
+            } catch (Exception e) {
+                sendMsg(chatId, "❌ Failed to create invoice: " + e.getMessage());
+            }
+            return;
+        }
+        
+        if ("donate_50".equals(data)) {
+            answerCallback(callbackId);
+            try {
+                org.telegram.telegrambots.meta.api.methods.send.SendInvoice invoice50 = 
+                    new org.telegram.telegrambots.meta.api.methods.send.SendInvoice();
+                invoice50.setChatId(String.valueOf(chatId));
+                invoice50.setTitle("Support WorldAtlas");
+                invoice50.setDescription("Help keep WorldAtlas servers running. Thank you! ❤️");
+                invoice50.setPayload("donate50_" + chatId);
+                invoice50.setCurrency("XTR");
+                invoice50.setPrices(java.util.List.of(
+                    new org.telegram.telegrambots.meta.api.objects.payments.LabeledPrice("Support", 50)
+                ));
+                execute(invoice50);
+            } catch (Exception e) {
+                sendMsg(chatId, "❌ Failed to create invoice: " + e.getMessage());
+            }
+            return;
+        }
+
     }
 
 
