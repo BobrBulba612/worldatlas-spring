@@ -4,8 +4,29 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="manifest" href="/app/manifest.json">
 <title>WorldAtlas</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://telegram.org/js/telegram-web-app.js">
+// Show update instruction for outdated WebKitGTK on Linux
+(function() {
+    const ua = navigator.userAgent.toLowerCase();
+    if (ua.includes('linux') && ua.includes('webkitgtk')) {
+        setTimeout(() => {
+            const modal = document.createElement('div');
+            modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;';
+            modal.innerHTML = `
+                <div style="background:#2c2c2e;color:#fff;padding:24px;border-radius:16px;max-width:500px;text-align:left;">
+                    <h3 style="margin-top:0;">⚠️ Security Warning Detected</h3>
+                    <p>Your system's WebKitGTK library is outdated.</p>
+                    <p><strong>To fix:</strong></p>
+                    <pre style="background:#1c1c1e;padding:12px;border-radius:8px;overflow-x:auto;font-size:13px;">sudo apt update && sudo apt upgrade -y<br>pkill telegram; sleep 2; telegram-desktop &</pre>
+                    <button onclick="this.parentElement.parentElement.remove()" style="margin-top:16px;background:#0a84ff;color:#fff;border:none;padding:10px 20px;border-radius:8px;cursor:pointer;">Got it!</button>
+                </div>`;
+            document.body.appendChild(modal);
+        }, 500);
+    }
+})();
+</script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--tx);height:100vh;overflow:hidden;transition:background .3s,color .3s}
@@ -94,6 +115,17 @@ body.darkgreen{--bg:#0a1c10;--card:#122c1a;--tx:#d6ffe2;--hint:#7fc99a;--bd:#1e4
 body.darkblue{--bg:#0a141c;--card:#12202c;--tx:#d2e8ff;--hint:#7fa8c9;--bd:#1e344a;--ac:#4aa8ff;--dg:#ff8a80;--ok:#5fd38a}
 body.darkindigo{--bg:#0e0e1c;--card:#18182c;--tx:#dcdcff;--hint:#8a8ac9;--bd:#2a2a4a;--ac:#7c7cff;--dg:#ff8a80;--ok:#5fd38a}
 body.darkviolet{--bg:#160a1c;--card:#24122c;--tx:#f0d6ff;--hint:#b07fc9;--bd:#3c1e4a;--ac:#c060ff;--dg:#ff8a80;--ok:#5fd38a}
+
+/* Smooth card entrance */
+.card { animation: fadeInUp .3s ease-out; }
+@keyframes fadeInUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+/* Skeleton loader */
+.skeleton { background:linear-gradient(90deg,#2c2c2e 25%,#3a3a3c 50%,#2c2c2e 75%); background-size:200% 100%; animation:shimmer 1.5s infinite; border-radius:8px; height:60px; margin-bottom:8px; }
+@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+/* Haptic feedback simulation */
+.btn:active { transform:scale(.96); transition:transform .1s; }
 </style>
 </head>
 <body class="light">
@@ -608,6 +640,26 @@ E("adm_mo").onclick=function(e){var b=e.target.closest("[data-hue]");if(!b)retur
 theme=themeFrom(b.dataset.hue,b.dataset.mode);localStorage.setItem("wa_theme",theme);document.body.className=theme+" show-p"+page;
 E("b_theme").textContent=themeName();admClose();};};
 
+
+// Show update instruction for outdated WebKitGTK on Linux
+(function() {
+    const ua = navigator.userAgent.toLowerCase();
+    if (ua.includes('linux') && ua.includes('webkitgtk')) {
+        setTimeout(() => {
+            const modal = document.createElement('div');
+            modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;';
+            modal.innerHTML = `
+                <div style="background:#2c2c2e;color:#fff;padding:24px;border-radius:16px;max-width:500px;text-align:left;">
+                    <h3 style="margin-top:0;">⚠️ Security Warning Detected</h3>
+                    <p>Your system's WebKitGTK library is outdated.</p>
+                    <p><strong>To fix:</strong></p>
+                    <pre style="background:#1c1c1e;padding:12px;border-radius:8px;overflow-x:auto;font-size:13px;">sudo apt update && sudo apt upgrade -y<br>pkill telegram; sleep 2; telegram-desktop &</pre>
+                    <button onclick="this.parentElement.parentElement.remove()" style="margin-top:16px;background:#0a84ff;color:#fff;border:none;padding:10px 20px;border-radius:8px;cursor:pointer;">Got it!</button>
+                </div>`;
+            document.body.appendChild(modal);
+        }, 500);
+    }
+})();
 </script>
 </body>
 </html>

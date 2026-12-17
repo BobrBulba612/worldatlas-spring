@@ -137,4 +137,11 @@ public class UserService {
         }
     }
 
+
+    public List<User> getUsersPage(int page, int size) {
+        org.springframework.data.domain.PageRequest pr = 
+            org.springframework.data.domain.PageRequest.of(page, size);
+        return userRepository.findAll(pr).getContent();
+    }
+
 }
