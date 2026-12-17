@@ -255,7 +255,16 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             return;
         }
         
-        String lang = user.getLanguage();
+        String lang = user.getLanguage();        
+        // === RATE LIMITING: protect against spam/DDoS ===
+        if (!rateLimitService.checkGlobalRateLimit(chatId)) {
+            sendMsg(chatId, "en".equals(lang) ? 
+                "⏳ Too many requests. Please wait a minute." : 
+                "⏳ Слишком много запросов. Подождите минуту.");
+            return;
+        }
+        
+
 
         // ==========================================
         // НОВЫЕ КОМАНДЫ (Приоритетная обработка)
@@ -2419,7 +2428,16 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         String data = update.getCallbackQuery().getData();
         User user = userService.getUser(chatId);
         if (user == null) return;
-        String lang = user.getLanguage();
+        String lang = user.getLanguage();        
+        // === RATE LIMITING: protect against spam/DDoS ===
+        if (!rateLimitService.checkGlobalRateLimit(chatId)) {
+            sendMsg(chatId, "en".equals(lang) ? 
+                "⏳ Too many requests. Please wait a minute." : 
+                "⏳ Слишком много запросов. Подождите минуту.");
+            return;
+        }
+        
+
         answerCallback(update.getCallbackQuery().getId());
 
         if (data.equals("lang_ru")) {
@@ -2990,6 +3008,21 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         } catch (Exception ignored) {}
     }
 
+
+    private String maskChatId(Long chatId) {
+        if (chatId == null) return "null";
+        String s = String.valueOf(chatId);
+        return s.length() > 4 ? "***" + s.substring(s.length() - 4) : "***";
+    }
+    
+    private String maskUsername(String username) {
+        if (username == null || username.isEmpty()) return "@***";
+        return "@" + (username.length() > 3 ? username.substring(0, 2) + "***" : "***");
+    }
+    
+    private void logSecurityEvent(String event, Long chatId, String details) {
+        System.out.println("🔒 SECURITY | " + event + " | chatId=" + maskChatId(chatId) + " | " + details);
+    }
     private void sendMsg(long chatId, String text) {
         try {
             SendMessage msg = new SendMessage();
