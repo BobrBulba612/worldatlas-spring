@@ -964,41 +964,50 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
 
         // РАССЫЛКА ВСЕМ ПОЛЬЗОВАТЕЛЯМ (только владелец)
         if (text.startsWith("/broadcast ")) {
-            if (user.getRole() != User.Role.OWNER) {
+            String rest = text.substring("/broadcast ".length()).trim();
+            String targetLang = null;
+            String broadcastMessage = rest;
+            
+            // Check if first word is a language code
+            if (rest.startsWith("en ") || rest.equals("en")) {
+                targetLang = "en";
+                broadcastMessage = rest.length() > 3 ? rest.substring(3).trim() : "";
+            } else if (rest.startsWith("ru ") || rest.equals("ru")) {
+                targetLang = "ru";
+                broadcastMessage = rest.length() > 3 ? rest.substring(3).trim() : "";
+            }
+            
+            if (broadcastMessage.isEmpty()) {
                 sendMsg(chatId, "en".equals(lang) ?
-                    "❌ Only the owner can use this command." :
-                    "❌ Только владелец может использовать эту команду.");
+                    "❌ Usage: /broadcast [en|ru] Your message here\nExamples:\n/broadcast Hello everyone!\n/broadcast en Hello English users!\n/broadcast ru Привет русским!" :
+                    "❌ Использование: /broadcast [en|ru] Ваше сообщение\nПримеры:\n/broadcast Привет всем!\n/broadcast en Hello English users!\n/broadcast ru Привет русским!");
                 return;
             }
             
-            String broadcastMessage = text.substring("/broadcast ".length()).trim();
-            if (broadcastMessage.isEmpty()) {
-                sendMsg(chatId, "en".equals(lang) ?
-                    "❌ Usage: /broadcast Your message here" :
-                    "❌ Использование: /broadcast Ваше сообщение");
+            User currentUser = userService.getUser(chatId);
+            if (currentUser == null || (currentUser.getRole() != User.Role.ADMIN && currentUser.getRole() != User.Role.OWNER)) {
+                sendMsg(chatId, "en".equals(lang) ? "❌ Admins only." : "❌ Только для админов.");
                 return;
             }
             
             sendMsg(chatId, "en".equals(lang) ?
-                "📢 Starting broadcast to all users..." :
-                "📢 Начинаю рассылку всем пользователям...");
+                "📢 Starting broadcast" + (targetLang != null ? " to " + targetLang.toUpperCase() + " users" : " to all users") + "..." :
+                "📢 Запуск рассылки" + (targetLang != null ? " для " + targetLang.toUpperCase() + " пользователей" : " всем пользователям") + "...");
             
-            int sent = 0;
-            int failed = 0;
-            
-            List<User> allUsers = userService.getAllUsers();
-            for (User u : allUsers) {
+            int sent = 0, failed = 0;
+            for (User targetUser : userService.getAllUsers()) {
+                if (targetUser.isBanned()) continue;
+                if (targetLang != null && !targetLang.equals(targetUser.getLanguage())) continue;
+                
                 try {
                     SendMessage msg = new SendMessage();
-                    msg.setChatId(String.valueOf(u.getChatId()));
+                    msg.setChatId(String.valueOf(targetUser.getChatId()));
                     msg.setText(broadcastMessage);
-                    msg.setParseMode("HTML");
                     execute(msg);
                     sent++;
-                    Thread.sleep(50);
+                    Thread.sleep(50); // Rate limit protection
                 } catch (Exception e) {
                     failed++;
-                    System.out.println("❌ Ошибка отправки пользователю " + u.getChatId() + ": " + e.getMessage());
                 }
             }
             
