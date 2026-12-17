@@ -1,6 +1,9 @@
 package com.worldatlas.bot.service;
 
 import org.springframework.stereotype.Service;
+import com.worldatlas.bot.repository.CityPhotoRepository;
+import com.worldatlas.bot.entity.CityPhoto;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.client.RestTemplate;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -9,6 +12,9 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class LandmarkService {
+    
+    @Autowired
+    private CityPhotoRepository cityPhotoRepository;
     private final RestTemplate restTemplate = new RestTemplate();
     private final Map<String, String> cache = new ConcurrentHashMap<>();
 
@@ -18,6 +24,37 @@ public class LandmarkService {
 
     @SuppressWarnings("unchecked")
     public String getCityImageUrl(String cityName, String lang) {
+        if (cityName == null || cityName.trim().isEmpty()) return null;
+        
+        // Check DB cache first
+        try {
+            CityPhoto cached = cityPhotoRepository.findById(cityName.trim()).orElse(null);
+            if (cached != null && cached.getPhotoUrl() != null && !cached.getPhotoUrl().isEmpty()) {
+                System.out.println("📸 Photo cache HIT for: " + cityName);
+                return cached.getPhotoUrl();
+            }
+        } catch (Exception e) {
+            System.out.println("⚠️ Photo cache read error: " + e.getMessage());
+        }
+        
+        // Fetch from Wikipedia/Wikimedia
+        String url = fetchFromWikipedia(cityName, lang);
+        
+        // Save to DB cache if found
+        if (url != null && !url.isEmpty()) {
+            try {
+                CityPhoto photo = new CityPhoto(cityName.trim(), url);
+                cityPhotoRepository.save(photo);
+                System.out.println("📸 Photo cached for: " + cityName);
+            } catch (Exception e) {
+                System.out.println("⚠️ Photo cache write error: " + e.getMessage());
+            }
+        }
+        
+        return url;
+    }
+    
+    private String fetchFromWikipedia(String cityName, String lang) {
         if (cityName == null || cityName.trim().isEmpty()) return null;
         String ck = cityName + "|" + (lang == null ? "any" : lang);
         if (cache.containsKey(ck)) return cache.get(ck);
@@ -42,6 +79,7 @@ public class LandmarkService {
         cache.put(ck, fallback);
         return fallback;
     }
+
 
     @SuppressWarnings("unchecked")
     private String thumbByTitle(String host, String encTitle) {
