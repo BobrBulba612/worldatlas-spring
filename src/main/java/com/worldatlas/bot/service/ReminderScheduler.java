@@ -25,6 +25,9 @@ public class ReminderScheduler {
     @Autowired
     private CityService cityService;
     
+    // часовые пояса городов тоже держим в памяти
+    private final java.util.Map<String, ZoneId> zones = new java.util.concurrent.ConcurrentHashMap<>();
+
     private static final Set<String> VALID_DAYS = new HashSet<>();
     static {
         // Русские короткие
@@ -56,22 +59,21 @@ public class ReminderScheduler {
         
         for (Reminder reminder : reminders) {
             try {
-                City city = cityService.findCity(reminder.getCityName());
-                if (city == null) {
-                    System.out.println("❌ Город не найден: " + reminder.getCityName());
-                    continue;
+                ZoneId zone = zones.get(reminder.getCityName());
+                if (zone == null) {
+                    City city = cityService.findCity(reminder.getCityName());
+                    if (city == null) {
+                        System.out.println("❌ Город не найден: " + reminder.getCityName());
+                        continue;
+                    }
+                    zone = ZoneId.of(city.getTimezone());
+                    zones.put(reminder.getCityName(), zone);
                 }
-                
-                ZonedDateTime cityTime = ZonedDateTime.now(ZoneId.of(city.getTimezone()));
+
+                ZonedDateTime cityTime = ZonedDateTime.now(zone);
                 String currentTime = cityTime.format(DateTimeFormatter.ofPattern("HH:mm"));
                 String currentDay = cityTime.getDayOfWeek().toString().toLowerCase().substring(0, 3);
                 String reminderTime = reminder.getTime();
-                
-                System.out.println("=== REMINDER CHECK ===");
-                System.out.println("Chat ID: " + reminder.getChatId());
-                System.out.println("City: " + reminder.getCityName() + " | Timezone: " + city.getTimezone());
-                System.out.println("Current time: " + currentTime + " | Current day: " + currentDay);
-                System.out.println("Reminder time: " + reminderTime + " | Reminder days: " + reminder.getDays());
                 
                 if (currentTime.equals(reminderTime)) {
                     System.out.println("✅ Время совпало!");

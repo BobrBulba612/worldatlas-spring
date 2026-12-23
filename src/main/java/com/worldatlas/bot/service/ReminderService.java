@@ -4,7 +4,6 @@ import com.worldatlas.bot.entity.Reminder;
 import com.worldatlas.bot.repository.ReminderRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
 
@@ -14,11 +13,14 @@ public class ReminderService {
     @Autowired
     private ReminderRepository reminderRepository;
     
+    // список напоминалок в памяти: планировщик не будит базу каждую минуту
+    private volatile List<Reminder> cache;
+
     public boolean hasReminder(Long chatId) {
         return reminderRepository.findByChatId(chatId).isPresent();
     }
     
-    public void createReminder(Long chatId, String cityName, String time, String text, String days) {
+    public synchronized void createReminder(Long chatId, String cityName, String time, String text, String days) {
         System.out.println("=== CREATING REMINDER ===");
         System.out.println("Chat ID: " + chatId);
         System.out.println("City: " + cityName);
@@ -26,26 +28,21 @@ public class ReminderService {
         System.out.println("Text: " + text);
         System.out.println("Days: " + days);
         
-        Reminder reminder = new Reminder();
+        // у пользователя одна напоминалка: обновляем существующую
+        Reminder reminder = reminderRepository.findByChatId(chatId).orElseGet(Reminder::new);
         reminder.setChatId(chatId);
         reminder.setCityName(cityName);
         reminder.setTime(time);
         reminder.setText(text);
         reminder.setDays(days);
-        
-        try {
-            Reminder saved = reminderRepository.save(reminder);
-            System.out.println("✅ Reminder saved with ID: " + saved.getId());
-            System.out.println("Total reminders in DB: " + reminderRepository.findAll().size());
-        } catch (Exception e) {
-            System.out.println("❌ Error saving reminder: " + e.getMessage());
-            e.printStackTrace();
-        }
+        reminderRepository.save(reminder);
+        cache = null;
     }
-    
-    @Transactional
-    public void deleteReminder(Long chatId) {
-        reminderRepository.deleteByChatId(chatId);
+
+    public synchronized void deleteReminder(Long chatId) {
+        // findByChatId + delete: транзакция закрывается до сброса кэша
+        reminderRepository.findByChatId(chatId).ifPresent(reminderRepository::delete);
+        cache = null;
         System.out.println("🗑️ Reminder deleted for chatId: " + chatId);
     }
     
@@ -53,9 +50,12 @@ public class ReminderService {
         return reminderRepository.findByChatId(chatId);
     }
     
-    public List<Reminder> getAllReminders() {
-        List<Reminder> reminders = reminderRepository.findAll();
-        System.out.println("📋 getAllReminders() returned " + reminders.size() + " reminders");
+    public synchronized List<Reminder> getAllReminders() {
+        List<Reminder> reminders = cache;
+        if (reminders == null) {
+            reminders = reminderRepository.findAll();
+            cache = reminders;
+        }
         return reminders;
     }
 }

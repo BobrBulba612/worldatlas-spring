@@ -9,10 +9,15 @@ import org.springframework.web.servlet.HandlerInterceptor;
 
 @Configuration
 public class SecurityConfig implements WebMvcConfigurer {
+
+    @org.springframework.beans.factory.annotation.Value("${ADMIN_PASSWORD:}")
+    private String adminPassword;
     
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new SecurityHeadersInterceptor());
+        registry.addInterceptor(new AdminPasswordInterceptor(adminPassword))
+                .addPathPatterns("/admin", "/admin/**");
     }
     
     static class SecurityHeadersInterceptor implements HandlerInterceptor {

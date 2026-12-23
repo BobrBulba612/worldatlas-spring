@@ -28,8 +28,8 @@ public class WebAppController {
     private final LandmarkService landmarkService;
     private final VisitService visitService;
 
-    @Value("${telegram.bot.token}")
-    private String botToken;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.worldatlas.bot.service.TelegramAuth telegramAuth;
 
     public WebAppController(UserService userService, CityService cityService,
                             CustomCityService customCityService, ReminderService reminderService,
@@ -45,54 +45,8 @@ public class WebAppController {
 
     // ========== ПРОВЕРКА ПОДПИСИ TELEGRAM ==========
     private Long resolveChatId(String initData, String devChatId) {
-        if (initData != null && !initData.isEmpty()) {
-            try {
-                Map<String, String> params = new HashMap<>();
-                for (String pair : initData.split("&")) {
-                    int idx = pair.indexOf('=');
-                    if (idx > 0) params.put(URLDecoder.decode(pair.substring(0, idx), StandardCharsets.UTF_8),
-                                            URLDecoder.decode(pair.substring(idx + 1), StandardCharsets.UTF_8));
-                }
-                String hash = params.remove("hash");
-                if (hash == null) return null;
-                List<String> keys = new ArrayList<>(params.keySet());
-                Collections.sort(keys);
-                StringBuilder sb = new StringBuilder();
-                for (String k : keys) {
-                    if (sb.length() > 0) sb.append("\n");
-                    sb.append(k).append("=").append(params.get(k));
-                }
-                byte[] secret = hmac("WebAppData".getBytes(StandardCharsets.UTF_8), botToken.getBytes(StandardCharsets.UTF_8));
-                String calc = toHex(hmac(secret, sb.toString().getBytes(StandardCharsets.UTF_8)));
-                if (!calc.equals(hash)) return null;
-                String userJson = params.get("user");
-                if (userJson == null) return null;
-                int idIdx = userJson.indexOf("\"id\":");
-                if (idIdx < 0) return null;
-                int start = idIdx + 5;
-                int end = start;
-                while (end < userJson.length() && Character.isDigit(userJson.charAt(end))) end++;
-                return Long.parseLong(userJson.substring(start, end));
-            } catch (Exception e) {
-                return null;
-            }
-        }
-        if (devChatId != null && !devChatId.isEmpty()) {
-            try { return Long.parseLong(devChatId); } catch (Exception e) { return null; }
-        }
-        return null;
-    }
-
-    private byte[] hmac(byte[] key, byte[] data) throws Exception {
-        Mac mac = Mac.getInstance("HmacSHA256");
-        mac.init(new SecretKeySpec(key, "HmacSHA256"));
-        return mac.doFinal(data);
-    }
-
-    private String toHex(byte[] bytes) {
-        StringBuilder sb = new StringBuilder();
-        for (byte b : bytes) sb.append(String.format("%02x", b));
-        return sb.toString();
+        // devChatId больше не принимается: только подписанный Telegram initData
+        return telegramAuth.verify(initData);
     }
 
     private Long chatIdFromBody(Map<String, Object> body) {
@@ -226,6 +180,9 @@ public class WebAppController {
         String time = (String) body.get("time");
         String text = (String) body.get("text");
         String days = (String) body.get("days");
+        if (time == null || !time.matches("([01]?\\d|2[0-3]):[0-5]\\d")) { out.put("ok", false); out.put("error", "bad_time"); return out; }
+        if (time.length() == 4) time = "0" + time;
+        if (cityService.findCity(key) == null) { out.put("ok", false); out.put("error", "city_not_found"); return out; }
         if ("all".equals(days)) days = "mon,tue,wed,thu,fri,sat,sun";
         if (!ReminderScheduler.validateDays(days)) { out.put("ok", false); out.put("error", "bad_days"); return out; }
         reminderService.createReminder(chatId, key, time, text, days);
@@ -555,12 +512,24 @@ public class WebAppController {
         return out;
     }
 
+    @GetMapping("/city/landmarks")
+    public Map<String, Object> getLandmarks(@RequestParam String city, @RequestParam(required = false) String initData) {
+        Map<String, Object> out = new HashMap<>();
+        Long chatId = resolveChatId(initData, null);
+        City c = chatId != null ? cityService.findCity(city) : null;
+        if (c == null) { out.put("ok", false); return out; }
+        out.put("ok", true);
+        out.put("items", landmarkService.getLandmarks(cityService.getCityNameLocalized(c, langOf(chatId)), langOf(chatId)));
+        return out;
+    }
+
     @GetMapping("/city/photo")
     public Map<String, Object> getCityPhoto(@RequestParam String city, @RequestParam(required = false) String initData) {
         Map<String, Object> out = new HashMap<>();
         Long chatId = resolveChatId(initData, null);
         if (chatId == null) { out.put("ok", false); return out; }
-        String url = landmarkService.getCityImageUrl(city, langOf(chatId));
+        City c = cityService.findCity(city);
+        String url = landmarkService.getCityImageUrl(c != null ? c.getName() : city, langOf(chatId));
         out.put("ok", true);
         out.put("url", url != null ? url : "");
         return out;

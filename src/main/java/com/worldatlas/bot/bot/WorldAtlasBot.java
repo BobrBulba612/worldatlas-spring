@@ -92,7 +92,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     private static final String STATE_WAITING_CUSTOM_CITY_NAME = "WAITING_CUSTOM_CITY_NAME";
     private static final String STATE_WAITING_CUSTOM_CITY_TIMEZONE = "WAITING_CUSTOM_CITY_TIMEZONE";
     private static final String STATE_WAITING_DELETE_CUSTOM_CITY = "WAITING_DELETE_CUSTOM_CITY";
-    @Value("${app.owner.secret:REMOVED_OWNER_SECRET}")
+    @Value("${app.owner.secret:}")
     private String ownerSecretKey;
 
     public WorldAtlasBot(DefaultBotOptions options, UserService userService, CityService cityService, LocalizationService localization, TimeService timeService, CustomCityService customCityService, ReminderService reminderService, SupportService supportService, LandmarkService landmarkService, TelegramRetryService retryService, RateLimitService rateLimitService, com.worldatlas.bot.repository.CommandUsageRepository commandUsageRepository, com.worldatlas.bot.service.ErrorNotifier errorNotifier, com.worldatlas.bot.service.FeatureFlagService featureFlagService, String botUsername, String botToken) {
@@ -195,7 +195,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             SetChatMenuButton menuBtn = new SetChatMenuButton();
             MenuButtonWebApp webAppBtn = MenuButtonWebApp.builder()
                 .text("WorldAtlas")
-                .webAppInfo(new WebAppInfo("https://worldatlas-spring.onrender.com/app/index.html?v=4"))
+                .webAppInfo(new WebAppInfo("https://worldatlas-spring.onrender.com/app/index.html?v=5"))
                 .build();
             menuBtn.setMenuButton(webAppBtn);
             execute(menuBtn);
@@ -213,10 +213,28 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     @Override
     public void onUpdateReceived(Update update) {
         try {
+            if (update.hasPreCheckoutQuery()) { onPreCheckoutQuery(update.getPreCheckoutQuery()); return; }
+            if (update.hasMessage() && update.getMessage().getSuccessfulPayment() != null) { handleSuccessfulPayment(update.getMessage()); return; }
+            if (update.hasMessage() && update.getMessage().getWebAppData() != null) { handleMessage(update); return; }
             if (update.hasInlineQuery()) { handleInlineQuery(update.getInlineQuery()); return; }
             if (update.hasCallbackQuery()) { handleCallback(update); return; }
             if (update.hasMessage() && update.getMessage().hasText()) { handleMessage(update); }
         } catch (Exception e) { log.error("Error: {}", e.getMessage()); }
+    }
+
+    private void handleSuccessfulPayment(Message message) {
+        long chatId = message.getChatId();
+        var payment = message.getSuccessfulPayment();
+        int stars = payment.getTotalAmount();
+        User user = userService.findOrCreate(chatId, message.getFrom().getUserName(), message.getFrom().getFirstName(), message.getFrom().getLastName());
+        System.out.println("💰 DONATION RECEIVED | chatId=" + maskChatId(chatId) + " | stars=" + stars
+            + " | chargeId=" + payment.getTelegramPaymentChargeId());
+        sendMsg(chatId, "en".equals(user.getLanguage())
+            ? "🎉 <b>Thank you for your support!</b>\n\nYou donated <b>" + stars + " stars</b> to WorldAtlas. ❤️"
+            : "🎉 <b>Спасибо за поддержку!</b>\n\nВы задонатили <b>" + stars + " звёзд</b> в WorldAtlas. ❤️");
+        if (user.getRole() == User.Role.USER) {
+            userService.setRole(chatId, User.Role.SUPPORTER);
+        }
     }
 
     private void handleMessage(Update update) {
@@ -235,39 +253,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 if (wCity != null && wUser != null) {
                     String baseMsg = cityService.getCityInfoWithWeather(wCity, wLang, wUser.getTimeFormat(), wUser);
                     
-                    // Try to send as single SendPhoto with caption (legend + photo together)
-                    boolean sentAsPhoto = false;
-                    if (wUser.getShowLandmark() != null && wUser.getShowLandmark()) {
-                        String imgUrl = landmarkService.getCityImageUrl(wCity.getName());
-                        if (imgUrl != null) {
-                            try {
-                                org.telegram.telegrambots.meta.api.methods.send.SendPhoto photo = 
-                                    new org.telegram.telegrambots.meta.api.methods.send.SendPhoto();
-                                photo.setChatId(String.valueOf(chatId));
-                                photo.setPhoto(new org.telegram.telegrambots.meta.api.objects.InputFile(
-                                    new java.net.URL(imgUrl).openStream(), wCity.getName() + ".jpg"));
-                                // Caption = full legend text (HTML supported up to 1024 chars)
-                                String caption = baseMsg.length() > 1000 ? baseMsg.substring(0, 997) + "..." : baseMsg;
-                                photo.setCaption(caption);
-                                photo.setParseMode("HTML");
-                                
-                                // Attach inline keyboard to the photo message
-                                org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup kb = 
-                                    (org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup) getCityActionsKeyboard(wCity.getName(), wLang);
-                                photo.setReplyMarkup(kb);
-                                
-                                execute(photo);
-                                sentAsPhoto = true;
-                            } catch (Exception ex) {
-                                System.out.println("SendPhoto failed, falling back to text: " + ex.getMessage());
-                            }
-                        }
-                    }
-                    
-                    // Fallback: send text-only if photo failed or disabled
-                    if (!sentAsPhoto) {
-                        sendMsg(chatId, baseMsg, getCityActionsKeyboard(wCity.getName(), wLang));
-                    }
+                    sendMsg(chatId, baseMsg, getCityActionsKeyboard(wCity.getName(), wLang));
+                    sendCityPhoto(chatId, wCity.getName(), wLang);
                 }
             } catch (Exception e) {
                 System.out.println("WebAppData error: " + e.getMessage());
@@ -292,38 +279,6 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 "⏳ Слишком много запросов. Подождите минуту.");
             return;
         }
-
-        // === SUCCESSFUL PAYMENT: thank user and log donation ===
-        if (message.getSuccessfulPayment() != null) {
-            org.telegram.telegrambots.meta.api.objects.payments.SuccessfulPayment payment = message.getSuccessfulPayment();
-            int stars = payment.getTotalAmount();
-            String payload = payment.getInvoicePayload();
-            
-            // Log to console (in production: save to DB)
-            System.out.println("💰 DONATION RECEIVED | chatId=" + maskChatId(chatId) + " | stars=" + stars + " | payload=" + payload);
-            
-            sendMsg(chatId, "en".equals(lang) ?
-                "🎉 <b>Thank you for your support!</b>\n\n" +
-                "You donated <b>" + stars + " stars</b> to WorldAtlas.\n" +
-                "Your contribution helps keep the servers running and the project alive! ❤️\n\n" +
-                "With gratitude,\nThe WorldAtlas Team 🌍" :
-                "🎉 <b>Спасибо за поддержку!</b>\n\n" +
-                "Вы задонатили <b>" + stars + " звёзд</b> в WorldAtlas.\n" +
-                "Ваш вклад помогает держать серверы и развивать проект! ❤️\n\n" +
-                "С благодарностью,\nКоманда WorldAtlas 🌍");
-            
-            // Optional: grant SUPPORTER role
-            User donor = userService.getUser(chatId);
-            if (donor != null && donor.getRole() == User.Role.USER) {
-                donor.setRole(User.Role.SUPPORTER);
-                userService.saveUser(donor);
-                System.out.println("⭐ User " + maskChatId(chatId) + " promoted to SUPPORTER");
-            }
-            
-            return;
-        }
-        
-
 
         // ==========================================
         // НОВЫЕ КОМАНДЫ (Приоритетная обработка)
@@ -418,7 +373,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 payload.put("description", "en".equals(lang) ? "Help keep the bot running!\n\n💡 Type /donate 10 (where 10 is the amount in stars)" : "Помогите боту работать стабильно!\n\n💡 Напишите /donate 10 (где 10 — сумма в звёздах)");
                 payload.put("payload", "donate_" + chatId + "_" + System.currentTimeMillis());
                 payload.put("currency", "XTR");
-                payload.put("provider_token", "x");
+                payload.put("provider_token", "");
                 
                 java.util.List<java.util.Map<String, Object>> prices = new java.util.ArrayList<>();
                 java.util.Map<String, Object> priceItem = new java.util.HashMap<>();
@@ -550,7 +505,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton btn2 = 
                     new org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton();
                 btn2.setText("en".equals(lang) ? "✅ I subscribed" : "✅ Я подписался");
-                btn2.setCallbackData("check_sub");
+                btn2.setCallbackData("check_subscription");
                 row2.add(btn2);
                 keyboard.add(row2);
                 
@@ -1607,7 +1562,9 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         }
         
         // ========== КОМАНДА /mystats (статистика пользователя) ==========
-        if (text.equals("/mystats") || text.equals("/stats")) {
+        boolean isStaff = user.getRole() == User.Role.ADMIN || user.getRole() == User.Role.OWNER
+            || chatId == com.worldatlas.bot.service.UserService.MAIN_ADMIN_ID;
+        if (text.equals("/mystats") || (text.equals("/stats") && !isStaff)) {
             try {
                 int favCount = userService.getFavorites(chatId).size();
                 int customCount = customCityService.getUserCustomCities(chatId).size();
@@ -3063,16 +3020,42 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         try {
             User u = userService.getUser(chatId);
             if (u != null && Boolean.FALSE.equals(u.getShowLandmark())) return;
+
+            // Сначала красивые места города (альбомом)
+            City city = cityService.findCity(cityName);
+            if (city != null) {
+                var places = landmarkService.getLandmarks(cityService.getCityNameLocalized(city, lang), lang);
+                if (places.size() >= 2) {
+                    List<org.telegram.telegrambots.meta.api.objects.media.InputMedia> media = new ArrayList<>();
+                    for (Map<String, String> place : places) {
+                        var photo = new org.telegram.telegrambots.meta.api.objects.media.InputMediaPhoto();
+                        photo.setMedia(place.get("image"));
+                        photo.setCaption("📸 " + place.get("title"));
+                        media.add(photo);
+                    }
+                    var group = new org.telegram.telegrambots.meta.api.methods.send.SendMediaGroup();
+                    group.setChatId(String.valueOf(chatId));
+                    group.setMedias(media);
+                    try {
+                        execute(group);
+                        return;
+                    } catch (TelegramApiException e) {
+                        log.warn("Album failed for {}: {}", cityName, e.getMessage());
+                    }
+                }
+            }
+
+            // Запасной вариант: одно фото города
             String url = landmarkService.getCityImageUrl(cityName, lang);
             if (url == null || url.isEmpty()) return;
-            org.telegram.telegrambots.meta.api.methods.send.SendPhoto ph =
-                new org.telegram.telegrambots.meta.api.methods.send.SendPhoto();
+            var ph = new org.telegram.telegrambots.meta.api.methods.send.SendPhoto();
             ph.setChatId(String.valueOf(chatId));
             ph.setPhoto(new org.telegram.telegrambots.meta.api.objects.InputFile(url));
             execute(ph);
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            log.warn("Photo failed for {}: {}", cityName, e.getMessage());
+        }
     }
-
 
 
     private void logCommandUsage(String command, Long chatId) {

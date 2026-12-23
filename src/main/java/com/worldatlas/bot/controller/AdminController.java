@@ -21,22 +21,13 @@ public class AdminController {
         this.userService = userService; this.visitService = visitService;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.worldatlas.bot.service.TelegramAuth telegramAuth;
+
     private User auth(String initData, String devChatId) {
-        Long id = null;
-        if (devChatId != null && !devChatId.isEmpty()) {
-            try { id = Long.parseLong(devChatId); } catch (Exception ignored) {}
-        }
-        if (id == null && initData != null && !initData.isEmpty()) {
-            int i = initData.indexOf("%22id%22%3A");
-            if (i < 0) i = initData.indexOf("\"id\":");
-            if (i >= 0) {
-                int st = i + (initData.charAt(i) == '%' ? 11 : 5);
-                int en = st;
-                while (en < initData.length() && Character.isDigit(initData.charAt(en))) en++;
-                if (en > st) try { id = Long.parseLong(initData.substring(st, en)); } catch (Exception ignored) {}
-            }
-        }
-        return id == null ? null : userService.getUser(id);
+        Long id = telegramAuth.verify(initData);
+        User u = id == null ? null : userService.getUser(id);
+        return u == null || u.isBanned() ? null : u;
     }
 
     private int rank(String r) {
