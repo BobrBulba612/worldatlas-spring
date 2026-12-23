@@ -22,3 +22,7 @@ out/
 
 # Logs
 logs/
+
+# Базы и их копии
+*.db
+*.db.backup*
