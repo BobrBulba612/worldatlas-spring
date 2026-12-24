@@ -854,6 +854,9 @@ public class CityService {
     private void save(String name, String tz, String country, String continent) {
         cityRepository.save(new City(name.toLowerCase(), tz, country, continent));
     }
+
+    /** Найденные города держим в памяти: они не меняются. */
+    private final Map<String, City> foundCities = new java.util.concurrent.ConcurrentHashMap<>();
       
 
     // Убрали @Cacheable, чтобы не кешировать null и всегда пробовать онлайн-поиск при необходимости
@@ -864,8 +867,13 @@ public class CityService {
         if (ruName != null) query = ruName;
         
         // Сначала ищем в локальной БД
-        City city = cityRepository.findById(query).orElse(null);
+        City city = foundCities.get(query);
         if (city != null) return city;
+        city = cityRepository.findById(query).orElse(null);
+        if (city != null) {
+            foundCities.put(query, city);
+            return city;
+        }
         
         // Если не нашли — ищем онлайн через Geo API
         try {

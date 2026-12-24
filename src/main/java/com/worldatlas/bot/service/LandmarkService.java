@@ -47,6 +47,23 @@ public class LandmarkService {
         });
     }
 
+    /** file_id готовой картинки города в Telegram или null. */
+    public String getCardFileId(String key) {
+        try {
+            return cityPhotoRepository.findById("card:" + key).map(CityPhoto::getPhotoUrl).orElse(null);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    public void saveCardFileId(String key, String fileId) {
+        try {
+            cityPhotoRepository.save(new CityPhoto("card:" + key, fileId));
+        } catch (Exception e) {
+            System.out.println("⚠️ Card photo not saved: " + e.getMessage());
+        }
+    }
+
     public String getCityImageUrl(String cityName) {
         return getCityImageUrl(cityName, null);
     }

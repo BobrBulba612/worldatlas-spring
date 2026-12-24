@@ -79,6 +79,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         .mapToObj(i -> java.util.concurrent.Executors.newSingleThreadExecutor())
         .toArray(java.util.concurrent.ExecutorService[]::new);
     private final java.util.concurrent.ExecutorService background = java.util.concurrent.Executors.newSingleThreadExecutor();
+    private final java.util.concurrent.ExecutorService photoWorkers = java.util.concurrent.Executors.newFixedThreadPool(4);
     /** chatId -> до какого времени не перепроверять подписку на канал. */
     private final Map<Long, Long> subscribedUntil = new ConcurrentHashMap<>();
     /** город|язык -> file_id уже загруженной в Telegram картинки (отправляется мгновенно). */
@@ -3004,64 +3005,91 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     }
 
 
-    /** Сообщение о городе: два фото в одной картинке, легенда в подписи и кнопка «В избранное». */
+    /** Сообщение о городе: два фото в одной картинке, легенда и кнопка «В избранное». */
     private void sendCityCard(long chatId, String text, String cityName, String lang) {
         InlineKeyboardMarkup keyboard = getCityActionsKeyboard(cityName, lang);
         // лимит подписи Telegram — 1024 символа без HTML-тегов
         boolean fits = text.replaceAll("<[^>]+>", "").length() <= 1024;
-        String key = cityName.toLowerCase() + "|" + lang;
-        try {
-            User u = userService.getUser(chatId);
-            if (u == null || !Boolean.FALSE.equals(u.getShowLandmark())) {
-                String fileId = cardPhotoIds.get(key);
-                org.telegram.telegrambots.meta.api.objects.InputFile file = null;
-                boolean complete = false;
-                if (fileId != null) {
-                    file = new org.telegram.telegrambots.meta.api.objects.InputFile(fileId);
-                } else {
-                    sendUploadingAction(chatId);
-                    List<String> urls = cityPhotos(cityName, lang);
-                    byte[] collage = urls.size() >= 2 ? PhotoCollage.stack(urls.get(0), urls.get(1)) : null;
-                    if (collage != null) {
-                        file = new org.telegram.telegrambots.meta.api.objects.InputFile(
-                            new java.io.ByteArrayInputStream(collage), "city.jpg");
-                        complete = true;
-                    } else if (!urls.isEmpty()) {
-                        file = new org.telegram.telegrambots.meta.api.objects.InputFile(urls.get(0));
-                    }
-                }
-                if (file != null) {
-                    var photo = new org.telegram.telegrambots.meta.api.methods.send.SendPhoto();
-                    photo.setChatId(String.valueOf(chatId));
-                    photo.setPhoto(file);
-                    if (fits) {
-                        photo.setCaption(text);
-                        photo.setParseMode("HTML");
-                        photo.setReplyMarkup(keyboard);
-                    }
-                    Message sent = execute(photo);
-                    if (complete && sent.getPhoto() != null && !sent.getPhoto().isEmpty()) {
-                        cardPhotoIds.put(key, sent.getPhoto().get(sent.getPhoto().size() - 1).getFileId());
-                    }
-                    if (!fits) sendMsg(chatId, text, keyboard);
-                    return;
-                }
-            }
-        } catch (Exception e) {
-            cardPhotoIds.remove(key);
-            log.warn("Photo failed for {}: {}", cityName, e.getMessage());
+        User u = userService.getUser(chatId);
+        if (u != null && Boolean.FALSE.equals(u.getShowLandmark())) {
+            sendMsg(chatId, text, keyboard);
+            return;
         }
-        sendMsg(chatId, text, keyboard);
+        String key = cityName.toLowerCase() + "|" + lang;
+
+        // картинка уже есть в Telegram — отправляем всё одним сообщением
+        String fileId = cardPhotoIds.computeIfAbsent(key, landmarkService::getCardFileId);
+        if (fileId != null) {
+            try {
+                var photo = new org.telegram.telegrambots.meta.api.methods.send.SendPhoto();
+                photo.setChatId(String.valueOf(chatId));
+                photo.setPhoto(new org.telegram.telegrambots.meta.api.objects.InputFile(fileId));
+                if (fits) {
+                    photo.setCaption(text);
+                    photo.setParseMode("HTML");
+                    photo.setReplyMarkup(keyboard);
+                }
+                execute(photo);
+                if (!fits) sendMsg(chatId, text, keyboard);
+                return;
+            } catch (Exception e) {
+                cardPhotoIds.remove(key);
+                log.warn("Cached photo failed for {}: {}", cityName, e.getMessage());
+            }
+        }
+
+        // первый раз: сразу отвечаем текстом, фото готовим в фоне
+        Integer messageId = null;
+        try {
+            SendMessage msg = new SendMessage();
+            msg.setChatId(String.valueOf(chatId));
+            msg.setText(text);
+            msg.setParseMode("HTML");
+            msg.setReplyMarkup(keyboard);
+            messageId = execute(msg).getMessageId();
+        } catch (TelegramApiException e) {
+            log.error("Send error: {}", e.getMessage());
+            return;
+        }
+        Integer target = fits ? messageId : null;
+        photoWorkers.execute(() -> attachPhoto(chatId, target, text, keyboard, cityName, lang, key));
     }
 
-    private void sendUploadingAction(long chatId) {
+    /** Добавляет фото к уже отправленному сообщению (messageId == null — отдельным сообщением). */
+    private void attachPhoto(long chatId, Integer messageId, String text, InlineKeyboardMarkup keyboard,
+                             String cityName, String lang, String key) {
         try {
-            var action = new org.telegram.telegrambots.meta.api.methods.send.SendChatAction();
-            action.setChatId(String.valueOf(chatId));
-            action.setAction(org.telegram.telegrambots.meta.api.methods.ActionType.UPLOADPHOTO);
-            execute(action);
-        } catch (Exception ignored) {
-            // индикатор «отправляет фото» не обязателен
+            List<String> urls = cityPhotos(cityName, lang);
+            if (urls.isEmpty()) return;
+            byte[] collage = urls.size() >= 2 ? PhotoCollage.stack(urls.get(0), urls.get(1)) : null;
+            Message sent = null;
+            if (messageId != null) {
+                var media = new org.telegram.telegrambots.meta.api.objects.media.InputMediaPhoto();
+                if (collage != null) media.setMedia(new java.io.ByteArrayInputStream(collage), "city.jpg");
+                else media.setMedia(urls.get(0));
+                media.setCaption(text);
+                media.setParseMode("HTML");
+                var edit = new org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageMedia();
+                edit.setChatId(String.valueOf(chatId));
+                edit.setMessageId(messageId);
+                edit.setMedia(media);
+                edit.setReplyMarkup(keyboard);
+                if (execute(edit) instanceof Message edited) sent = edited;
+            } else {
+                var photo = new org.telegram.telegrambots.meta.api.methods.send.SendPhoto();
+                photo.setChatId(String.valueOf(chatId));
+                photo.setPhoto(collage != null
+                    ? new org.telegram.telegrambots.meta.api.objects.InputFile(new java.io.ByteArrayInputStream(collage), "city.jpg")
+                    : new org.telegram.telegrambots.meta.api.objects.InputFile(urls.get(0)));
+                sent = execute(photo);
+            }
+            if (collage != null && sent != null && sent.getPhoto() != null && !sent.getPhoto().isEmpty()) {
+                String id = sent.getPhoto().get(sent.getPhoto().size() - 1).getFileId();
+                cardPhotoIds.put(key, id);
+                landmarkService.saveCardFileId(key, id);
+            }
+        } catch (Exception e) {
+            log.warn("Photo failed for {}: {}", cityName, e.getMessage());
         }
     }
 

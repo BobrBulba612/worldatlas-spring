@@ -1,6 +1,8 @@
 package com.worldatlas.bot.service;
 import java.util.Set;
-import org.springframework.transaction.annotation.Transactional;
+import java.util.concurrent.TimeUnit;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.worldatlas.bot.entity.User;
 import com.worldatlas.bot.repository.UserRepository;
 import org.springframework.stereotype.Service;
@@ -13,46 +15,65 @@ public class UserService {
     public static final Long MAIN_ADMIN_ID = 1319065617L;
     private final UserRepository userRepository;
 
+    /** Пользователи в памяти, чтобы не ходить в базу на каждое сообщение. */
+    private final Cache<Long, User> cache = Caffeine.newBuilder()
+        .expireAfterWrite(10, TimeUnit.MINUTES)
+        .maximumSize(10_000)
+        .build();
+
+    private User cached(Long chatId) {
+        return cache.get(chatId, id -> userRepository.findById(id).orElse(null));
+    }
+
+    /** Любая запись идёт через этот метод, чтобы кэш не устаревал. */
+    private User store(User user) {
+        User saved = userRepository.save(user);
+        cache.invalidate(user.getChatId());
+        return saved;
+    }
+
     public UserService(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
 
-        public User findOrCreate(Long chatId, String username, String firstName, String lastName) {
-        return userRepository.findById(chatId).map(user -> {
-            if (java.util.Objects.equals(user.getUsername(), username)
-                    && java.util.Objects.equals(user.getFirstName(), firstName)
-                    && java.util.Objects.equals(user.getLastName(), lastName)) {
-                return user;
-            }
-            user.setUsername(username);
-            user.setFirstName(firstName);
-            user.setLastName(lastName);
-            return userRepository.save(user);
-        }).orElseGet(() -> userRepository.save(new User(chatId, username, firstName, lastName, "ru", "24", null, true, true, true, true, false, User.Role.USER, false, new HashSet<>())));
+    public User findOrCreate(Long chatId, String username, String firstName, String lastName) {
+        User user = cached(chatId);
+        if (user == null) {
+            return store(new User(chatId, username, firstName, lastName, "ru", "24", null, true, true, true, true, false, User.Role.USER, false, new HashSet<>()));
+        }
+        if (java.util.Objects.equals(user.getUsername(), username)
+                && java.util.Objects.equals(user.getFirstName(), firstName)
+                && java.util.Objects.equals(user.getLastName(), lastName)) {
+            return user;
+        }
+        user.setUsername(username);
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
+        return store(user);
     }
 
     public User getUser(Long chatId) {
-        return userRepository.findById(chatId).orElse(null);
+        return cached(chatId);
     }
 
     public void setLanguage(Long chatId, String lang) {
         userRepository.findById(chatId).ifPresent(u -> {
             u.setLanguage(lang);
-            userRepository.save(u);
+            store(u);
         });
     }
 
     public void setRole(Long chatId, User.Role role) {
         userRepository.findById(chatId).ifPresent(u -> {
             u.setRole(role);
-            userRepository.save(u);
+            store(u);
         });
     }
 
     public void setBanned(Long chatId, boolean banned) {
         userRepository.findById(chatId).ifPresent(u -> {
             u.setBanned(banned);
-            userRepository.save(u);
+            store(u);
         });
     }
 
@@ -66,79 +87,76 @@ public class UserService {
     }
 
     public List<String> getFavorites(Long chatId) {
-        return userRepository.findById(chatId)
-            .map(u -> new ArrayList<>(u.getFavorites()))
-            .orElse(new ArrayList<>());
+        User user = cached(chatId);
+        return user == null ? new ArrayList<>() : new ArrayList<>(user.getFavorites());
     }
 
     public boolean hasFavorite(Long chatId, String cityName) {
-        return userRepository.findById(chatId).map(user -> {
-            Set<String> favs = user.getFavorites();
-            return favs != null && favs.contains(cityName.toLowerCase());
-        }).orElse(false);
+        User user = cached(chatId);
+        return user != null && user.getFavorites() != null && user.getFavorites().contains(cityName.toLowerCase());
     }
 
-    @Transactional
     public void addFavorite(Long chatId, String cityName) {
         userRepository.findById(chatId).ifPresent(user -> {
             user.getFavorites().add(cityName.toLowerCase());
-            userRepository.save(user);
+            store(user);
         });
     }
-    @Transactional
     public void removeFavorite(Long chatId, String cityName) {
         userRepository.findById(chatId).ifPresent(user -> {
             user.getFavorites().remove(cityName.toLowerCase());
-            userRepository.save(user);
+            store(user);
         });
     }
 
     public void setTimeFormat(Long chatId, String format) {
         userRepository.findById(chatId).ifPresent(user -> {
             user.setTimeFormat(format);
-            userRepository.save(user);
+            store(user);
         });
     }
 
     public void setHomeCity(Long chatId, String cityName) {
         userRepository.findById(chatId).ifPresent(user -> {
             user.setHomeCity(cityName);
-            userRepository.save(user);
+            store(user);
         });
     }
 
     public String getHomeCity(Long chatId) {
-        return userRepository.findById(chatId).map(User::getHomeCity).orElse(null);
+        User user = cached(chatId);
+        return user == null ? null : user.getHomeCity();
     }
 
     public void removeHomeCity(Long chatId) {
         userRepository.findById(chatId).ifPresent(user -> {
             user.setHomeCity(null);
-            userRepository.save(user);
+            store(user);
         });
     }
 
     public void setSubscribed(Long chatId, boolean subscribed) {
         userRepository.findById(chatId).ifPresent(user -> {
             user.setSubscribed(subscribed);
-            userRepository.save(user);
+            store(user);
         });
     }
 
     public boolean isSubscribed(Long chatId) {
-        return userRepository.findById(chatId).map(User::isSubscribed).orElse(false);
+        User user = cached(chatId);
+        return user != null && user.isSubscribed();
     }
 
     public User saveUser(User user) {
-        return userRepository.save(user);
+        return store(user);
     }
 
 
     public void setShowHomeComparison(Long chatId, boolean value) {
-        User user = getUser(chatId);
+        User user = userRepository.findById(chatId).orElse(null);
         if (user != null) {
             user.setShowHomeComparison(value);
-            userRepository.save(user);
+            store(user);
         }
     }
 
