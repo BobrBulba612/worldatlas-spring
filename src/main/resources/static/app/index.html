@@ -190,13 +190,14 @@ body.darkviolet{--bg:#160a1c;--card:#24122c;--tx:#f0d6ff;--hint:#b07fc9;--bd:#3c
 <div class="ni" data-p="1"><i>&#11088;</i><span data-k="n1"></span></div>
 <div class="ni" data-p="2"><i>&#128100;</i><span data-k="n2"></span></div>
 <div class="ni" data-p="3"><i>&#9881;&#65039;</i><span data-k="n3"></span></div>
-<div class="ni" data-p="4"><i>&#128272;</i><span data-k="n4"></span></div>
+<div class="ni" data-p="4" style="display:none"><i>&#128272;</i><span data-k="n4"></span></div>
 </div>
 
 <div class="ov" id="ov_city"><div class="mo">
 <div class="ct" id="mc_name"></div><div class="cs" id="mc_sub"></div>
 <div class="tm" id="mc_time">--:--</div><div class="cs" id="mc_date"></div>
 <div class="df" id="mc_diff" style="display:none"></div>
+<div class="cs" id="mc_wx" style="margin-top:8px"></div>
 <img class="ph" id="mc_ph">
 <div class="cs" id="mc_leg" style="margin-top:10px"></div>
 <div id="mc_land"></div>
@@ -284,6 +285,19 @@ ok:"\u2705 Done",fail:"\u274c Failed",fill:"Fill the fields",fromhome:"from home
 };
 function T(k){var l=S.lang||"ru";return (L[l]&&L[l][k])||L.ru[k]||k;}
 function E(id){return document.getElementById(id);}
+function diffText(d){
+var ru=(S.lang||"ru")!=="en";
+if(d.diffMinutes==null)return "";
+var m=d.diffMinutes,a=Math.abs(m),h=Math.floor(a/60),r=a%60;
+if(!m)return "\ud83c\udfe0 "+(ru?"Время как дома":"Same time as home");
+return "\ud83c\udfe0 "+(m>0?"+":"\u2212")+h+(ru?" ч":" h")+(r?" "+r+(ru?" мин":" min"):"")+" "+(ru?"от дома":"from home");}
+function weatherHtml(d){
+var ru=(S.lang||"ru")!=="en",h="",w=d.weather;
+if(w){var ic={"01":"\u2600\ufe0f","02":"\ud83c\udf24\ufe0f","03":"\u2601\ufe0f","04":"\u2601\ufe0f","09":"\ud83c\udf26\ufe0f","10":"\ud83c\udf27\ufe0f","11":"\u26c8\ufe0f","13":"\ud83c\udf28\ufe0f","50":"\ud83c\udf2b\ufe0f"}[String(w.icon).slice(0,2)]||"\ud83c\udf24\ufe0f";
+h+=ic+" "+esc(w.description)+", "+Math.round(w.temp)+"\u00b0C ("+(ru?"ощущается как ":"feels like ")+Math.round(w.feelsLike)+"\u00b0C)<br>\ud83d\udca7 "+(ru?"Влажность ":"Humidity ")+esc(w.humidity)+"%";}
+if(d.sunrise)h+=(h?"<br>":"")+"\ud83c\udf05 "+(ru?"Восход ":"Sunrise ")+esc(d.sunrise)+" \u2022 \ud83c\udf07 "+(ru?"Закат ":"Sunset ")+esc(d.sunset);
+if(d.weatherError)h=ru?"Погода сейчас недоступна":"Weather is unavailable";
+return h;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function P(){var p=new URLSearchParams();if(tg.initData)p.set("initData",tg.initData);return p;}
 function body(o){o=o||{};o.initData=tg.initData||"";return o;}
@@ -316,10 +330,11 @@ if(!E("list").children.length)E("list").innerHTML='<div class="em">'+T("empty")+
 renderFavs();renderCustom();renderReminder();
 }
 function setTog(k,v){var e=E("t_"+k);if(!e)return;if(v)e.classList.add("on");else e.classList.remove("on");}
-function syncUI(){applyLang();setTog("showHomeComparison",S.showHomeComparison!==false);setTog("showWeather",S.showWeather!==false);setTog("showSunriseSunset",S.showSunriseSunset!==false);setTog("showLandmark",S.showLandmark!==false);}
+function syncUI(){applyLang();setTog("showHomeComparison",S.showHomeComparison!==false);setTog("showWeather",S.showWeather!==false);setTog("showSunriseSunset",S.showSunriseSunset!==false);setTog("showLandmark",S.showLandmark!==false);
+document.querySelector('.ni[data-p="4"]').style.display=rk(S.role)>0?"":"none";}
 async function loadState(){try{S=await GET("/api/state");if(S.error)return;syncUI();}catch(e){}}
 
-function go(p){page=p;E("track").style.transform="translateX(-"+(p*20)+"%)";
+function go(p){if(p===4&&rk(S.role)<1)return;page=p;E("track").style.transform="translateX(-"+(p*20)+"%)";
 document.querySelectorAll(".ni").forEach(function(n){n.classList.toggle("on",+n.dataset.p===p);});
 if(p===1){renderFavs();renderCustom();}
 if(p===2){renderProfile();renderSupport();}
@@ -357,10 +372,7 @@ for(var j=0;j<arr.length;j++)fillTime(arr[j].key,"lt-"+j,"ld-"+j);
 async function fillTime(key,tid,did){
 try{var p=P();p.set("key",key);var r=await fetch("/api/city/info?"+p);var d=await r.json();
 var te=E(tid);if(te&&d.currentTime)te.textContent=d.currentTime;
-if(S.showHomeComparison!==false&&S.homeCity&&S.homeCity.key!==key){
-var dp=P();dp.set("city1",key);dp.set("city2",S.homeCity.key);
-var dr=await fetch("/api/diff?"+dp);var dd=await dr.json();
-var de=E(did);if(de&&dd.ok){de.textContent="\ud83c\udfe0 "+dd.diff+" "+T("fromhome");de.style.display="inline-block";}}
+var de=E(did),txt=diffText(d);if(de&&txt){de.textContent=txt;de.style.display="inline-block";}
 }catch(e){}}
 E("list").addEventListener("click",function(e){
 var c=e.target.closest("[data-city]");if(c)openCity(decodeURIComponent(c.dataset.city));});
@@ -369,20 +381,20 @@ async function openCity(key){
 curCity=key;
 E("mc_name").textContent=key;E("mc_sub").textContent="";E("mc_time").textContent="--:--";
 E("mc_date").textContent="";E("mc_diff").style.display="none";E("mc_ph").style.display="none";
-E("mc_leg").textContent=T("legend");
+E("mc_leg").textContent=T("legend");E("mc_wx").innerHTML="";
 var isFav=(S.favorites||[]).some(function(f){return f.key===key;});
 E("mc_fav").textContent=isFav?T("fav_del"):T("fav_add");
 E("ov_city").classList.add("show");
-try{var p=P();p.set("key",key);var r=await fetch("/api/city/info?"+p);var d=await r.json();
-if(d.name)E("mc_name").textContent=d.name;
-E("mc_sub").textContent=(d.country||"")+" \u2022 "+(d.timezone||"");
-if(d.currentTime)E("mc_time").textContent=d.currentTime;
-if(d.currentDate)E("mc_date").textContent=d.currentDate+(d.dayOfWeek?" ("+d.dayOfWeek+")":"");
+try{var p=P();p.set("key",key);p.set("details","true");var r=await fetch("/api/city/info?"+p);var d=await r.json();
+if(curCity!==key)return;
+var c=d.city||{};
+if(c.name)E("mc_name").textContent=c.name;
+E("mc_sub").textContent=(d.country||"")+" \u2022 "+(c.timezone||"");
+if(d.currentTime)E("mc_time").textContent=d.currentTime.slice(0,5);
+if(d.currentDate)E("mc_date").textContent=d.currentDate;
+var txt=diffText(d);if(txt){E("mc_diff").textContent=txt;E("mc_diff").style.display="inline-block";}
+E("mc_wx").innerHTML=weatherHtml(d);
 }catch(e){}
-if(S.showHomeComparison!==false&&S.homeCity&&S.homeCity.key!==key){
-try{var dp=P();dp.set("city1",key);dp.set("city2",S.homeCity.key);
-var dr=await fetch("/api/diff?"+dp);var dd=await dr.json();
-if(dd.ok){E("mc_diff").textContent="\ud83c\udfe0 "+dd.diff+" "+T("fromhome");E("mc_diff").style.display="inline-block";}}catch(e){}}
 if(S.showLandmark!==false)loadPhotos(key);else E("mc_land").innerHTML="";
 E("mc_close").onclick=function(){E("ov_city").classList.remove("show");};
 E("mc_fav").onclick=async function(){
@@ -404,7 +416,7 @@ fetch("/api/city/photo?"+p).then(function(r){return r.json();}).then(function(d)
 if(curCity===key&&d.url){var im=E("mc_ph");im.src=d.url;im.style.display="block";}}).catch(function(){});
 try{var d=await (await fetch("/api/city/landmarks?"+p)).json();
 if(curCity!==key||!d.items)return;
-box.innerHTML=d.items.map(function(x){return '<div style="margin-top:10px;cursor:pointer" data-url="'+esc(x.url)+'"><img src="'+esc(x.image)+'" loading="lazy" style="width:100%;max-height:180px;object-fit:cover;border-radius:10px"><div class="cs">\ud83d\udcf8 '+esc(x.title)+'</div></div>';}).join("");
+box.innerHTML=d.items.map(function(x){return '<div style="margin-top:10px;cursor:pointer" data-url="'+esc(x.url)+'"><img src="'+esc(x.image)+'" onerror="this.style.display=\'none\'" style="width:100%;max-height:180px;object-fit:cover;border-radius:10px"><div class="cs">\ud83d\udcf8 '+esc(x.title)+'</div></div>';}).join("");
 }catch(e){}}
 
 function renderFavs(){

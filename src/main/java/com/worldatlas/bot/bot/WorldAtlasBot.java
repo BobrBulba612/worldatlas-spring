@@ -253,8 +253,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 if (wCity != null && wUser != null) {
                     String baseMsg = cityService.getCityInfoWithWeather(wCity, wLang, wUser.getTimeFormat(), wUser);
                     
-                    sendMsg(chatId, baseMsg, getCityActionsKeyboard(wCity.getName(), wLang));
-                    sendCityPhoto(chatId, wCity.getName(), wLang);
+                    sendCityCard(chatId, baseMsg, wCity.getName(), wLang);
                 }
             } catch (Exception e) {
                 System.out.println("WebAppData error: " + e.getMessage());
@@ -1934,8 +1933,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                         "❌ The name is already taken. Perhaps you were looking for this city:" :
                         "❌ Название занято. Возможно, вы искали этот город:";
                     sendMsg(chatId, msg);
-                    sendMsg(chatId, cityService.getCityInfo(existingCity, lang, user.getTimeFormat()), getCityActionsKeyboard(existingCity.getName(), lang));
-                    sendCityPhoto(chatId, existingCity.getName(), lang);
+                    sendCityCard(chatId, cityService.getCityInfo(existingCity, lang, user.getTimeFormat()), existingCity.getName(), lang);
                     return;
                 }
                 
@@ -2261,8 +2259,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
 
         City city = cityService.findCity(text);
                 if (city != null) {
-                    sendMsg(chatId, cityService.getCityInfoWithWeather(city, lang, user.getTimeFormat(), user), getCityActionsKeyboard(city.getName(), lang));
-                    sendCityPhoto(chatId, city.getName(), lang);
+                    sendCityCard(chatId, cityService.getCityInfoWithWeather(city, lang, user.getTimeFormat(), user), city.getName(), lang);
                 } else {
                     sendMsg(chatId, "en".equals(lang) ? "❌ City not found." : "❌ Город не найден.");
                 }
@@ -2437,8 +2434,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 System.out.println("❌ Home city conditions not met");
             }
             
-            sendMsg(chatId, baseMessage, getCityActionsKeyboard(city.getName(), lang));
-            sendCityPhoto(chatId, city.getName(), lang);
+            sendCityCard(chatId, baseMessage, city.getName(), lang);
         } else {
             sendMsg(chatId, "en".equals(lang) ? "❓ Unknown command or city not found. Use /help" : "❓ Неизвестная команда или город не найден. Используйте /help");
         }
@@ -3016,45 +3012,67 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     }
 
 
-    private void sendCityPhoto(Long chatId, String cityName, String lang) {
+    /** Сообщение о городе: 2 фото с легендой в подписи. */
+    private void sendCityCard(long chatId, String text, String cityName, String lang) {
+        InlineKeyboardMarkup keyboard = getCityActionsKeyboard(cityName, lang);
+        List<String> photos = cityPhotos(chatId, cityName, lang);
+        // лимит подписи Telegram — 1024 символа без HTML-тегов
+        boolean fits = text.replaceAll("<[^>]+>", "").length() <= 1024;
         try {
-            User u = userService.getUser(chatId);
-            if (u != null && Boolean.FALSE.equals(u.getShowLandmark())) return;
-
-            // Сначала красивые места города (альбомом)
-            City city = cityService.findCity(cityName);
-            if (city != null) {
-                var places = landmarkService.getLandmarks(cityService.getCityNameLocalized(city, lang), lang);
-                if (places.size() >= 2) {
-                    List<org.telegram.telegrambots.meta.api.objects.media.InputMedia> media = new ArrayList<>();
-                    for (Map<String, String> place : places) {
-                        var photo = new org.telegram.telegrambots.meta.api.objects.media.InputMediaPhoto();
-                        photo.setMedia(place.get("image"));
-                        photo.setCaption("📸 " + place.get("title"));
-                        media.add(photo);
-                    }
-                    var group = new org.telegram.telegrambots.meta.api.methods.send.SendMediaGroup();
-                    group.setChatId(String.valueOf(chatId));
-                    group.setMedias(media);
-                    try {
-                        execute(group);
-                        return;
-                    } catch (TelegramApiException e) {
-                        log.warn("Album failed for {}: {}", cityName, e.getMessage());
-                    }
+            if (photos.size() >= 2) {
+                List<org.telegram.telegrambots.meta.api.objects.media.InputMedia> media = new ArrayList<>();
+                for (String url : photos) {
+                    var photo = new org.telegram.telegrambots.meta.api.objects.media.InputMediaPhoto();
+                    photo.setMedia(url);
+                    media.add(photo);
                 }
+                if (fits) {
+                    media.get(0).setCaption(text);
+                    media.get(0).setParseMode("HTML");
+                }
+                var group = new org.telegram.telegrambots.meta.api.methods.send.SendMediaGroup();
+                group.setChatId(String.valueOf(chatId));
+                group.setMedias(media);
+                execute(group);
+                // Telegram не разрешает кнопки под альбомом
+                sendMsg(chatId, fits ? "👇 " + ("en".equals(lang) ? "Actions" : "Действия") : text, keyboard);
+                return;
             }
-
-            // Запасной вариант: одно фото города
-            String url = landmarkService.getCityImageUrl(cityName, lang);
-            if (url == null || url.isEmpty()) return;
-            var ph = new org.telegram.telegrambots.meta.api.methods.send.SendPhoto();
-            ph.setChatId(String.valueOf(chatId));
-            ph.setPhoto(new org.telegram.telegrambots.meta.api.objects.InputFile(url));
-            execute(ph);
+            if (photos.size() == 1 && fits) {
+                var ph = new org.telegram.telegrambots.meta.api.methods.send.SendPhoto();
+                ph.setChatId(String.valueOf(chatId));
+                ph.setPhoto(new org.telegram.telegrambots.meta.api.objects.InputFile(photos.get(0)));
+                ph.setCaption(text);
+                ph.setParseMode("HTML");
+                ph.setReplyMarkup(keyboard);
+                execute(ph);
+                return;
+            }
         } catch (Exception e) {
             log.warn("Photo failed for {}: {}", cityName, e.getMessage());
         }
+        sendMsg(chatId, text, keyboard);
+    }
+
+    /** До 2 фото: главное фото города и самое известное место. */
+    private List<String> cityPhotos(long chatId, String cityName, String lang) {
+        List<String> urls = new ArrayList<>();
+        try {
+            User u = userService.getUser(chatId);
+            if (u != null && Boolean.FALSE.equals(u.getShowLandmark())) return urls;
+            String main = landmarkService.getCityImageUrl(cityName, lang);
+            if (main != null && !main.isEmpty()) urls.add(main);
+            City city = cityService.findCity(cityName);
+            if (city != null) {
+                for (var place : landmarkService.getLandmarks(cityService.getCityNameLocalized(city, lang), lang)) {
+                    if (urls.size() >= 2) break;
+                    if (!urls.contains(place.get("image"))) urls.add(place.get("image"));
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Photo lookup failed for {}: {}", cityName, e.getMessage());
+        }
+        return urls;
     }
 
 

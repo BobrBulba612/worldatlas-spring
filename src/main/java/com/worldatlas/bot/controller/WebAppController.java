@@ -72,6 +72,25 @@ public class WebAppController {
         return u != null ? u.getLanguage() : "ru";
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private WeatherService weatherService;
+
+    /** Домашний город: сначала свой город пользователя, потом общий список. */
+    private Map<String, Object> homeInfo(Long chatId, User user, String lang) {
+        String home = user == null ? null : user.getHomeCity();
+        if (home == null || home.isBlank()) return null;
+        for (CustomCity cc : customCityService.getUserCustomCities(chatId)) {
+            if (cc.getName().equalsIgnoreCase(home)) {
+                return Map.of("key", cc.getName(), "name", cc.getName(), "timezone", cc.getTimezone());
+            }
+        }
+        try {
+            return cityJson(cityService.findCity(home), lang);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private Map<String, Object> cityJson(City c, String lang) {
         if (c == null) return null;
         Map<String, Object> m = new HashMap<>();
@@ -106,7 +125,7 @@ public class WebAppController {
         String lang = user.getLanguage();
         out.put("lang", lang);
         out.put("timeFormat", user.getTimeFormat());
-        out.put("homeCity", cityJson(cityService.findCity(user.getHomeCity()), lang));
+        out.put("homeCity", homeInfo(chatId, user, lang));
         out.put("showHomeComparison", user.isShowHomeComparison());
         out.put("showLandmark", user.getShowLandmark());
         out.put("role", user.getRole().name());
@@ -165,7 +184,23 @@ public class WebAppController {
         Map<String, Object> out = new HashMap<>();
         Long chatId = chatIdFromBody(body);
         if (chatId == null) { out.put("ok", false); return out; }
-        userService.setHomeCity(chatId, (String) body.get("key"));
+        String key = (String) body.get("key");
+        if (key == null || key.isBlank()) {
+            userService.removeHomeCity(chatId);
+            out.put("ok", true);
+            return out;
+        }
+        // ok=false означает "такого города нет": мини-приложение создаст свой город
+        boolean custom = customCityService.getUserCustomCities(chatId).stream()
+                .anyMatch(cc -> cc.getName().equalsIgnoreCase(key.trim()));
+        String home = key.trim();
+        if (!custom) {
+            City found = null;
+            try { found = cityService.findCity(home); } catch (Exception ignored) {}
+            if (found == null) { out.put("ok", false); return out; }
+            home = found.getName();
+        }
+        userService.setHomeCity(chatId, home);
         out.put("ok", true);
         return out;
     }
@@ -486,6 +521,7 @@ public class WebAppController {
     // ========== ИНФОРМАЦИЯ О ГОРОДЕ ==========
     @GetMapping("/city/info")
     public Map<String, Object> cityInfo(@RequestParam String key,
+                                       @RequestParam(defaultValue = "false") boolean details,
                                        @RequestParam(required = false) String initData,
                                        @RequestParam(required = false) String devChatId) {
         Map<String, Object> out = new HashMap<>();
@@ -508,7 +544,37 @@ public class WebAppController {
         out.put("currentTime", now.toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")));
         out.put("currentDate", now.toLocalDate().toString());
         out.put("dayOfWeek", now.getDayOfWeek().toString());
-        
+
+        User user = chatId != null ? userService.getUser(chatId) : null;
+        if (user == null) return out;
+
+        // разница: этот город относительно домашнего
+        Map<String, Object> home = user.isShowHomeComparison() ? homeInfo(chatId, user, lang) : null;
+        if (home != null) {
+            java.time.Instant instant = now.toInstant();
+            int city = now.getOffset().getTotalSeconds();
+            int base = zoneOf((String) home.get("timezone")).getRules().getOffset(instant).getTotalSeconds();
+            out.put("diffMinutes", (city - base) / 60);
+            out.put("homeName", home.get("name"));
+        }
+
+        if (details) {
+            boolean showWeather = Boolean.TRUE.equals(user.getShowWeather());
+            boolean showSun = Boolean.TRUE.equals(user.getShowSunriseSunset());
+            if (showWeather || showSun) {
+                Map<String, Object> w = weatherService.getWeather(c.getName(), lang);
+                if (w == null) {
+                    out.put("weatherError", true);
+                } else {
+                    if (showWeather) out.put("weather", w);
+                    if (showSun && w.get("sunrise") instanceof Number rise && w.get("sunset") instanceof Number set) {
+                        java.time.format.DateTimeFormatter f = java.time.format.DateTimeFormatter.ofPattern("HH:mm").withZone(now.getZone());
+                        out.put("sunrise", f.format(java.time.Instant.ofEpochSecond(rise.longValue())));
+                        out.put("sunset", f.format(java.time.Instant.ofEpochSecond(set.longValue())));
+                    }
+                }
+            }
+        }
         return out;
     }
 

@@ -28,6 +28,10 @@ public class WeatherService {
     }
     
     public Map<String, Object> getWeather(String cityName) {
+        return getWeather(cityName, "en");
+    }
+
+    public Map<String, Object> getWeather(String cityName, String lang) {
         if (apiKey == null || apiKey.isEmpty() || apiKey.equals("YOUR_API_KEY_HERE")) {
             log.debug("OpenWeatherMap API key not configured, skipping weather");
             return null;
@@ -35,8 +39,8 @@ public class WeatherService {
         
         try {
             String url = String.format(
-                "https://api.openweathermap.org/data/2.5/weather?q=%s&appid=%s&units=metric",
-                cityName, apiKey
+                "https://api.openweathermap.org/data/2.5/weather?q=%s&appid=%s&units=metric&lang=%s",
+                cityName, apiKey, "en".equals(lang) ? "en" : "ru"
             );
             
             Map<String, Object> response = restTemplate.getForObject(url, Map.class);

@@ -56,7 +56,8 @@ public class LandmarkService {
         String key = cityName.trim();
         try {
             CityPhoto cached = cityPhotoRepository.findById(key).orElse(null);
-            if (cached != null && cached.getPhotoUrl() != null && !cached.getPhotoUrl().isEmpty()) {
+            if (cached != null && cached.getPhotoUrl() != null && !cached.getPhotoUrl().isEmpty()
+                    && !cached.getPhotoUrl().contains("/800px-")) {
                 return cached.getPhotoUrl();
             }
             Map<String, Object> page = findCityPage(key, wikiLang(key, lang));
@@ -87,7 +88,7 @@ public class LandmarkService {
             // сортировка по числу ссылок = самые известные места первыми
             for (Map<String, Object> page : query(wiki, "generator=search&gsrsearch=" + encode(search)
                     + "&gsrsort=incoming_links_desc&gsrlimit=50"
-                    + "&prop=pageimages%7Cdescription&piprop=thumbnail&pithumbsize=800&pilimit=50")) {
+                    + "&prop=pageimages%7Cdescription&piprop=thumbnail&pithumbsize=960&pilimit=50")) {
                 String title = String.valueOf(page.get("title"));
                 String about = title + " " + page.getOrDefault("description", "");
                 String image = thumbnail(page);
@@ -116,7 +117,7 @@ public class LandmarkService {
             .filter(w -> !w.isEmpty())
             .map(w -> w.substring(0, 1).toUpperCase() + w.substring(1))
             .reduce((a, b) -> a + " " + b).orElse(name);
-        String props = "&prop=coordinates%7Cpageimages&piprop=thumbnail&pithumbsize=800";
+        String props = "&prop=coordinates%7Cpageimages&piprop=thumbnail&pithumbsize=960";
         for (Map<String, Object> page : query(wiki, "titles=" + encode(title) + "&redirects=1" + props)) {
             if (page.get("coordinates") != null) return page;
         }
