@@ -19,6 +19,11 @@ public class UserService {
 
         public User findOrCreate(Long chatId, String username, String firstName, String lastName) {
         return userRepository.findById(chatId).map(user -> {
+            if (java.util.Objects.equals(user.getUsername(), username)
+                    && java.util.Objects.equals(user.getFirstName(), firstName)
+                    && java.util.Objects.equals(user.getLastName(), lastName)) {
+                return user;
+            }
             user.setUsername(username);
             user.setFirstName(firstName);
             user.setLastName(lastName);

@@ -15,6 +15,21 @@ public class HolidayService {
     
     private final RestTemplate restTemplate;
     
+    private final Map<String, List<Map<String, Object>>> yearCache = new java.util.concurrent.ConcurrentHashMap<>();
+    
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> yearHolidays(int year, String countryCode) {
+        String key = year + "/" + countryCode;
+        List<Map<String, Object>> cached = yearCache.get(key);
+        if (cached != null) return cached;
+        List<Map<String, Object>> holidays = restTemplate.getForObject(
+            "https://date.nager.at/api/v3/PublicHolidays/" + key, List.class);
+        // пустой ответ (нет такой страны) тоже запоминаем, чтобы не спрашивать снова
+        if (holidays == null) holidays = List.of();
+        yearCache.put(key, holidays);
+        return holidays;
+    }
+    
     public HolidayService() {
         this.restTemplate = new RestTemplate();
         org.springframework.http.client.SimpleClientHttpRequestFactory factory = 
@@ -31,12 +46,7 @@ public class HolidayService {
     public List<Map<String, Object>> getTodayHolidays(String countryCode) {
         try {
             int year = LocalDate.now().getYear();
-            String url = String.format(
-                "https://date.nager.at/api/v3/PublicHolidays/%d/%s",
-                year, countryCode
-            );
-            
-            List<Map<String, Object>> holidays = restTemplate.getForObject(url, List.class);
+            List<Map<String, Object>> holidays = yearHolidays(year, countryCode);
             
             if (holidays == null) return List.of();
             
@@ -57,12 +67,7 @@ public class HolidayService {
     public Map<String, Object> getNextHoliday(String countryCode) {
         try {
             int year = LocalDate.now().getYear();
-            String url = String.format(
-                "https://date.nager.at/api/v3/PublicHolidays/%d/%s",
-                year, countryCode
-            );
-            
-            List<Map<String, Object>> holidays = restTemplate.getForObject(url, List.class);
+            List<Map<String, Object>> holidays = yearHolidays(year, countryCode);
             
             if (holidays == null || holidays.isEmpty()) return null;
             

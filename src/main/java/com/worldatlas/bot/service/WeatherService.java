@@ -17,6 +17,8 @@ public class WeatherService {
     private String apiKey;
     
     private final RestTemplate restTemplate;
+    private final Map<String, Cached> cache = new java.util.concurrent.ConcurrentHashMap<>();
+    private record Cached(long until, Map<String, Object> weather) {}
     
     public WeatherService() {
         this.restTemplate = new RestTemplate();
@@ -36,6 +38,10 @@ public class WeatherService {
             log.debug("OpenWeatherMap API key not configured, skipping weather");
             return null;
         }
+        
+        String key = cityName.toLowerCase() + "|" + lang;
+        Cached cached = cache.get(key);
+        if (cached != null && cached.until() > System.currentTimeMillis()) return cached.weather();
         
         try {
             String url = String.format(
@@ -65,6 +71,7 @@ public class WeatherService {
             weather.put("sunrise", sys.get("sunrise"));
             weather.put("sunset", sys.get("sunset"));
             
+            cache.put(key, new Cached(System.currentTimeMillis() + 10 * 60_000L, weather));
             return weather;
         } catch (Exception e) {
             if (e.getMessage() != null && e.getMessage().contains("401")) {
