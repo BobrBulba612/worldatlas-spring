@@ -534,4 +534,32 @@ public class WebAppController {
         out.put("url", url != null ? url : "");
         return out;
     }
+
+    // ========== ДВА ФОТО ДЛЯ КАРТОЧКИ ГОРОДА ==========
+    @GetMapping("/city/pictures")
+    public Map<String, Object> getCityPictures(@RequestParam String city, @RequestParam(required = false) String initData) {
+        Map<String, Object> out = new HashMap<>();
+        Long chatId = resolveChatId(initData, null);
+        if (chatId == null) { out.put("ok", false); return out; }
+        String lang = langOf(chatId);
+        City c = cityService.findCity(city);
+        String name = c != null ? cityService.getCityNameLocalized(c, lang) : city;
+
+        Map<String, String> found = new LinkedHashMap<>();   // адрес -> подпись
+        String main = landmarkService.getCityImageUrl(c != null ? c.getName() : city, lang);
+        if (main != null && !main.isEmpty()) found.put(main, name);
+        if (c != null) {
+            for (Map<String, String> place : landmarkService.getLandmarks(name, lang)) {
+                if (found.size() >= 2) break;
+                found.putIfAbsent(place.get("image"), place.get("title"));
+            }
+        }
+        List<Map<String, String>> items = new ArrayList<>();
+        found.forEach((url, title) -> items.add(Map.of("title", title,
+            "image", "/api/img?u=" + java.net.URLEncoder.encode(url, StandardCharsets.UTF_8))));
+        out.put("ok", true);
+        out.put("items", items);
+        return out;
+    }
+
 }

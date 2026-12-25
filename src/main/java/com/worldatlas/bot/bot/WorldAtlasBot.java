@@ -204,7 +204,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             SetChatMenuButton menuBtn = new SetChatMenuButton();
             MenuButtonWebApp webAppBtn = MenuButtonWebApp.builder()
                 .text("WorldAtlas")
-                .webAppInfo(new WebAppInfo("https://worldatlas-spring.onrender.com/app/index.html?v=7"))
+                .webAppInfo(new WebAppInfo("https://worldatlas-spring.onrender.com/app/index.html?v=8"))
                 .build();
             menuBtn.setMenuButton(webAppBtn);
             execute(menuBtn);
