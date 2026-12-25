@@ -46,6 +46,10 @@ public class User {
     @CollectionTable(name = "user_favorites", joinColumns = @JoinColumn(name = "chat_id"))
     @Column(name = "city_name")
     private Set<String> favorites = new HashSet<>();
+
+    /** Часовой пояс домашнего города, введённый вручную; null — берём из базы городов. */
+    @Column(name = "home_timezone", length = 64)
+    private String homeTimezone;
     
     public Boolean getShowLandmark() { return showLandmark; }
     public void setShowLandmark(Boolean showLandmark) { this.showLandmark = showLandmark; }

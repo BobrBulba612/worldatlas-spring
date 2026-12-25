@@ -261,7 +261,7 @@ rank:"\u0412\u0430\u0448 \u0440\u0430\u043d\u0433",stats:"\ud83d\udcca \u0421\u0
 tot:"\u0412\u0441\u0435\u0433\u043e",wh:"\u0421 \u0434\u043e\u043c\u0430\u0448\u043d\u0438\u043c \u0433\u043e\u0440\u043e\u0434\u043e\u043c",ban:"\u0417\u0430\u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u0430\u043d\u043e",
 load:"\u0417\u0430\u0433\u0440\u0443\u0437\u043a\u0430...",
 fav_add:"\u2b50 \u0412 \u0438\u0437\u0431\u0440\u0430\u043d\u043d\u043e\u0435",fav_del:"\u274c \u0423\u0431\u0440\u0430\u0442\u044c",sethome:"\ud83c\udfe0 \u0421\u0434\u0435\u043b\u0430\u0442\u044c \u0434\u043e\u043c\u043e\u043c",close:"\u0417\u0430\u043a\u0440\u044b\u0442\u044c",
-mh_t:"\ud83c\udfe0 \u0414\u043e\u043c\u0430\u0448\u043d\u0438\u0439 \u0433\u043e\u0440\u043e\u0434",mh1:"\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 \u0433\u043e\u0440\u043e\u0434\u0430",mh2:"\u0427\u0430\u0441\u043e\u0432\u043e\u0439 \u043f\u043e\u044f\u0441",
+mh_t:"\ud83c\udfe0 \u0414\u043e\u043c\u0430\u0448\u043d\u0438\u0439 \u0433\u043e\u0440\u043e\u0434",mh1:"\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 \u0433\u043e\u0440\u043e\u0434\u0430",badtz:"Не понял часовой пояс. Пример: UTC+7 или Asia/Novosibirsk",mh2:"\u0427\u0430\u0441\u043e\u0432\u043e\u0439 \u043f\u043e\u044f\u0441",
 save:"\ud83d\udcbe \u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c",del:"\ud83d\uddd1 \u0423\u0434\u0430\u043b\u0438\u0442\u044c",
 mcu_t:"\ud83d\udccd \u041d\u043e\u0432\u044b\u0439 \u0433\u043e\u0440\u043e\u0434",mr_t:"\u23f0 \u041d\u0430\u043f\u043e\u043c\u0438\u043d\u0430\u043b\u043a\u0430",
 mr1:"\u0413\u043e\u0440\u043e\u0434",mr2:"\u0412\u0440\u0435\u043c\u044f (\u0427\u0427:\u041c\u041c)",mr3:"\u0422\u0435\u043a\u0441\u0442",
@@ -279,7 +279,7 @@ l_hc:"\ud83c\udfe0 Home comparison",l_wt:"\ud83c\udf24\ufe0f Weather",l_sr:"\ud8
 th_l:"Light",th_d:"Dark",s_adm:"\ud83d\udd10 Admin panel",noacc:"\ud83d\udd12 MODERATOR rank required",
 rank:"Your rank",stats:"\ud83d\udcca Statistics",users:"\ud83d\udc65 Users",tot:"Total",wh:"With home city",ban:"Banned",load:"Loading...",
 fav_add:"\u2b50 Add favorite",fav_del:"\u274c Remove",sethome:"\ud83c\udfe0 Set as home",close:"Close",
-mh_t:"\ud83c\udfe0 Home city",mh1:"City name",mh2:"Timezone",save:"\ud83d\udcbe Save",del:"\ud83d\uddd1 Delete",
+mh_t:"\ud83c\udfe0 Home city",mh1:"City name",mh2:"Timezone",badtz:"Unknown timezone. Example: UTC+7 or Asia/Novosibirsk",save:"\ud83d\udcbe Save",del:"\ud83d\uddd1 Delete",
 mcu_t:"\ud83d\udccd New city",mr_t:"\u23f0 Reminder",mr1:"City",mr2:"Time (HH:MM)",mr3:"Text",
 ok:"\u2705 Done",fail:"\u274c Failed",fill:"Fill the fields",fromhome:"from home",legend:"Tap photo or add city to favorites",view:"\ud83d\udd52 Time"}
 };
@@ -402,9 +402,9 @@ var isFav=(S.favorites||[]).some(function(f){return f.key===curCity;});
 await POST("/api/favorites/toggle",{key:curCity,add:!isFav});
 await loadState();
 E("mc_fav").textContent=!isFav?T("fav_del"):T("fav_add");};
-E("mc_home").onclick=async function(){
-await POST("/api/home",{key:curCity});await loadState();
-E("ov_city").classList.remove("show");alert(T("ok"));};
+E("mc_home").onclick=function(){
+E("mh_name").value=E("mc_name").textContent;E("mh_tz").value="";E("mh_tz").placeholder="UTC+7";
+E("ov_city").classList.remove("show");E("ov_home").classList.add("show");};
 E("mc_land").onclick=function(e){var a=e.target.closest("[data-url]");if(a)tg.openLink(a.dataset.url);};
 E("mc_ph").onclick=function(){if(this.src)window.open(this.src,"_blank");};
 }
@@ -423,8 +423,10 @@ function renderFavs(){
 var f=S.favorites||[],el=E("favlist");
 if(!f.length){el.innerHTML='<div class="em">'+T("nofav")+"</div>";return;}
 var h="";for(var i=0;i<f.length;i++){
-h+='<div class="card"><div class="ct">'+esc(f[i].name)+'</div><div class="cs">'+esc(f[i].country)+'</div><div class="fa"><button class="btn sm" data-fv="'+encodeURIComponent(f[i].key)+'">'+T("view")+'</button><button class="btn sm dg" data-fr="'+encodeURIComponent(f[i].key)+'">'+T("fav_del")+"</button></div></div>";}
-el.innerHTML=h;}
+h+='<div class="card"><div class="ct">'+esc(f[i].name)+'</div><div class="cs">'+esc(f[i].country)+'</div><div class="tm" id="ft-'+i+'">--:--</div><div class="df" id="fd-'+i+'" style="display:none"></div><div class="fa"><button class="btn sm" data-fv="'+encodeURIComponent(f[i].key)+'">'+T("view")+'</button><button class="btn sm dg" data-fr="'+encodeURIComponent(f[i].key)+'">'+T("fav_del")+"</button></div></div>";}
+el.innerHTML=h;
+for(var j=0;j<f.length;j++)fillTime(f[j].key,"ft-"+j,"fd-"+j);}
+function refreshDiffs(){renderFavs();var q=E("q").value.trim();if(q.length>=2)doSearch(q);}
 E("favlist").addEventListener("click",async function(e){
 var v=e.target.closest("[data-fv]"),r=e.target.closest("[data-fr]");
 if(v){openCity(decodeURIComponent(v.dataset.fv));}
@@ -460,17 +462,19 @@ E("prem").innerHTML=r?("\u23f0 "+esc(r.city)+" "+esc(r.time)+"<br>\ud83d\udcdd "
 function openHome(){
 E("mh_name").value=S.homeCity?S.homeCity.name:"";
 E("mh_tz").value=S.homeCity?S.homeCity.timezone:"";
+E("mh_tz").placeholder="UTC+7";
 E("ov_home").classList.add("show");}
 E("homecard").onclick=openHome;E("homecard2").onclick=openHome;
 E("mh_close").onclick=function(){E("ov_home").classList.remove("show");};
+E("mh_name").addEventListener("input",function(){E("mh_tz").value="";});
 E("mh_save").onclick=async function(){
 var n=E("mh_name").value.trim(),z=E("mh_tz").value.trim();
-if(!n){alert(T("fill"));return;}
-var r=await POST("/api/home",{key:n});
-if(!r.ok&&z){await POST("/api/custom",{name:n,timezone:z});r=await POST("/api/home",{key:n});}
-await loadState();E("ov_home").classList.remove("show");alert(r.ok?T("ok"):T("fail"));};
+if(!n||!z){alert(T("fill"));return;}
+var r=await POST("/api/home",{key:n,timezone:z});
+if(!r.ok){alert(T(r.error==="bad_timezone"?"badtz":"fail"));return;}
+await loadState();E("ov_home").classList.remove("show");refreshDiffs();alert(T("ok"));};
 E("mh_del").onclick=async function(){
-await POST("/api/home",{key:""});await loadState();
+await POST("/api/home",{key:""});await loadState();refreshDiffs();
 E("ov_home").classList.remove("show");alert(T("ok"));};
 function openRem(){
 E("mr_city").value=S.homeCity?S.homeCity.name:"";

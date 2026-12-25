@@ -1086,34 +1086,57 @@ public String getCityInfoWithWeather(City city, String lang, String timeFormat, 
         
         // === ДОБАВЛЯЕМ ДОМАШНИЙ ГОРОД (если включено) ===
         if (user != null && user.isShowHomeComparison()) {
-            String homeCityName = user.getHomeCity();
-            if (homeCityName != null && !homeCityName.equalsIgnoreCase(city.getName())) {
-                City homeCity = findCity(homeCityName);
-                if (homeCity != null) {
-                    String homeDisplayName = getCityNameLocalized(homeCity, lang);
-                    
-                    java.time.ZoneId zoneCity = java.time.ZoneId.of(city.getTimezone());
-                    java.time.ZoneId zoneHome = java.time.ZoneId.of(homeCity.getTimezone());
-                    java.time.Instant now = java.time.Instant.now();
-                    int offsetCity = zoneCity.getRules().getOffset(now).getTotalSeconds();
-                    int offsetHome = zoneHome.getRules().getOffset(now).getTotalSeconds();
-                    long diffMinutes = (offsetCity - offsetHome) / 60;
-                    long hours = Math.abs(diffMinutes) / 60;
-                    long minutes = Math.abs(diffMinutes) % 60;
-                    String sign = diffMinutes >= 0 ? "+" : "-";
-                    String diffStr = hours > 0 ? sign + hours + " ч." + (minutes > 0 ? " " + minutes + " мин." : "") : sign + minutes + " мин.";
-                    if (diffMinutes == 0) diffStr = "время совпадает";
-                    
-                    baseInfo += "\n━━━━━━━━━━━━━━━━\n" +
-                        "🏠 <b>Относительно дома (" + homeDisplayName + ")</b>\n" +
-                        "⏰ Разница: <b>" + diffStr + "</b>";
-                }
-            }
+            baseInfo += homeBlock(city, lang, user);
         }
         
         return baseInfo;
     }
     
+    /** Домашний город пользователя; введённый вручную часовой пояс важнее базы городов. */
+    public City homeCity(com.worldatlas.bot.entity.User user) {
+        String name = user == null ? null : user.getHomeCity();
+        if (name == null) return null;
+        ZoneId manual = TimeZones.parse(user.getHomeTimezone());
+        return manual != null ? new City(name, manual.getId(), "", "") : findCity(name);
+    }
+
+    /** Строки «Относительно дома» или пустая строка, если домашний город не задан. */
+    private String homeBlock(City city, String lang, com.worldatlas.bot.entity.User user) {
+        String homeName = user.getHomeCity();
+        if (homeName == null || homeName.equalsIgnoreCase(city.getName())) return "";
+        try {
+            ZoneId homeZone = TimeZones.parse(user.getHomeTimezone());
+            String displayName = capitalizeFirst(homeName);
+            if (homeZone == null) {
+                City home = findCity(homeName);
+                if (home == null) return "";
+                homeZone = ZoneId.of(home.getTimezone());
+                displayName = getCityNameLocalized(home, lang);
+            }
+            java.time.Instant now = java.time.Instant.now();
+            long diff = (ZoneId.of(city.getTimezone()).getRules().getOffset(now).getTotalSeconds()
+                - homeZone.getRules().getOffset(now).getTotalSeconds()) / 60;
+            boolean en = "en".equals(lang);
+            long hours = Math.abs(diff) / 60;
+            long minutes = Math.abs(diff) % 60;
+            String text;
+            if (diff == 0) {
+                text = en ? "same time" : "время совпадает";
+            } else {
+                text = (diff > 0 ? "+" : "-")
+                    + (hours > 0 ? hours + (en ? " h" : " ч.") : "")
+                    + (hours > 0 && minutes > 0 ? " " : "")
+                    + (minutes > 0 ? minutes + (en ? " min" : " мин.") : "");
+            }
+            String safeName = displayName.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+            return "\n━━━━━━━━━━━━━━━━\n"
+                + "🏠 <b>" + (en ? "Compared to home" : "Относительно дома") + " (" + safeName + ")</b>\n"
+                + "⏰ " + (en ? "Difference" : "Разница") + ": <b>" + text + "</b>";
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
     public String getCityInfo(City city, String lang, String timeFormat) {
         ZoneId zone = ZoneId.of(city.getTimezone());
         ZonedDateTime now = ZonedDateTime.now(zone);

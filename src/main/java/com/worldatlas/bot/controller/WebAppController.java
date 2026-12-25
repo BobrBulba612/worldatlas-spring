@@ -79,6 +79,10 @@ public class WebAppController {
     private Map<String, Object> homeInfo(Long chatId, User user, String lang) {
         String home = user == null ? null : user.getHomeCity();
         if (home == null || home.isBlank()) return null;
+        if (user.getHomeTimezone() != null) {
+            return Map.of("key", home, "name", home.substring(0, 1).toUpperCase() + home.substring(1),
+                "timezone", user.getHomeTimezone());
+        }
         for (CustomCity cc : customCityService.getUserCustomCities(chatId)) {
             if (cc.getName().equalsIgnoreCase(home)) {
                 return Map.of("key", cc.getName(), "name", cc.getName(), "timezone", cc.getTimezone());
@@ -190,17 +194,16 @@ public class WebAppController {
             out.put("ok", true);
             return out;
         }
-        // ok=false означает "такого города нет": мини-приложение создаст свой город
-        boolean custom = customCityService.getUserCustomCities(chatId).stream()
-                .anyMatch(cc -> cc.getName().equalsIgnoreCase(key.trim()));
-        String home = key.trim();
-        if (!custom) {
-            City found = null;
-            try { found = cityService.findCity(home); } catch (Exception ignored) {}
-            if (found == null) { out.put("ok", false); return out; }
-            home = found.getName();
+        // часовой пояс пользователь вводит вручную
+        String timezone = body.get("timezone") instanceof String z ? z.trim() : "";
+        if (com.worldatlas.bot.service.TimeZones.parse(timezone) == null) {
+            out.put("ok", false);
+            out.put("error", "bad_timezone");
+            return out;
         }
-        userService.setHomeCity(chatId, home);
+        String home = key.trim().toLowerCase();
+        if (home.length() > 100) { out.put("ok", false); return out; }
+        userService.setHomeCity(chatId, home, timezone);
         out.put("ok", true);
         return out;
     }

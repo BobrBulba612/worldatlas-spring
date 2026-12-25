@@ -204,7 +204,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             SetChatMenuButton menuBtn = new SetChatMenuButton();
             MenuButtonWebApp webAppBtn = MenuButtonWebApp.builder()
                 .text("WorldAtlas")
-                .webAppInfo(new WebAppInfo("https://worldatlas-spring.onrender.com/app/index.html?v=5"))
+                .webAppInfo(new WebAppInfo("https://worldatlas-spring.onrender.com/app/index.html?v=6"))
                 .build();
             menuBtn.setMenuButton(webAppBtn);
             execute(menuBtn);
@@ -321,30 +321,60 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         // 2. ABOUT / INFO
         if (text.equals("/about") || text.equals("/info") || text.equals("ℹ️ О боте") || text.equals("ℹ️ About")) {
             String aboutText = "en".equals(lang) ?
-                "🤖 <b>About WorldAtlas Bot</b>\n\n" +
-                "👨‍💻 <b>Creator:</b> @BobrArbuz\n\n" +
-                "📅 <b>History & Milestones:</b>\n" +
-                "• 🚀 Bot development started: May 15, 2026\n" +
-                "• 📱 Mini App launched: August 26, 2026\n" +
-                "• ☁️ Migrated to Render: September 5, 2026\n" +
-                "• 🌍 First city database added: October 13, 2026\n" +
-                "• 🌐 Weather & Cities website: October 16, 2026\n\n" +
-                "🌐 <b>Data Sources:</b> OpenWeatherMap, TimeAPI.io\n" +
-                "⚙️ <b>Tech Stack:</b> Java 21, Spring Boot, PostgreSQL, Telegram API\n\n" +
-                "💡 Questions? Use /support!" :
-                "🤖 <b>О боте WorldAtlas</b>\n\n" +
-                "👨‍💻 <b>Создатель:</b> @BobrArbuz\n\n" +
-                "📅 <b>История и ключевые даты:</b>\n" +
-                "• 🚀 Начало разработки бота: 15 мая 2026\n" +
-                "• 📱 Запуск Мини-приложения: 26 августа 2026\n" +
-                "• ☁️ Переезд на Render: 5 сентября 2026\n" +
-                "• 🌍 Добавлена первая база городов: 13 октября 2026\n" +
-                "• 🌐 Сайт с городами и погодой: 16 октября 2026\n" +
-                "• 📸 Фото достопримечательностей (Wikipedia API): 5 декабря 2026\n\n" +
-                "• 📸 Фото достопримечательностей (Wikipedia API): 5 декабря 2026\n\n" +
-                "🌐 <b>Источники данных:</b> OpenWeatherMap, TimeAPI.io\n" +
-                "⚙️ <b>Технологии:</b> Java 21, Spring Boot, PostgreSQL, Telegram API\n\n" +
-                "💡 Вопросы? Пишите /support!";
+            "🤖 <b>About WorldAtlas Bot</b>\n" +
+            "\n" +
+            "👨‍💻 <b>Creator:</b> @BobrArbuz\n" +
+            "\n" +
+            "📅 <b>History:</b>\n" +
+            "• May 15, 2026 — development started\n" +
+            "• August 26, 2026 — Mini App launched\n" +
+            "• September 5, 2026 — moved to Render\n" +
+            "• October 13, 2026 — first city database\n" +
+            "• October 16, 2026 — cities and weather website\n" +
+            "• December 2026 — Wikipedia photos, Neon database, faster bot\n" +
+            "\n" +
+            "🌐 <b>Data sources:</b>\n" +
+            "• OpenWeatherMap — weather, sunrise and sunset, city search\n" +
+            "• TimeAPI.io and the Java timezone database — time\n" +
+            "• Wikipedia / Wikimedia — photos of cities and places\n" +
+            "• Nager.Date — holidays\n" +
+            "\n" +
+            "⚙️ <b>Under the hood:</b>\n" +
+            "• Java 21, Spring Boot\n" +
+            "• Telegram Bot API and Mini Apps\n" +
+            "• PostgreSQL on Neon — database\n" +
+            "• Render — hosting\n" +
+            "• Caffeine — cache\n" +
+            "• Sentry — error tracking\n" +
+            "\n" +
+            "💡 Questions and ideas: /support" :
+            "🤖 <b>О боте WorldAtlas</b>\n" +
+            "\n" +
+            "👨‍💻 <b>Создатель:</b> @BobrArbuz\n" +
+            "\n" +
+            "📅 <b>История:</b>\n" +
+            "• 15 мая 2026 — начало разработки\n" +
+            "• 26 августа 2026 — запуск мини-приложения\n" +
+            "• 5 сентября 2026 — переезд на Render\n" +
+            "• 13 октября 2026 — первая база городов\n" +
+            "• 16 октября 2026 — сайт с городами и погодой\n" +
+            "• декабрь 2026 — фото из Wikipedia, база Neon, ускорение бота\n" +
+            "\n" +
+            "🌐 <b>Откуда данные:</b>\n" +
+            "• OpenWeatherMap — погода, восход и закат, поиск городов\n" +
+            "• TimeAPI.io и база часовых поясов Java — время\n" +
+            "• Wikipedia / Wikimedia — фото городов и мест\n" +
+            "• Nager.Date — праздники\n" +
+            "\n" +
+            "⚙️ <b>Как устроен:</b>\n" +
+            "• Java 21, Spring Boot\n" +
+            "• Telegram Bot API и Mini Apps\n" +
+            "• PostgreSQL на Neon — база данных\n" +
+            "• Render — хостинг\n" +
+            "• Caffeine — кэш\n" +
+            "• Sentry — отслеживание ошибок\n" +
+            "\n" +
+            "💡 Вопросы и идеи: /support";
             sendMsg(chatId, aboutText);
             return;
         }
@@ -712,7 +742,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             logCommandUsage("/home", chatId);
             String homeCity = userService.getHomeCity(chatId);
             if (homeCity != null) {
-                City city = cityService.findCity(homeCity);
+                City city = cityService.homeCity(user);
                 if (city != null) {
                     String displayName = cityService.getCityNameLocalized(city, lang);
                     String countryName = cityService.getCountryLocalized(city, lang);
@@ -726,7 +756,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                     StringBuilder sb = new StringBuilder();
                     sb.append("🏠 <b>").append("en".equals(lang) ? "Your Home City" : "Ваш домашний город").append("</b>\n\n");
                     sb.append("🌍 <b>").append(displayName).append("</b>\n");
-                    sb.append("   📍 ").append(countryName).append("\n");
+                    if (countryName != null && !countryName.isEmpty()) sb.append("   📍 ").append(countryName).append("\n");
                     sb.append("   🕐 ").append(timeStr).append(" | 🌐 ").append(utcStr).append("\n\n");
                     sb.append("en".equals(lang) ? "Use /home city to change it." : "Используйте /home город чтобы изменить.");
                     sendMsg(chatId, sb.toString());
@@ -777,7 +807,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 return;
             }
             
-            City city1 = cityService.findCity(homeCity);
+            City city1 = cityService.homeCity(user);
             if (city1 == null) {
                 sendMsg(chatId, "en".equals(lang) ?
                     "❌ Home city not found in database." :
@@ -892,52 +922,86 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
 
         if (text.equals("/help") || text.equals("📖 Помощь") || text.equals("📖 Help")) {
             String helpText = "en".equals(lang) ?
-                "📖 <b>WorldAtlas Bot Help</b>\n\n" +
-                "<b>Main commands:</b>\n" +
-                "• /start - Restart bot\n" +
-                "• /search_city - Find a city\n" +
-                "• /view_favorites - Your favorite cities\n" +
-                "• /download - Download the app\n" +
-                "• /lang - Change language\n" +
-                "• /help - This help message\n" +
-                "• /cancel - Cancel current action\n" +
-                "• /worldclock - World clock\n" +
-                "• /home city - Set home city\n\n" +
-                "<b>Custom cities:</b>\n" +
-                "• /create_custom - Create custom city\n" +
-                "• /list_custom - List your custom cities\n" +
-                "• /delete_custom - Delete custom city\n" +
-                "• /change_UTC_custom name - Change timezone\n" +
-                "• /change_name_custom name - Rename city\n\n" +
-                "<b>Other:</b>\n" +
-                "• /convert city1 city2 time - Time converter\n" +
-                "• /diff city1 city2 - Time difference\n" +
-                "• /remind - Create reminder\n\n" +
-                "<b>Inline mode:</b>\n" +
-                "Use @" + botUsername + " in any chat to search for cities" :
-                "📖 <b>Помощь по боту WorldAtlas</b>\n\n" +
-                "<b>Основные команды:</b>\n" +
-                "• /start - Запустить бота\n" +
-                "• /search_city - Найти город\n" +
-                "• /view_favorites - Ваши избранные города\n" +
-                "• /download - Скачать приложение\n" +
-                "• /lang - Сменить язык\n" +
-                "• /help - Эта справка\n" +
-                "• /worldclock - Мировые часы\n" +
-                "• /cancel - Отменить действие\n" +
-                "• /home город - Задать домашний город\n\n" +
-                "<b>Пользовательские города:</b>\n" +
-                "• /create_custom - создать пользовательский город\n" +
-                "• /list_custom - список ваших пользовательских городов\n" +
-                "• /delete_custom - удалить пользовательский город\n" +
-                "• /change_UTC_custom имя - Изменить часовой пояс\n" +
-                "• /change_name_custom имя - Переименовать город\n\n" +
-                "<b>Дополнительно:</b>\n" +
-                "• /convert город1 город2 время - Конвертер времени\n" +
-                "• /diff город1 город2 - Разница во времени\n" +
-                "• /remind - создать напоминалку\n\n" +
-                "<b>Inline режим:</b>\n" +
-                "Используйте @" + botUsername + " в любом чате для поиска городов";
+            "📖 <b>WorldAtlas Bot Help</b>\n" +
+            "\n" +
+            "Just send a city name: you get its time, date, weather, photos and the difference from your home city.\n" +
+            "\n" +
+            "<b>Cities:</b>\n" +
+            "• /search_city — find a city\n" +
+            "• /view_favorites — favorites\n" +
+            "• /home city — set home city\n" +
+            "• /worldclock — world clock\n" +
+            "• /weather city — weather\n" +
+            "\n" +
+            "<b>Time:</b>\n" +
+            "• /convert city1 city2 time — converter\n" +
+            "• /diff city1 city2 — time difference\n" +
+            "• /compare — compare cities\n" +
+            "• /meeting city1, city2 — plan a meeting\n" +
+            "• /remind — create a reminder\n" +
+            "• /remind_list — my reminders\n" +
+            "• /delete_remind — delete a reminder\n" +
+            "\n" +
+            "<b>Custom cities:</b>\n" +
+            "• /create_custom — create\n" +
+            "• /list_custom — list\n" +
+            "• /delete_custom — delete\n" +
+            "• /change_UTC_custom name — change timezone\n" +
+            "• /change_name_custom name — rename\n" +
+            "\n" +
+            "<b>Other:</b>\n" +
+            "• /settings — settings\n" +
+            "• /lang — language\n" +
+            "• /download — the app\n" +
+            "• /export — my data\n" +
+            "• /support — contact support\n" +
+            "• /donate — support the project\n" +
+            "• /about — about the bot\n" +
+            "• /cancel — cancel current action\n" +
+            "\n" +
+            "📱 <b>Mini App:</b> the \"WorldAtlas\" button next to the message field. Set your home city and its timezone in the profile.\n" +
+            "\n" +
+            "🔎 <b>Inline mode:</b> @" + botUsername + " in any chat" :
+            "📖 <b>Помощь по боту WorldAtlas</b>\n" +
+            "\n" +
+            "Просто напишите название города: бот пришлёт время, дату, погоду, фото и разницу с домашним городом.\n" +
+            "\n" +
+            "<b>Города:</b>\n" +
+            "• /search_city — найти город\n" +
+            "• /view_favorites — избранное\n" +
+            "• /home город — задать домашний город\n" +
+            "• /worldclock — мировые часы\n" +
+            "• /weather город — погода\n" +
+            "\n" +
+            "<b>Время:</b>\n" +
+            "• /convert город1 город2 время — конвертер\n" +
+            "• /diff город1 город2 — разница во времени\n" +
+            "• /compare — сравнить города\n" +
+            "• /meeting город1, город2 — подобрать время встречи\n" +
+            "• /remind — создать напоминание\n" +
+            "• /remind_list — мои напоминания\n" +
+            "• /delete_remind — удалить напоминание\n" +
+            "\n" +
+            "<b>Свои города:</b>\n" +
+            "• /create_custom — создать\n" +
+            "• /list_custom — список\n" +
+            "• /delete_custom — удалить\n" +
+            "• /change_UTC_custom имя — изменить часовой пояс\n" +
+            "• /change_name_custom имя — переименовать\n" +
+            "\n" +
+            "<b>Прочее:</b>\n" +
+            "• /settings — настройки\n" +
+            "• /lang — язык\n" +
+            "• /download — приложение\n" +
+            "• /export — мои данные\n" +
+            "• /support — написать в поддержку\n" +
+            "• /donate — поддержать проект\n" +
+            "• /about — о боте\n" +
+            "• /cancel — отменить действие\n" +
+            "\n" +
+            "📱 <b>Мини-приложение:</b> кнопка «WorldAtlas» рядом с полем ввода. Домашний город и его часовой пояс задаются в профиле.\n" +
+            "\n" +
+            "🔎 <b>Inline-режим:</b> @" + botUsername + " в любом чате";
             sendMsg(chatId, helpText);
             return;
         }
@@ -2246,42 +2310,6 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             if (state.equals(STATE_WAITING_CITY)) {
                 userStates.remove(chatId);
         
-        // ========== КОМАНДА /about ==========
-        if (text.equals("/about") || text.equals("/info") || text.equals("ℹ️ О боте") || text.equals("ℹ️ About")) {
-            String aboutText = "en".equals(lang) ?
-                "🤖 <b>About WorldAtlas Bot</b>\n\n" +
-                "👨‍💻 <b>Creator:</b> @BobrArbuz\n\n" +
-                "🌐 <b>Data Sources:</b>\n" +
-                "• 🌤️ Weather & Geocoding: OpenWeatherMap API\n" +
-                "• 🕐 Timezones: TimeAPI.io / Java Timezone DB\n" +
-                "• 💬 Interface: Telegram Bot API\n\n" +
-                "⚙️ <b>Tech Stack:</b>\n" +
-                "• Java 21 + Spring Boot\n" +
-                "• PostgreSQL (Neon)\n" +
-                "• Hosting: Render\n\n" +
-                "💡 Questions or suggestions? Use /support!" :
-                "🤖 <b>О боте WorldAtlas</b>\n\n" +
-                "👨‍💻 <b>Создатель:</b> @BobrArbuz\n\n" +
-                "🌐 <b>Источники данных:</b>\n" +
-                "• 🌤️ Погода и поиск городов: OpenWeatherMap API\n" +
-                "• 🕐 Часовые пояса: TimeAPI.io / Java Timezone DB\n" +
-                "• 💬 Интерфейс: Telegram Bot API\n\n" +
-                "⚙️ <b>Технологии:</b>\n" +
-                "• Java 21 + Spring Boot\n" +
-                "• PostgreSQL (Neon)\n" +
-                "• Хостинг: Render\n\n" +
-                "💡 Последние обновления:</b>\n" +
-                "• 🎧 Ранг поддержки (SUPPORT)\n" +
-                "• 📊 Статистика /stats\n" +
-                "• 📦 Экспорт данных /export\n" +
-                "• 🌍 Mini App с тёмной темой\n" +
-                "• ⭐ Донат через Telegram Stars\n\n" +
-                "💡 Есть вопросы или предложения? Пишите /support!";
-            
-            sendMsg(chatId, aboutText);
-            return;
-        }
-
         City city = cityService.findCity(text);
                 if (city != null) {
                     sendCityCard(chatId, cityService.getCityInfoWithWeather(city, lang, user.getTimeFormat(), user), city.getName(), lang);
@@ -2505,7 +2533,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             List<List<InlineKeyboardButton>> rows = new ArrayList<>();
             
             if (homeCity != null) {
-                City city = cityService.findCity(homeCity);
+                City city = cityService.homeCity(user);
                 if (city != null) {
                     String displayName = cityService.getCityNameLocalized(city, lang);
                     String countryName = cityService.getCountryLocalized(city, lang);
@@ -2518,7 +2546,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                     
                     String text = "🏠 <b>" + ("en".equals(lang) ? "Your Home City" : "Ваш домашний город") + "</b>\n\n" +
                         "🌍 <b>" + displayName + "</b>\n" +
-                        "   📍 " + countryName + "\n" +
+                        (countryName == null || countryName.isEmpty() ? "" : "   📍 " + countryName + "\n") +
                         "   🕐 " + timeStr + " | 🌐 " + utcStr;
                     
                     List<InlineKeyboardButton> row1 = new ArrayList<>();
