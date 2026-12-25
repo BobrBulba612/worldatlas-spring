@@ -204,7 +204,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             SetChatMenuButton menuBtn = new SetChatMenuButton();
             MenuButtonWebApp webAppBtn = MenuButtonWebApp.builder()
                 .text("WorldAtlas")
-                .webAppInfo(new WebAppInfo("https://worldatlas-spring.onrender.com/app/index.html?v=8"))
+                .webAppInfo(new WebAppInfo("https://worldatlas-spring.onrender.com/app/index.html?v=9"))
                 .build();
             menuBtn.setMenuButton(webAppBtn);
             execute(menuBtn);
@@ -908,12 +908,12 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             java.time.ZonedDateTime now1 = java.time.ZonedDateTime.now(zone1);
             int offset1 = zone1.getRules().getOffset(now1.toInstant()).getTotalSeconds();
             int offset2 = zone2.getRules().getOffset(now1.toInstant()).getTotalSeconds();
-            int diffHours = (offset2 - offset1) / 3600;
+            double diffHours = (offset2 - offset1) / 3600.0;
             
             String displayName1 = cityService.getCityNameLocalized(city1, lang);
             String displayName2 = cityService.getCityNameLocalized(city2, lang);
             
-            String diffStr = diffHours >= 0 ? "+" + diffHours : String.valueOf(diffHours);
+            String diffStr = (diffHours >= 0 ? "+" : "") + java.math.BigDecimal.valueOf(diffHours).stripTrailingZeros().toPlainString();
             
             sendMsg(chatId, "en".equals(lang) ?
                 "🕐 Time difference between <b>" + displayName1 + "</b> and <b>" + displayName2 + "</b>: " + diffStr + " hours" :
@@ -1780,7 +1780,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             java.time.ZoneId z2 = java.time.ZoneId.of(city2.getTimezone());
             java.time.ZonedDateTime t1 = java.time.ZonedDateTime.now(z1);
             java.time.ZonedDateTime t2 = java.time.ZonedDateTime.now(z2);
-            long diffMinutes = java.time.Duration.between(t2, t1).toMinutes();
+            long diffMinutes = (t1.getOffset().getTotalSeconds() - t2.getOffset().getTotalSeconds()) / 60;
             String n1 = cityService.getCityNameLocalized(city1, lang);
             String n2 = cityService.getCityNameLocalized(city2, lang);
             String tf = user.getTimeFormat();

@@ -55,16 +55,8 @@ public class WebAppController {
 
 
     private java.time.ZoneId zoneOf(String tz) {
-        if (tz == null || tz.trim().isEmpty()) return java.time.ZoneId.of("UTC");
-        String t = tz.trim();
-        try { return java.time.ZoneId.of(t); } catch (Exception ignored) {}
-        try {
-            String u = t.toUpperCase().replace("UTC", "").replace("GMT", "").trim();
-            if (u.matches("-?\\d{1,2}")) u = (u.startsWith("-") ? "" : "+") + u + ":00";
-            if (u.isEmpty()) return java.time.ZoneId.of("UTC");
-            if (!u.startsWith("+") && !u.startsWith("-")) u = "+" + u;
-            return java.time.ZoneId.ofOffset("UTC", java.time.ZoneOffset.of(u));
-        } catch (Exception e) { return java.time.ZoneId.of("UTC"); }
+        java.time.ZoneId zone = com.worldatlas.bot.service.TimeZones.parse(tz);
+        return zone != null ? zone : java.time.ZoneId.of("UTC");
     }
 
     private String langOf(Long chatId) {
@@ -555,8 +547,8 @@ public class WebAppController {
             }
         }
         List<Map<String, String>> items = new ArrayList<>();
-        found.forEach((url, title) -> items.add(Map.of("title", title,
-            "image", "/api/img?u=" + java.net.URLEncoder.encode(url, StandardCharsets.UTF_8))));
+        found.forEach((url, title) -> items.add(Map.of("title", title, "image", url,
+            "proxy", "/api/img?u=" + java.net.URLEncoder.encode(url, StandardCharsets.UTF_8))));
         out.put("ok", true);
         out.put("items", items);
         return out;

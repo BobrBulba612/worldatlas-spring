@@ -63,7 +63,10 @@ public class ImageProxyController {
             HttpResponse<java.io.InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
             try (java.io.InputStream body = response.body()) {
                 String type = response.headers().firstValue("Content-Type").orElse("");
-                if (response.statusCode() != 200 || !type.matches("image/(jpeg|png|webp|gif)")) return null;
+                if (response.statusCode() != 200 || !type.matches("image/(jpeg|png|webp|gif)")) {
+                    System.out.println("⚠️ Image proxy: " + response.statusCode() + " " + type + " " + url);
+                    return null;
+                }
                 byte[] data = body.readNBytes(MAX_BYTES + 1);
                 return data.length > MAX_BYTES ? null : new Picture(data, type);
             }
@@ -71,6 +74,7 @@ public class ImageProxyController {
             Thread.currentThread().interrupt();
             return null;
         } catch (Exception e) {
+            System.out.println("⚠️ Image proxy: " + e.getMessage() + " " + url);
             return null;
         }
     }
