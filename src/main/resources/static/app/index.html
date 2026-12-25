@@ -32,8 +32,8 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--tx);height:100vh;overflow:hidden;transition:background .3s,color .3s}
 #viewport{height:calc(100vh - 58px);overflow:hidden;position:relative}
-#track{display:flex;height:100%;width:500%;transition:transform .35s cubic-bezier(.25,.1,.25,1)}
-.page{width:20%;height:100%;overflow-y:auto;padding:16px;-webkit-overflow-scrolling:touch}
+#track{display:flex;height:100%;width:600%;transition:transform .35s cubic-bezier(.25,.1,.25,1)}
+.page{width:16.6667%;box-sizing:border-box;height:100%;overflow-y:auto;padding:16px;-webkit-overflow-scrolling:touch}
 .nav{position:fixed;bottom:0;left:0;right:0;height:58px;background:var(--card);border-top:1px solid var(--bd);display:flex;z-index:50}
 .ni{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;color:var(--hint);cursor:pointer;transition:color .2s,transform .15s}
 .ni:active{transform:scale(.9)}
@@ -117,6 +117,20 @@ body.darkblue{--bg:#0a141c;--card:#12202c;--tx:#d2e8ff;--hint:#7fa8c9;--bd:#1e34
 body.darkindigo{--bg:#0e0e1c;--card:#18182c;--tx:#dcdcff;--hint:#8a8ac9;--bd:#2a2a4a;--ac:#7c7cff;--dg:#ff8a80;--ok:#5fd38a}
 body.darkviolet{--bg:#160a1c;--card:#24122c;--tx:#f0d6ff;--hint:#b07fc9;--bd:#3c1e4a;--ac:#c060ff;--dg:#ff8a80;--ok:#5fd38a}
 
+#p5{display:flex;flex-direction:column;overflow:hidden;padding:0}
+.chead{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--bd);font-weight:600}
+.cbody{flex:1;overflow-y:auto;padding:12px 16px;-webkit-overflow-scrolling:touch}
+.cbody .card{margin-bottom:8px;overflow:hidden}
+.bub{max-width:80%;padding:8px 12px;border-radius:14px;background:var(--card);border:1px solid var(--bd);margin-bottom:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;width:fit-content}
+.bub.me{margin-left:auto;background:var(--ac);border-color:var(--ac);color:#fff}
+.bub small{display:block;opacity:.7;font-size:11px;margin-top:3px}
+.bub img{display:block;max-width:100%;max-height:260px;border-radius:10px;cursor:pointer;min-width:120px;min-height:60px}
+.cbar{display:flex;gap:8px;align-items:flex-end;padding:8px 12px;border-top:1px solid var(--bd)}
+.cbar textarea{flex:1;min-width:0;resize:none;padding:10px 12px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-size:16px;outline:none}
+.cprev{display:none;align-items:center;gap:10px;padding:6px 12px}
+.cprev img{height:56px;border-radius:8px}
+#ov_img img{max-width:100%;max-height:92vh;border-radius:10px}
+
 /* Smooth card entrance */
 .card { animation: fadeInUp .3s ease-out; }
 @keyframes fadeInUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
@@ -153,7 +167,7 @@ body.darkviolet{--bg:#160a1c;--card:#24122c;--tx:#f0d6ff;--hint:#b07fc9;--bd:#3c
 <div class="sec" id="s_rem"></div>
 <div class="card"><div class="cs" id="prem">-</div><div class="fa"><button class="btn sm" id="b_rem"></button><button class="btn sm dg" id="b_remdel"></button></div></div>
 <div class="sec" id="s_sup"></div>
-<div class="card"><textarea class="inp" id="suptext" rows="3"></textarea><button class="btn w" id="b_sup"></button><div id="suplist" style="margin-top:10px"></div></div>
+<button class="btn w" id="b_sup"></button>
 </div>
 
 <div class="page" id="p3">
@@ -178,6 +192,14 @@ body.darkviolet{--bg:#160a1c;--card:#24122c;--tx:#f0d6ff;--hint:#b07fc9;--bd:#3c
 <button class="btn w" id="b_rem2"></button>
 </div>
 
+<div class="page" id="p5">
+<div class="chead"><button class="btn sm gy" id="c_back" style="display:none">&#8592;</button><span id="c_title"></span></div>
+<div class="cbody" id="c_body"></div>
+<div class="cprev" id="c_prev"><img id="c_previmg" alt=""><button class="btn sm dg" id="c_prevx">&#10005;</button></div>
+<div class="cbar" id="c_bar"><button class="btn gy" id="c_attach">&#128247;</button><textarea id="c_text" rows="1" maxlength="1000"></textarea><button class="btn" id="c_send">&#10148;</button></div>
+<input type="file" id="c_file" accept="image/*" hidden>
+</div>
+
 <div class="page" id="p4">
 <div class="sec" id="s_adm"></div>
 <div id="admbox"></div>
@@ -190,8 +212,11 @@ body.darkviolet{--bg:#160a1c;--card:#24122c;--tx:#f0d6ff;--hint:#b07fc9;--bd:#3c
 <div class="ni" data-p="1"><i>&#11088;</i><span data-k="n1"></span></div>
 <div class="ni" data-p="2"><i>&#128100;</i><span data-k="n2"></span></div>
 <div class="ni" data-p="3"><i>&#9881;&#65039;</i><span data-k="n3"></span></div>
+<div class="ni" data-p="5"><i>&#128172;</i><span data-k="n5"></span></div>
 <div class="ni" data-p="4" style="display:none"><i>&#128272;</i><span data-k="n4"></span></div>
 </div>
+
+<div class="ov" id="ov_img"><img id="c_full" alt=""></div>
 
 <div class="ov" id="ov_city"><div class="mo">
 <div class="ct" id="mc_name"></div><div class="cs" id="mc_sub"></div>
@@ -237,7 +262,7 @@ var tg=window.Telegram.WebApp;tg.ready();tg.expand();
 var S={},page=0,theme=localStorage.getItem("wa_theme")||"light",curCity=null;
 document.body.className=theme;
 var L={
-ru:{n0:"\u0413\u043b\u0430\u0432\u043d\u0430\u044f",n1:"\u0418\u0437\u0431\u0440\u0430\u043d\u043d\u043e\u0435",n2:"\u041f\u0440\u043e\u0444\u0438\u043b\u044c",n3:"\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438",n4:"\u0410\u0434\u043c\u0438\u043d",
+ru:{n0:"\u0413\u043b\u0430\u0432\u043d\u0430\u044f",n1:"\u0418\u0437\u0431\u0440\u0430\u043d\u043d\u043e\u0435",n2:"\u041f\u0440\u043e\u0444\u0438\u043b\u044c",n3:"\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438",n5:"\u0427\u0430\u0442",chats:"Все чаты",waiting:"ждёт ответа",sup_title:"Поддержка",sup_open:"Открыть чат с поддержкой",imgfail:"Не удалось обработать картинку",n4:"\u0410\u0434\u043c\u0438\u043d",
 q:"\ud83d\udd0d \u041f\u043e\u0438\u0441\u043a: London, \u041c\u043e\u0441\u043a\u0432\u0430...",
 empty:"\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u043d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 \u0433\u043e\u0440\u043e\u0434\u0430",
 searching:"\u041f\u043e\u0438\u0441\u043a...",nf:"\u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e",err:"\u041e\u0448\u0438\u0431\u043a\u0430",
@@ -249,7 +274,7 @@ s_rem:"\u23f0 \u041d\u0430\u043f\u043e\u043c\u0438\u043d\u0430\u043b\u043a\u0430
 notset:"\u041d\u0435 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u043e",tapset:"\u041d\u0430\u0436\u043c\u0438\u0442\u0435, \u0447\u0442\u043e\u0431\u044b \u0438\u0437\u043c\u0435\u043d\u0438\u0442\u044c",
 rem_set:"\u041d\u0430\u0441\u0442\u0440\u043e\u0438\u0442\u044c",rem_del:"\u0423\u0434\u0430\u043b\u0438\u0442\u044c",
 sup_ph:"\u0412\u0430\u0448\u0435 \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435 \u0440\u0430\u0437\u0440\u0430\u0431\u043e\u0442\u0447\u0438\u043a\u0443...",sup_send:"\u041e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c",
-sup_ok:"\u2705 \u041e\u0442\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u043e",sup_rl:"\u23f3 \u041f\u043e\u0434\u043e\u0436\u0434\u0438\u0442\u0435 \u043f\u0435\u0440\u0435\u0434 \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0438\u043c",
+sup_ok:"\u2705 \u041e\u0442\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u043e",sup_rl:"Не больше 2 сообщений в минуту. Подождите немного.",
 sup_nomsg:"\u0421\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0439 \u043f\u043e\u043a\u0430 \u043d\u0435\u0442",sup_reply:"\u041e\u0442\u0432\u0435\u0442",
 s_main:"\u2699\ufe0f \u041e\u0441\u043d\u043e\u0432\u043d\u044b\u0435",s_card:"\ud83c\udfa8 \u041a\u0430\u0440\u0442\u043e\u0447\u043a\u0430 \u0433\u043e\u0440\u043e\u0434\u0430",
 l_lang:"\ud83c\udf10 \u042f\u0437\u044b\u043a",l_fmt:"\ud83d\udd50 \u0424\u043e\u0440\u043c\u0430\u0442",l_theme:"\ud83c\udf19 \u0422\u0435\u043c\u0430",
@@ -268,12 +293,12 @@ mr1:"\u0413\u043e\u0440\u043e\u0434",mr2:"\u0412\u0440\u0435\u043c\u044f (\u0427
 ok:"\u2705 \u0413\u043e\u0442\u043e\u0432\u043e",fail:"\u274c \u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c",fill:"\u0417\u0430\u043f\u043e\u043b\u043d\u0438\u0442\u0435 \u043f\u043e\u043b\u044f",
 fromhome:"\u043e\u0442 \u0434\u043e\u043c\u0430",legend:"\u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u043d\u0430 \u0444\u043e\u0442\u043e \u0438\u043b\u0438 \u0434\u043e\u0431\u0430\u0432\u044c\u0442\u0435 \u0433\u043e\u0440\u043e\u0434 \u0432 \u0438\u0437\u0431\u0440\u0430\u043d\u043d\u043e\u0435",
 view:"\ud83d\udd52 \u0412\u0440\u0435\u043c\u044f"},
-en:{n0:"Home",n1:"Favorites",n2:"Profile",n3:"Settings",n4:"Admin",
+en:{n0:"Home",n1:"Favorites",n2:"Profile",n3:"Settings",n4:"Admin",n5:"Chat",chats:"All chats",waiting:"waiting",sup_title:"Support",sup_open:"Open support chat",imgfail:"Could not process the image",
 q:"\ud83d\udd0d Search: London, Moscow...",empty:"Enter a city name",searching:"Searching...",nf:"Nothing found",err:"Error",
 s_fav:"\u2b50 Favorites",s_cus:"\ud83d\udccd My cities",nofav:"Empty. Add a city from search",nocus:"No custom cities",addcus:"+ Create city",
 s_prof:"\ud83d\udc64 Profile",s_home:"\ud83c\udfe0 Home city",s_rem:"\u23f0 Reminder",s_sup:"\ud83d\udcac Support",
 notset:"Not set",tapset:"Tap to change",rem_set:"Configure",rem_del:"Delete",
-sup_ph:"Your message to developer...",sup_send:"Send",sup_ok:"\u2705 Sent",sup_rl:"\u23f3 Please wait before next message",sup_nomsg:"No messages yet",sup_reply:"Reply",
+sup_ph:"Your message to developer...",sup_send:"Send",sup_ok:"\u2705 Sent",sup_rl:"No more than 2 messages per minute. Please wait.",sup_nomsg:"No messages yet",sup_reply:"Reply",
 s_main:"\u2699\ufe0f General",s_card:"\ud83c\udfa8 City card",l_lang:"\ud83c\udf10 Language",l_fmt:"\ud83d\udd50 Format",l_theme:"\ud83c\udf19 Theme",
 l_hc:"\ud83c\udfe0 Home comparison",l_wt:"\ud83c\udf24\ufe0f Weather",l_sr:"\ud83c\udf05 Sunrise/Sunset",l_lm:"\ud83d\udcf8 Landmarks",
 th_l:"Light",th_d:"Dark",s_adm:"\ud83d\udd10 Admin panel",noacc:"\ud83d\udd12 MODERATOR rank required",
@@ -311,7 +336,7 @@ E("s_home2").textContent=T("s_home");E("s_cus2").textContent=T("s_cus");E("s_rem
 E("q").placeholder=T("q");
 E("b_addcus").textContent=T("addcus");E("b_addcus2").textContent=T("addcus");
 E("b_rem").textContent=T("rem_set");E("b_rem2").textContent=T("rem_set");E("b_remdel").textContent=T("rem_del");
-E("b_sup").textContent=T("sup_send");E("suptext").placeholder=T("sup_ph");
+E("b_sup").textContent=T("sup_open");
 E("b_theme").textContent=themeName();
 E("b_lang").textContent=(S.lang||"ru")==="ru"?"RU":"EN";
 E("b_fmt").textContent=(S.timeFormat||"24")==="24"?"24h":"12h";
@@ -334,24 +359,27 @@ function syncUI(){applyLang();setTog("showHomeComparison",S.showHomeComparison!=
 document.querySelector('.ni[data-p="4"]').style.display=rk(S.role)>0?"":"none";}
 async function loadState(){try{S=await GET("/api/state");if(S.error)return;syncUI();}catch(e){}}
 
-function go(p){if(p===4&&rk(S.role)<1)return;page=p;E("track").style.transform="translateX(-"+(p*20)+"%)";
+var ORDER=[0,1,2,3,5,4];
+function step(d){var n=ORDER[ORDER.indexOf(page)+d];if(n!==undefined)go(n);}
+function go(p){if(p===4&&rk(S.role)<1)return;page=p;E("track").style.transform="translateX(-"+(ORDER.indexOf(p)*100/6)+"%)";
 document.querySelectorAll(".ni").forEach(function(n){n.classList.toggle("on",+n.dataset.p===p);});
 if(p===1){renderFavs();renderCustom();}
-if(p===2){renderProfile();renderSupport();}
+if(p===2)renderProfile();
+if(p===5)openChatPage();
 if(p===4)renderAdmin();}
 document.querySelectorAll(".ni").forEach(function(n){n.addEventListener("click",function(){go(+this.dataset.p);});});
 
 document.addEventListener("keydown",function(e){
 if(e.target&&(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA"))return;
-if(e.key==="ArrowRight"&&page<4)go(page+1);
-if(e.key==="ArrowLeft"&&page>0)go(page-1);});
+if(e.key==="ArrowRight")step(1);
+if(e.key==="ArrowLeft")step(-1);});
 var sx=0,sy=0,sw=false;
 E("viewport").addEventListener("touchstart",function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY;sw=true;},{passive:true});
 E("viewport").addEventListener("touchend",function(e){
 if(!sw)return;sw=false;
 var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
 if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){
-if(dx<0&&page<4)go(page+1);else if(dx>0&&page>0)go(page-1);}
+step(dx<0?1:-1);}
 },{passive:true});
 
 var tmr;
@@ -491,18 +519,80 @@ if(r.ok){S.reminder=r.reminder;await loadState();E("ov_rem").classList.remove("s
 E("b_remdel").onclick=async function(){
 await POST("/api/reminders/delete",{});await loadState();alert(T("ok"));};
 
-async function renderSupport(){
-try{var arr=await GET("/api/support");var el=E("suplist");
-if(!arr||!arr.length){el.innerHTML='<div class="cs">'+T("sup_nomsg")+"</div>";return;}
-var h="";for(var i=0;i<arr.length;i++){var m=arr[i];
-h+='<div class="msg">'+esc(m.text)+(m.answered&&m.reply?'<div class="rep"><b>'+T("sup_reply")+":</b> "+esc(m.reply)+"</div>":"")+"</div>";}
-el.innerHTML=h;}catch(e){}}
-E("b_sup").onclick=async function(){
-var t=E("suptext").value.trim();
-if(!t){alert(T("fill"));return;}
-var r=await POST("/api/support",{text:t});
-if(r.ok){E("suptext").value="";alert(T("sup_ok"));renderSupport();}
-else alert(r.error==="rate_limit"?T("sup_rl"):T("fail"));};
+var C={staff:false,chatId:null,name:"",last:0,image:null,seq:0,busy:false,open:false,pics:{}};
+E("b_sup").onclick=function(){go(5);};
+function chatReset(){C.last=0;C.seq++;C.busy=false;E("c_body").innerHTML="";}
+async function openChatPage(){
+var seq=C.seq;
+try{var r=await POST("/api/chat/list",{});if(seq!==C.seq||!r.ok){if(!r.ok)E("c_body").innerHTML='<div class="em">'+T("err")+"</div>";return;}
+C.staff=r.staff;
+if(!C.staff){C.chatId=null;showDialog(T("sup_title"));return;}
+if(C.open){showDialog(C.name);return;}
+showList(r.chats);}catch(e){E("c_body").innerHTML='<div class="em">'+T("err")+"</div>";}}
+function showList(chats){
+C.open=false;E("c_title").textContent=T("chats");E("c_back").style.display="none";E("c_bar").style.display="none";clearImage();
+var box=E("c_body");box.innerHTML="";
+if(!chats.length){box.innerHTML='<div class="em">'+T("sup_nomsg")+"</div>";return;}
+chats.forEach(function(c){var d=document.createElement("div");d.className="card tap";
+d.innerHTML='<div class="ct">'+esc(c.name)+(c.staff?"":'<span class="bd admin">'+T("waiting")+"</span>")+'</div><div class="cs">'+esc((c.image?"\ud83d\uddbc ":"")+c.text.slice(0,80))+" \u00b7 "+esc(when(c.time))+"</div>";
+d.onclick=function(){C.chatId=c.chatId;C.name=c.name;C.open=true;E("c_text").value="";clearImage();showDialog(c.name);};
+box.appendChild(d);});}
+function showDialog(title){
+E("c_title").textContent=title;E("c_back").style.display=C.staff?"":"none";E("c_bar").style.display="flex";
+E("c_text").placeholder=T("sup_ph");chatReset();loadMessages(true);}
+E("c_back").onclick=function(){C.open=false;chatReset();openChatPage();};
+function when(t){var d=new Date(t);return d.toLocaleDateString(S.lang==="en"?"en":"ru",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString(S.lang==="en"?"en":"ru",{hour:"2-digit",minute:"2-digit"});}
+async function loadMessages(first){
+if(C.busy)return;C.busy=true;var seq=C.seq;
+try{var r=await POST("/api/chat/messages",{chatId:C.chatId,after:C.last});
+if(seq!==C.seq)return;
+if(r.ok){r.messages.forEach(addMessage);
+if(first&&!r.messages.length)E("c_body").innerHTML='<div class="em">'+T("sup_nomsg")+"</div>";}}catch(e){}
+if(seq===C.seq)C.busy=false;}
+function addMessage(m){
+if(m.id<=C.last)return;C.last=m.id;
+var box=E("c_body"),em=box.querySelector(".em");if(em)em.remove();
+var bottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+var d=document.createElement("div"),mine=m.staff===C.staff;d.className="bub"+(mine?" me":"");
+if(m.image){var img=document.createElement("img");img.alt="";d.appendChild(img);loadImage(m.id,img);
+img.onload=function(){if(bottom)box.scrollTop=box.scrollHeight;};
+img.onclick=function(){if(img.src){E("c_full").src=img.src;E("ov_img").classList.add("show");}};}
+if(m.text){var t=document.createElement("div");t.textContent=m.text;d.appendChild(t);}
+var s=document.createElement("small");s.textContent=(!mine&&m.staff?T("sup_title")+" \u00b7 ":"")+when(m.time);d.appendChild(s);
+box.appendChild(d);if(bottom||mine)box.scrollTop=box.scrollHeight;}
+async function loadImage(id,img){
+if(C.pics[id]){img.src=C.pics[id];return;}
+try{var r=await POST("/api/chat/image",{id:id});if(r.ok){C.pics[id]=r.data;img.src=r.data;}else img.alt=T("imgfail");}catch(e){img.alt=T("imgfail");}}
+E("ov_img").onclick=function(){this.classList.remove("show");};
+function clearImage(){C.image=null;E("c_file").value="";E("c_prev").style.display="none";}
+E("c_attach").onclick=function(){E("c_file").click();};
+E("c_prevx").onclick=clearImage;
+E("c_file").onchange=function(){
+var f=this.files&&this.files[0];if(!f)return;
+var rd=new FileReader();
+rd.onload=function(){var img=new Image();
+img.onload=function(){var k=Math.min(1,1280/Math.max(img.width,img.height));
+var cv=document.createElement("canvas");cv.width=Math.max(1,Math.round(img.width*k));cv.height=Math.max(1,Math.round(img.height*k));
+var g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,cv.width,cv.height);g.drawImage(img,0,0,cv.width,cv.height);
+C.image=cv.toDataURL("image/jpeg",0.8);E("c_previmg").src=C.image;E("c_prev").style.display="flex";};
+img.onerror=function(){clearImage();alert(T("imgfail"));};
+img.src=rd.result;};
+rd.readAsDataURL(f);};
+E("c_send").onclick=async function(){
+var text=E("c_text").value.trim(),image=C.image,seq=C.seq,btn=this;
+if(!text&&!image)return;
+btn.disabled=true;
+try{var r=await POST("/api/chat/send",{chatId:C.chatId,text:text,image:image});
+if(r.ok){if(seq===C.seq){E("c_text").value="";clearImage();await loadMessages(false);}}
+else alert(T(r.error==="rate_limit"?"sup_rl":r.error==="too_big"||r.error==="bad_image"?"imgfail":"fail"));}
+catch(e){alert(T("fail"));}
+btn.disabled=false;};
+var listTick=0;
+setInterval(async function(){
+if(page!==5||document.hidden)return;
+if(!C.staff||C.open){loadMessages(false);return;}
+if(++listTick%2)return;var seq=C.seq;
+try{var r=await POST("/api/chat/list",{});if(r.ok&&r.staff&&seq===C.seq&&!C.open)showList(r.chats);}catch(e){}},5000);
 
 var THEMES=["light","dark","red","orange","yellow","green","blue","indigo","violet"];
 var TN={light:{ru:"\u0421\u0432\u0435\u0442\u043b\u0430\u044f",en:"Light"},dark:{ru:"\u0422\u0451\u043c\u043d\u0430\u044f",en:"Dark"},red:{ru:"\u041a\u0440\u0430\u0441\u043d\u044b\u0439",en:"Red"},orange:{ru:"\u041e\u0440\u0430\u043d\u0436\u0435\u0432\u044b\u0439",en:"Orange"},yellow:{ru:"\u0416\u0451\u043b\u0442\u044b\u0439",en:"Yellow"},green:{ru:"\u0417\u0435\u043b\u0451\u043d\u044b\u0439",en:"Green"},blue:{ru:"\u0421\u0438\u043d\u0438\u0439",en:"Blue"},indigo:{ru:"\u0418\u043d\u0434\u0438\u0433\u043e",en:"Indigo"},violet:{ru:"\u0424\u0438\u043e\u043b\u0435\u0442\u043e\u0432\u044b\u0439",en:"Violet"}};

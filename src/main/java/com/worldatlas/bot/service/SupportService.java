@@ -1,7 +1,9 @@
 package com.worldatlas.bot.service;
 
+import com.worldatlas.bot.entity.ChatMessage;
 import com.worldatlas.bot.entity.SupportMessage;
 import com.worldatlas.bot.entity.SupportMessage.TicketStatus;
+import com.worldatlas.bot.repository.ChatMessageRepository;
 import com.worldatlas.bot.repository.SupportMessageRepository;
 import org.springframework.stereotype.Service;
 
@@ -13,8 +15,20 @@ public class SupportService {
     
     private final SupportMessageRepository repository;
     
-    public SupportService(SupportMessageRepository repository) {
+    private final ChatMessageRepository chat;
+    
+    public SupportService(SupportMessageRepository repository, ChatMessageRepository chat) {
         this.repository = repository;
+        this.chat = chat;
+    }
+    
+    /** Добавляет сообщение в чат мини-приложения. */
+    public void addToChat(Long chatId, boolean staff, String text) {
+        try {
+            chat.save(new ChatMessage(chatId, staff, text, null));
+        } catch (Exception e) {
+            System.out.println("⚠️ Chat message not saved: " + e.getMessage());
+        }
     }
     
     public boolean canSendMessage(Long chatId) {
@@ -29,7 +43,9 @@ public class SupportService {
         msg.setUsername(username != null ? username : "unknown");
         msg.setText(text);
         msg.setStatus(TicketStatus.NEW);
-        return repository.save(msg);
+        SupportMessage saved = repository.save(msg);
+        addToChat(chatId, false, text);
+        return saved;
     }
     
     public SupportMessage answerMessage(Long messageId, String reply) {
@@ -38,7 +54,9 @@ public class SupportService {
             msg.setAnswered(true);
             msg.setStatus(TicketStatus.RESOLVED);
             msg.setAnsweredAt(LocalDateTime.now());
-            return repository.save(msg);
+            SupportMessage saved = repository.save(msg);
+            addToChat(msg.getChatId(), true, reply);
+            return saved;
         }).orElse(null);
     }
     

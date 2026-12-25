@@ -153,6 +153,9 @@ public class AdminController {
         return out;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.worldatlas.bot.service.SupportService supportService;
+
     @PostMapping("/support/reply")
     public Map<String, Object> reply(@RequestBody Map<String, Object> b) {
         Map<String, Object> out = new HashMap<>();
@@ -165,9 +168,7 @@ public class AdminController {
         com.worldatlas.bot.entity.SupportMessage m =
             em.find(com.worldatlas.bot.entity.SupportMessage.class, mid);
         if (m == null) { out.put("ok", false); return out; }
-        m.setAdminReply(text.trim());
-        m.setAnswered(true);
-        em.merge(m);
+        supportService.answerMessage(mid, text.trim());
         try {
             com.worldatlas.bot.bot.WorldAtlasBot bot = com.worldatlas.bot.config.BotConfig.getBot();
             if (bot != null) {

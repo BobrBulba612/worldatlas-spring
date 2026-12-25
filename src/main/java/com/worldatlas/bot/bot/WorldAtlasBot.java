@@ -204,7 +204,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             SetChatMenuButton menuBtn = new SetChatMenuButton();
             MenuButtonWebApp webAppBtn = MenuButtonWebApp.builder()
                 .text("WorldAtlas")
-                .webAppInfo(new WebAppInfo("https://worldatlas-spring.onrender.com/app/index.html?v=6"))
+                .webAppInfo(new WebAppInfo("https://worldatlas-spring.onrender.com/app/index.html?v=7"))
                 .build();
             menuBtn.setMenuButton(webAppBtn);
             execute(menuBtn);
@@ -486,6 +486,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                         userMsg.setParseMode("Markdown");
                         userMsg.setReplyMarkup(getMainMenuKeyboard(userLang));
                         execute(userMsg);
+                        if (targetUser != null) supportService.addToChat(targetChatId, true, replyText);
                         
                         sendMsg(chatId, "✅ Ответ отправлен пользователю " + targetChatId);
                         return;

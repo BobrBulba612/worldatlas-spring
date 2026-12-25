@@ -1,0 +1,246 @@
+package com.worldatlas.bot.controller;
+
+import com.worldatlas.bot.bot.WorldAtlasBot;
+import com.worldatlas.bot.config.BotConfig;
+import com.worldatlas.bot.entity.ChatMessage;
+import com.worldatlas.bot.entity.User;
+import com.worldatlas.bot.repository.ChatMessageRepository;
+import com.worldatlas.bot.repository.UserRepository;
+import com.worldatlas.bot.service.TelegramAuth;
+import com.worldatlas.bot.service.UserService;
+import org.springframework.web.bind.annotation.*;
+import org.telegram.telegrambots.meta.api.methods.GetFile;
+import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
+import org.telegram.telegrambots.meta.api.methods.send.SendPhoto;
+import org.telegram.telegrambots.meta.api.objects.InputFile;
+import org.telegram.telegrambots.meta.api.objects.Message;
+
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** Чат поддержки мини-приложения. Обычный пользователь видит только свой диалог. */
+@RestController
+@RequestMapping("/api/chat")
+public class ChatController {
+    private static final int PER_MINUTE = 2;
+    private static final int MAX_TEXT = 1000;
+    private static final int MAX_IMAGE_BASE64 = 4_000_000;
+
+    private final TelegramAuth auth;
+    private final UserService userService;
+    private final UserRepository users;
+    private final ChatMessageRepository messages;
+    private final Map<Long, Deque<Long>> recent = new ConcurrentHashMap<>();
+
+    public ChatController(TelegramAuth auth, UserService userService,
+                          UserRepository users, ChatMessageRepository messages) {
+        this.auth = auth;
+        this.userService = userService;
+        this.users = users;
+        this.messages = messages;
+    }
+
+    private User me(Map<String, Object> body) {
+        Long chatId = auth.verify((String) body.get("initData"));
+        return chatId == null ? null : userService.getUser(chatId);
+    }
+
+    private static boolean isStaff(User u) {
+        return u.getRole() == User.Role.OWNER || u.getRole() == User.Role.SUPPORT
+            || UserService.MAIN_ADMIN_ID.equals(u.getChatId());
+    }
+
+    private static Long number(Object value) {
+        return value instanceof Number n ? n.longValue() : null;
+    }
+
+    private static Map<String, Object> fail(String error) {
+        return Map.of("ok", false, "error", error);
+    }
+
+    private static Map<String, Object> json(ChatMessage m) {
+        Map<String, Object> out = new HashMap<>();
+        out.put("id", m.getId());
+        out.put("staff", m.isStaff());
+        out.put("text", m.getText() == null ? "" : m.getText());
+        out.put("image", m.getPhotoId() != null);
+        out.put("time", m.getCreatedAt().toEpochMilli());
+        return out;
+    }
+
+    private String nameOf(Long chatId) {
+        User u = userService.getUser(chatId);
+        if (u == null) return String.valueOf(chatId);
+        String name = u.getFirstName() == null ? "" : u.getFirstName();
+        if (u.getUsername() != null && !u.getUsername().isBlank()) name += " @" + u.getUsername();
+        return name.isBlank() ? String.valueOf(chatId) : name.trim();
+    }
+
+    /** Список всех диалогов — только для owner и support. */
+    @PostMapping("/list")
+    public Map<String, Object> list(@RequestBody Map<String, Object> body) {
+        User me = me(body);
+        if (me == null) return fail("unauthorized");
+        if (!isStaff(me)) return Map.of("ok", true, "staff", false);
+        List<Map<String, Object>> chats = new ArrayList<>();
+        for (ChatMessage m : messages.findLastOfEachChat()) {
+            if (chats.size() >= 100) break;
+            Map<String, Object> chat = json(m);
+            chat.put("chatId", m.getChatId());
+            chat.put("name", nameOf(m.getChatId()));
+            chats.add(chat);
+        }
+        return Map.of("ok", true, "staff", true, "chats", chats);
+    }
+
+    @PostMapping("/messages")
+    public Map<String, Object> messages(@RequestBody Map<String, Object> body) {
+        User me = me(body);
+        if (me == null) return fail("unauthorized");
+        // чужой chatId от обычного пользователя игнорируется
+        Long chatId = isStaff(me) && number(body.get("chatId")) != null
+            ? number(body.get("chatId")) : me.getChatId();
+        Long after = number(body.get("after"));
+        List<ChatMessage> found = new ArrayList<>(messages
+            .findTop100ByChatIdAndIdGreaterThanOrderByIdDesc(chatId, after == null ? 0L : after));
+        Collections.reverse(found);
+        return Map.of("ok", true, "messages", found.stream().map(ChatController::json).toList());
+    }
+
+    @PostMapping("/send")
+    public Map<String, Object> send(@RequestBody Map<String, Object> body) {
+        User me = me(body);
+        if (me == null) return fail("unauthorized");
+        boolean staff = isStaff(me);
+        Long chatId = me.getChatId();
+        if (staff) {
+            Long target = number(body.get("chatId"));
+            if (target == null || userService.getUser(target) == null) return fail("no_chat");
+            chatId = target;
+        } else if (me.isBanned()) {
+            return fail("banned");
+        }
+
+        String text = body.get("text") instanceof String t ? t.trim() : "";
+        byte[] image = null;
+        if (body.get("image") instanceof String data && !data.isEmpty()) {
+            if (data.length() > MAX_IMAGE_BASE64) return fail("too_big");
+            try {
+                image = Base64.getDecoder().decode(data.substring(data.indexOf(',') + 1));
+            } catch (IllegalArgumentException e) {
+                return fail("bad_image");
+            }
+            // принимаем только JPEG: приложение само переводит картинки в этот формат
+            if (image.length < 3 || image[0] != (byte) 0xFF || image[1] != (byte) 0xD8) return fail("bad_image");
+        }
+        if (text.isEmpty() && image == null) return fail("empty");
+        if (text.length() > MAX_TEXT) return fail("too_long");
+
+        Long slot = null;
+        if (!staff) {
+            slot = reserve(me.getChatId());
+            if (slot == null) return fail("rate_limit");
+        }
+        try {
+            String photoId = staff ? notifyUser(chatId, text, image) : notifyStaff(chatId, text, image);
+            if (image != null && photoId == null) {
+                release(me.getChatId(), slot);
+                return fail("send_failed");
+            }
+            ChatMessage saved = messages.save(new ChatMessage(chatId, staff, text, photoId));
+            return Map.of("ok", true, "message", json(saved));
+        } catch (Exception e) {
+            release(me.getChatId(), slot);
+            return fail("send_failed");
+        }
+    }
+
+    /** Картинка отдаётся только участнику диалога или сотруднику поддержки. */
+    @PostMapping("/image")
+    public Map<String, Object> image(@RequestBody Map<String, Object> body) {
+        User me = me(body);
+        Long id = number(body.get("id"));
+        if (me == null || id == null) return fail("unauthorized");
+        ChatMessage m = messages.findById(id).orElse(null);
+        if (m == null || m.getPhotoId() == null) return fail("not_found");
+        if (!isStaff(me) && !m.getChatId().equals(me.getChatId())) return fail("unauthorized");
+        WorldAtlasBot bot = BotConfig.getBot();
+        if (bot == null) return fail("no_bot");
+        try (InputStream in = bot.downloadFileAsStream(bot.execute(new GetFile(m.getPhotoId())))) {
+            return Map.of("ok", true, "data",
+                "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(in.readAllBytes()));
+        } catch (Exception e) {
+            return fail("load_failed");
+        }
+    }
+
+    /** Занимает место в лимите 2 сообщения за минуту; null — лимит исчерпан. */
+    private Long reserve(Long chatId) {
+        long now = System.currentTimeMillis();
+        Deque<Long> times = recent.computeIfAbsent(chatId, k -> new ArrayDeque<>());
+        synchronized (times) {
+            while (!times.isEmpty() && times.peekFirst() <= now - 60_000) times.pollFirst();
+            if (times.size() >= PER_MINUTE) return null;
+            times.addLast(now);
+            return now;
+        }
+    }
+
+    private void release(Long chatId, Long slot) {
+        Deque<Long> times = slot == null ? null : recent.get(chatId);
+        if (times == null) return;
+        synchronized (times) {
+            times.removeLastOccurrence(slot);
+        }
+    }
+
+    /** Сообщает owner и support о новом сообщении; возвращает file_id картинки. */
+    private String notifyStaff(Long chatId, String text, byte[] image) {
+        Set<Long> staff = new LinkedHashSet<>();
+        staff.add(UserService.MAIN_ADMIN_ID);
+        users.findByRole(User.Role.OWNER).forEach(u -> staff.add(u.getChatId()));
+        users.findByRole(User.Role.SUPPORT).forEach(u -> staff.add(u.getChatId()));
+        String note = "💬 Чат поддержки: " + nameOf(chatId) + "\n" + text
+            + "\n\nОтветить можно во вкладке «Чат» мини-приложения.";
+        String photoId = null;
+        for (Long id : staff) {
+            String sent = deliver(id, note, image, photoId);
+            if (photoId == null) photoId = sent;
+        }
+        return photoId;
+    }
+
+    private String notifyUser(Long chatId, String text, byte[] image) {
+        User u = userService.getUser(chatId);
+        boolean en = u != null && "en".equals(u.getLanguage());
+        String note = (en ? "💬 Support replied:" : "💬 Ответ поддержки:") + "\n" + text;
+        return deliver(chatId, note, image, null);
+    }
+
+    /** Отправляет сообщение в Telegram (без разметки); ошибки не прерывают чат. */
+    private String deliver(Long to, String note, byte[] image, String photoId) {
+        WorldAtlasBot bot = BotConfig.getBot();
+        if (bot == null) return null;
+        try {
+            if (image == null) {
+                SendMessage message = new SendMessage();
+                message.setChatId(String.valueOf(to));
+                message.setText(note);
+                bot.execute(message);
+                return null;
+            }
+            SendPhoto photo = new SendPhoto();
+            photo.setChatId(String.valueOf(to));
+            photo.setPhoto(photoId != null ? new InputFile(photoId)
+                : new InputFile(new ByteArrayInputStream(image), "chat.jpg"));
+            photo.setCaption(note.length() > 1024 ? note.substring(0, 1024) : note);
+            Message sent = bot.execute(photo);
+            return sent.getPhoto().get(sent.getPhoto().size() - 1).getFileId();
+        } catch (Exception e) {
+            System.out.println("⚠️ Chat notify failed for " + to + ": " + e.getMessage());
+            return null;
+        }
+    }
+}
