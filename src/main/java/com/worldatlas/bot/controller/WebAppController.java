@@ -94,6 +94,11 @@ public class WebAppController {
         m.put("name", cityService.getCityNameLocalized(c, lang));
         m.put("timezone", c.getTimezone());
         m.put("country", cityService.getCountryLocalized(c, lang));
+        // оба языка сразу: приложение переключает язык без ожидания сервера
+        m.put("nameRu", cityService.getCityNameLocalized(c, "ru"));
+        m.put("nameEn", cityService.getCityNameLocalized(c, "en"));
+        m.put("countryRu", cityService.getCountryLocalized(c, "ru"));
+        m.put("countryEn", cityService.getCountryLocalized(c, "en"));
         return m;
     }
 
