@@ -26,3 +26,4 @@ logs/
 # Базы и их копии
 *.db
 *.db.backup*
+*.patch
