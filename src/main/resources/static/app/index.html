@@ -193,6 +193,12 @@ body[class^="dark"] .day{background:linear-gradient(90deg,var(--bd) 0 25%,var(--
 .cityview{display:block}
 #ov_city .pics img{aspect-ratio:3/2}
 }
+/* название всегда внутри меню, каким бы ни был шрифт на устройстве */
+@media(min-width:720px){
+.nav{overflow-x:hidden;overflow-y:auto}
+.nav .brand{width:100%;min-width:0;flex-shrink:0;overflow:hidden;gap:8px;font-size:18px}
+.nav .brand span{white-space:nowrap;padding-right:3px}
+}
 </style>
 <script src="zones.js"></script>
 </head>
@@ -774,6 +780,14 @@ S.lang=(tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.langua
 var cached=localStorage.getItem("wa_state");
 if(cached){try{S=JSON.parse(cached);}catch(e){}}
 applyLang();go(0);
+/* если на этом устройстве шрифт шире обычного, уменьшаем название, пока не поместится */
+function fitBrand(){
+var b=document.querySelector(".nav .brand"),s=b.querySelector("span");s.style.fontSize="";
+if(!b.clientWidth)return;
+var max=b.clientWidth-b.querySelector("img").offsetWidth-8,size=parseFloat(getComputedStyle(s).fontSize);
+while(s.offsetWidth>max&&size>9){size-=0.5;s.style.fontSize=size+"px";}}
+fitBrand();window.addEventListener("resize",fitBrand);window.addEventListener("load",fitBrand);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitBrand);
 E("wm_pins").addEventListener("click",function(e){var b=e.target.closest("[data-key]");if(b)openCity(b.dataset.key);});
 ["touchstart","touchend"].forEach(function(n){E("wmwrap").addEventListener(n,function(e){e.stopPropagation();},{passive:true});});
 window.addEventListener("resize",drawMap);
