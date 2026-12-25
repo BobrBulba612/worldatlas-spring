@@ -1,6 +1,6 @@
 {
-  "name": "WorldAtlas",
-  "short_name": "WorldAtlas",
+  "name": "WorldTimeMap",
+  "short_name": "WorldTimeMap",
   "description": "World time map with beautiful themes and city photos",
   "start_url": "/app/index.html",
   "display": "standalone",

@@ -18,13 +18,14 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Отдаёт фото из Wikimedia с нашего адреса, чтобы мини-приложение всегда показывало картинку.
- * Разрешён только upload.wikimedia.org: это не открытый прокси.
+ * Разрешены только upload.wikimedia.org и thumb.wikimedia.org: это не открытый прокси.
  */
 @RestController
 public class ImageProxyController {
     private static final int MAX_BYTES = 5_000_000;
 
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
+    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3))
+        .followRedirects(HttpClient.Redirect.NORMAL).build();
     private final Cache<String, Picture> cache = Caffeine.newBuilder()
         .maximumWeight(30_000_000)
         .weigher((String key, Picture p) -> p.data().length)
@@ -34,7 +35,7 @@ public class ImageProxyController {
     private record Picture(byte[] data, String type) {}
 
     static boolean allowed(URI uri) {
-        return "https".equals(uri.getScheme()) && "upload.wikimedia.org".equals(uri.getHost())
+        return "https".equals(uri.getScheme()) && ("upload.wikimedia.org".equals(uri.getHost()) || "thumb.wikimedia.org".equals(uri.getHost()))
             && uri.getUserInfo() == null && uri.getPort() == -1;
     }
 
@@ -63,7 +64,7 @@ public class ImageProxyController {
             HttpResponse<java.io.InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
             try (java.io.InputStream body = response.body()) {
                 String type = response.headers().firstValue("Content-Type").orElse("");
-                if (response.statusCode() != 200 || !type.matches("image/(jpeg|png|webp|gif)")) {
+                if (!allowed(response.uri()) || response.statusCode() != 200 || !type.matches("image/(jpeg|png|webp|gif)")) {
                     System.out.println("⚠️ Image proxy: " + response.statusCode() + " " + type + " " + url);
                     return null;
                 }

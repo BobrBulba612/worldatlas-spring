@@ -91,6 +91,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     private static final String STATE_WAITING_CHANGE_UTC_CUSTOM = "WAITING_CHANGE_UTC_CUSTOM";
     private static final String STATE_WAITING_CHANGE_NAME_CUSTOM = "WAITING_CHANGE_NAME_CUSTOM";
     private static final String STATE_WAITING_HOME_CITY = "WAITING_HOME_CITY";
+    private static final String STATE_WAITING_HOME_TZ = "WAITING_HOME_TZ";
     private static final String STATE_SELECTING_LANGUAGE = "SELECTING_LANGUAGE";
     private static final String STATE_WAITING_SUBSCRIPTION = "WAITING_SUBSCRIPTION";
     private static final String STATE_WAITING_REMINDER_CITY = "WAITING_REMINDER_CITY";
@@ -203,8 +204,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         try {
             SetChatMenuButton menuBtn = new SetChatMenuButton();
             MenuButtonWebApp webAppBtn = MenuButtonWebApp.builder()
-                .text("WorldAtlas")
-                .webAppInfo(new WebAppInfo("https://worldatlas-spring.onrender.com/app/index.html?v=10"))
+                .text("WorldTimeMap")
+                .webAppInfo(new WebAppInfo("https://worldatlas-spring.onrender.com/app/index.html?v=12"))
                 .build();
             menuBtn.setMenuButton(webAppBtn);
             execute(menuBtn);
@@ -254,8 +255,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         System.out.println("💰 DONATION RECEIVED | chatId=" + maskChatId(chatId) + " | stars=" + stars
             + " | chargeId=" + payment.getTelegramPaymentChargeId());
         sendMsg(chatId, "en".equals(user.getLanguage())
-            ? "🎉 <b>Thank you for your support!</b>\n\nYou donated <b>" + stars + " stars</b> to WorldAtlas. ❤️"
-            : "🎉 <b>Спасибо за поддержку!</b>\n\nВы задонатили <b>" + stars + " звёзд</b> в WorldAtlas. ❤️");
+            ? "🎉 <b>Thank you for your support!</b>\n\nYou donated <b>" + stars + " stars</b> to WorldTimeMap. ❤️"
+            : "🎉 <b>Спасибо за поддержку!</b>\n\nВы задонатили <b>" + stars + " звёзд</b> в WorldTimeMap. ❤️");
         if (user.getRole() == User.Role.USER) {
             userService.setRole(chatId, User.Role.SUPPORTER);
         }
@@ -321,7 +322,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         // 2. ABOUT / INFO
         if (text.equals("/about") || text.equals("/info") || text.equals("ℹ️ О боте") || text.equals("ℹ️ About")) {
             String aboutText = "en".equals(lang) ?
-            "🤖 <b>About WorldAtlas Bot</b>\n" +
+            "🤖 <b>About WorldTimeMap Bot</b>\n" +
             "\n" +
             "👨‍💻 <b>Creator:</b> @BobrArbuz\n" +
             "\n" +
@@ -348,7 +349,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             "• Sentry — error tracking\n" +
             "\n" +
             "💡 Questions and ideas: /support" :
-            "🤖 <b>О боте WorldAtlas</b>\n" +
+            "🤖 <b>О боте WorldTimeMap</b>\n" +
             "\n" +
             "👨‍💻 <b>Создатель:</b> @BobrArbuz\n" +
             "\n" +
@@ -422,7 +423,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             try {
                 java.util.Map<String, Object> payload = new java.util.HashMap<>();
                 payload.put("chat_id", chatId);
-                payload.put("title", "en".equals(lang) ? "Support WorldAtlas Bot ☕" : "Поддержать WorldAtlas Bot ☕");
+                payload.put("title", "en".equals(lang) ? "Support WorldTimeMap Bot ☕" : "Поддержать WorldTimeMap Bot ☕");
                 payload.put("description", "en".equals(lang) ? "Help keep the bot running!\n\n💡 Type /donate 10 (where 10 is the amount in stars)" : "Помогите боту работать стабильно!\n\n💡 Напишите /donate 10 (где 10 — сумма в звёздах)");
                 payload.put("payload", "donate_" + chatId + "_" + System.currentTimeMillis());
                 payload.put("currency", "XTR");
@@ -614,7 +615,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 return;
             }
             
-            String text_msg = "🚀 <b>Старт!</b>\n\nДобро пожаловать в WorldAtlas Bot!\n\nДля начала работы выберите язык:";
+            String text_msg = "🚀 <b>Старт!</b>\n\nДобро пожаловать в WorldTimeMap Bot!\n\nДля начала работы выберите язык:";
             
             InlineKeyboardMarkup markup = new InlineKeyboardMarkup();
             List<List<InlineKeyboardButton>> rows = new ArrayList<>();
@@ -724,13 +725,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         // ДОМАШНИЙ ГОРОД
         if (text.startsWith("/home ")) {
             String cityName = text.substring("/home ".length()).trim().toLowerCase();
-            City city = cityService.findCity(cityName);
-            if (city != null) {
-                userService.setHomeCity(chatId, cityName);
-                String displayName = cityService.getCityNameLocalized(city, lang);
-                sendMsg(chatId, "en".equals(lang) ?
-                    "✅ Home city set to <b>" + displayName + "</b>" :
-                    "✅ Домашний город установлен: <b>" + displayName + "</b>");
+            if (cityService.findCity(cityName) != null) {
+                askHomeTimezone(chatId, cityName, lang);
             } else {
                 sendMsg(chatId, "en".equals(lang) ?
                     "❌ City not found." :
@@ -923,7 +919,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
 
         if (text.equals("/help") || text.equals("📖 Помощь") || text.equals("📖 Help")) {
             String helpText = "en".equals(lang) ?
-            "📖 <b>WorldAtlas Bot Help</b>\n" +
+            "📖 <b>WorldTimeMap Bot Help</b>\n" +
             "\n" +
             "Just send a city name: you get its time, date, weather, photos and the difference from your home city.\n" +
             "\n" +
@@ -960,10 +956,10 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             "• /about — about the bot\n" +
             "• /cancel — cancel current action\n" +
             "\n" +
-            "📱 <b>Mini App:</b> the \"WorldAtlas\" button next to the message field. Set your home city and its timezone in the profile.\n" +
+            "📱 <b>Mini App:</b> the \"WorldTimeMap\" button next to the message field. Set your home city and its timezone in the profile.\n" +
             "\n" +
             "🔎 <b>Inline mode:</b> @" + botUsername + " in any chat" :
-            "📖 <b>Помощь по боту WorldAtlas</b>\n" +
+            "📖 <b>Помощь по боту WorldTimeMap</b>\n" +
             "\n" +
             "Просто напишите название города: бот пришлёт время, дату, погоду, фото и разницу с домашним городом.\n" +
             "\n" +
@@ -1000,7 +996,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             "• /about — о боте\n" +
             "• /cancel — отменить действие\n" +
             "\n" +
-            "📱 <b>Мини-приложение:</b> кнопка «WorldAtlas» рядом с полем ввода. Домашний город и его часовой пояс задаются в профиле.\n" +
+            "📱 <b>Мини-приложение:</b> кнопка «WorldTimeMap» рядом с полем ввода. Домашний город и его часовой пояс задаются в профиле.\n" +
             "\n" +
             "🔎 <b>Inline-режим:</b> @" + botUsername + " в любом чате";
             sendMsg(chatId, helpText);
@@ -2137,16 +2133,32 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 return;
             }
 
+            if (state.startsWith(STATE_WAITING_HOME_TZ + ":")) {
+                String cityName = state.substring((STATE_WAITING_HOME_TZ + ":").length());
+                String timezone = text.trim();
+                if (timezone.startsWith("/")) {
+                    userStates.remove(chatId);
+                } else if (com.worldatlas.bot.service.TimeZones.parse(timezone) == null) {
+                    sendMsg(chatId, "en".equals(lang) ?
+                        "❌ I don't understand this timezone. Examples: UTC+7, +05:30, Asia/Novosibirsk" :
+                        "❌ Не понимаю такой часовой пояс. Примеры: UTC+7, +05:30, Asia/Novosibirsk");
+                } else {
+                    userStates.remove(chatId);
+                    userService.setHomeCity(chatId, cityName, timezone);
+                    String shown = cityName.substring(0, 1).toUpperCase() + cityName.substring(1);
+                    sendMsg(chatId, "en".equals(lang) ?
+                        "✅ Home city: <b>" + shown + "</b>, " + timezone :
+                        "✅ Домашний город: <b>" + shown + "</b>, " + timezone);
+                }
+                return;
+            }
+
             if (state.equals(STATE_WAITING_HOME_CITY)) {
                 userStates.remove(chatId);
                 String cityName = text.toLowerCase().trim();
                 City city = cityService.findCity(cityName);
                 if (city != null) {
-                    userService.setHomeCity(chatId, cityName);
-                    String displayName = cityService.getCityNameLocalized(city, lang);
-                    sendMsg(chatId, "en".equals(lang) ?
-                        "✅ Home city set to <b>" + displayName + "</b>" :
-                        "✅ Домашний город установлен: <b>" + displayName + "</b>");
+                    askHomeTimezone(chatId, cityName, lang);
                 } else {
                     InlineKeyboardMarkup markup = new InlineKeyboardMarkup();
                     List<List<InlineKeyboardButton>> rows = new ArrayList<>();
@@ -2361,11 +2373,11 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         // === /download ===
         if (text.equals("/download") || text.equals("📥 Скачать")) {
             String dlText = "en".equals(lang) ?
-                "📥 <b>Download WorldAtlas</b>\n\n" +
+                "📥 <b>Download WorldTimeMap</b>\n\n" +
                 "🤖 Android: https://worldatlas-spring.onrender.com/app/worldatlas.apk\n" +
                 "💻 Windows/Mac/Linux: https://worldatlas-spring.onrender.com/app/index.html\n\n" +
                 "💡 Or use Mini App directly in Telegram!" :
-                "📥 <b>Скачать WorldAtlas</b>\n\n" +
+                "📥 <b>Скачать WorldTimeMap</b>\n\n" +
                 "🤖 Android: https://worldatlas-spring.onrender.com/app/worldatlas.apk\n" +
                 "💻 Windows/Mac/Linux: https://worldatlas-spring.onrender.com/app/index.html\n\n" +
                 "💡 Или используйте Мини-приложение прямо в Telegram!";
@@ -2434,7 +2446,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         // === /export (экспорт данных пользователя) ===
         if (text.equals("/export")) {
             StringBuilder export = new StringBuilder();
-            export.append("📦 <b>Ваши данные WorldAtlas</b>\n\n");
+            export.append("📦 <b>Ваши данные WorldTimeMap</b>\n\n");
             export.append("🆔 ID: ").append(chatId).append("\n");
             export.append("🌐 Язык: ").append(user.getLanguage()).append("\n");
             export.append("🕐 Формат: ").append(user.getTimeFormat()).append("\n");
@@ -2882,8 +2894,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
 
     private void sendWelcome(long chatId, String lang) {
         String text = "en".equals(lang) ?
-            "🌍 <b>Welcome to WorldAtlas Bot!</b>\n\n👋 Hello! I track time anywhere in the world.\n\n✨ <b>Features:</b>\n🕐 Exact time in any city\n📅 Current date and day\n🗺️ Country and continent\n🌐 Timezone and difference\n⭐ Favorite cities\n📥 Download app\n🌐 Change language\n🔍 Inline mode via @" + botUsername + "\n\n📋 <b>Commands:</b>\n• /search_city Moscow\n• /view_favorites\n• /download - Get the app\n• /lang - Change language\n• /help - Help\n\n🚀 <b>Ready?</b> Use menu below 👇" :
-            "🌍 <b>Добро пожаловать в WorldAtlas Bot!</b>\n\n👋 Привет! Я отслеживаю время в любой точке мира.\n\n✨ <b>Возможности:</b>\n🕐 Точное время в любом городе\n📅 Текущая дата и день\n🗺️ Страна и материк\n🌐 Часовой пояс и разница\n⭐ Избранные города\n📥 Скачать приложение\n🌐 Сменить язык\n🔍 Inline-режим через @" + botUsername + "\n\n📋 <b>Команды:</b>\n• /search_city Москва\n• /view_favorites\n• /worldclock - Мировые часы\n• /download - Скачать приложение\n• /lang - Сменить язык\n• /help - Помощь\n\n🚀 <b>Готовы?</b> Используйте меню ниже 👇";
+            "🌍 <b>Welcome to WorldTimeMap Bot!</b>\n\n👋 Hello! I track time anywhere in the world.\n\n✨ <b>Features:</b>\n🕐 Exact time in any city\n📅 Current date and day\n🗺️ Country and continent\n🌐 Timezone and difference\n⭐ Favorite cities\n📥 Download app\n🌐 Change language\n🔍 Inline mode via @" + botUsername + "\n\n📋 <b>Commands:</b>\n• /search_city Moscow\n• /view_favorites\n• /download - Get the app\n• /lang - Change language\n• /help - Help\n\n🚀 <b>Ready?</b> Use menu below 👇" :
+            "🌍 <b>Добро пожаловать в WorldTimeMap Bot!</b>\n\n👋 Привет! Я отслеживаю время в любой точке мира.\n\n✨ <b>Возможности:</b>\n🕐 Точное время в любом городе\n📅 Текущая дата и день\n🗺️ Страна и материк\n🌐 Часовой пояс и разница\n⭐ Избранные города\n📥 Скачать приложение\n🌐 Сменить язык\n🔍 Inline-режим через @" + botUsername + "\n\n📋 <b>Команды:</b>\n• /search_city Москва\n• /view_favorites\n• /worldclock - Мировые часы\n• /download - Скачать приложение\n• /lang - Сменить язык\n• /help - Помощь\n\n🚀 <b>Готовы?</b> Используйте меню ниже 👇";
         sendMsg(chatId, text, getMainMenuKeyboard(lang));
     }
 
@@ -2894,7 +2906,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         rows.add(List.of(createInlineButton("📱 Android", "download_android")));
         rows.add(List.of(createInlineButton("🐧 Linux", "download_linux")));
         markup.setKeyboard(rows);
-        String text = "en".equals(lang) ? "📥 <b>Download WorldAtlas App</b>\n\nChoose your platform:" : "📥 <b>Скачать приложение WorldAtlas</b>\n\nВыберите вашу платформу:";
+        String text = "en".equals(lang) ? "📥 <b>Download WorldTimeMap App</b>\n\nChoose your platform:" : "📥 <b>Скачать приложение WorldTimeMap</b>\n\nВыберите вашу платформу:";
         sendMsg(chatId, text, markup);
     }
 
@@ -3685,7 +3697,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 org.telegram.telegrambots.meta.api.methods.send.SendInvoice invoice25 = 
                     new org.telegram.telegrambots.meta.api.methods.send.SendInvoice();
                 invoice25.setChatId(String.valueOf(chatId));
-                invoice25.setTitle("Support WorldAtlas (Small)");
+                invoice25.setTitle("Support WorldTimeMap (Small)");
                 invoice25.setDescription("Every star counts! Thank you for supporting the project. ❤️");
                 invoice25.setPayload("donate25_" + chatId);
                 invoice25.setCurrency("XTR");
@@ -3705,8 +3717,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 org.telegram.telegrambots.meta.api.methods.send.SendInvoice invoice50 = 
                     new org.telegram.telegrambots.meta.api.methods.send.SendInvoice();
                 invoice50.setChatId(String.valueOf(chatId));
-                invoice50.setTitle("Support WorldAtlas");
-                invoice50.setDescription("Help keep WorldAtlas servers running. Thank you! ❤️");
+                invoice50.setTitle("Support WorldTimeMap");
+                invoice50.setDescription("Help keep WorldTimeMap servers running. Thank you! ❤️");
                 invoice50.setPayload("donate50_" + chatId);
                 invoice50.setCurrency("XTR");
                 invoice50.setPrices(java.util.List.of(
@@ -3795,4 +3807,12 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         }
     }
 
+
+    /** Часовой пояс домашнего города пользователь всегда вводит сам. */
+    private void askHomeTimezone(Long chatId, String cityName, String lang) {
+        userStates.put(chatId, STATE_WAITING_HOME_TZ + ":" + cityName);
+        sendMsg(chatId, "en".equals(lang) ?
+            "🕐 Now type your timezone, for example UTC+7 or Asia/Novosibirsk:" :
+            "🕐 Теперь введите свой часовой пояс, например UTC+7 или Asia/Novosibirsk:");
+    }
 }

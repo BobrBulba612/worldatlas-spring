@@ -25,7 +25,7 @@ public class DonationScheduler {
     public void sendDonationMessage() {
         if (bot == null) return;
         
-        String messageEn = "🌍 <b>WorldAtlas needs your support!</b>\n\n" +
+        String messageEn = "🌍 <b>WorldTimeMap needs your support!</b>\n\n" +
             "Servers, domain and development require resources.\n" +
             "If this bot is useful to you — please support the project:\n\n" +
             "⭐ <b>Donate via Telegram Stars:</b>\n" +
@@ -33,7 +33,7 @@ public class DonationScheduler {
             "Every contribution helps keep the project alive! ❤️\n\n" +
             "Thank you for being with us! 🙏";
         
-        String messageRu = "🌍 <b>WorldAtlas нуждается в вашей поддержке!</b>\n\n" +
+        String messageRu = "🌍 <b>WorldTimeMap нуждается в вашей поддержке!</b>\n\n" +
             "Серверы, домен и разработка требуют ресурсов.\n" +
             "Если бот полезен вам — поддержите проект:\n\n" +
             "⭐ <b>Донат через Telegram Stars:</b>\n" +

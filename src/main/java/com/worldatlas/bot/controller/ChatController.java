@@ -27,6 +27,7 @@ public class ChatController {
     private static final int PER_MINUTE = 2;
     private static final int MAX_TEXT = 1000;
     private static final int MAX_IMAGE_BASE64 = 4_000_000;
+    private static final int MAX_IMAGES = 2;
 
     private final TelegramAuth auth;
     private final UserService userService;
@@ -124,18 +125,25 @@ public class ChatController {
         }
 
         String text = body.get("text") instanceof String t ? t.trim() : "";
-        byte[] image = null;
-        if (body.get("image") instanceof String data && !data.isEmpty()) {
-            if (data.length() > MAX_IMAGE_BASE64) return fail("too_big");
-            try {
-                image = Base64.getDecoder().decode(data.substring(data.indexOf(',') + 1));
-            } catch (IllegalArgumentException e) {
-                return fail("bad_image");
+        // приложение сжимает картинки перед отправкой; лимит 20 МБ на исходный файл проверяется там же
+        List<byte[]> images = new ArrayList<>();
+        if (body.get("images") instanceof List<?> list) {
+            if (list.size() > MAX_IMAGES) return fail("too_many");
+            for (Object item : list) {
+                if (!(item instanceof String data)) return fail("bad_image");
+                if (data.length() > MAX_IMAGE_BASE64) return fail("too_big");
+                byte[] image;
+                try {
+                    image = Base64.getDecoder().decode(data.substring(data.indexOf(',') + 1));
+                } catch (IllegalArgumentException e) {
+                    return fail("bad_image");
+                }
+                // принимаем только JPEG: приложение само переводит картинки в этот формат
+                if (image.length < 3 || image[0] != (byte) 0xFF || image[1] != (byte) 0xD8) return fail("bad_image");
+                images.add(image);
             }
-            // принимаем только JPEG: приложение само переводит картинки в этот формат
-            if (image.length < 3 || image[0] != (byte) 0xFF || image[1] != (byte) 0xD8) return fail("bad_image");
         }
-        if (text.isEmpty() && image == null) return fail("empty");
+        if (text.isEmpty() && images.isEmpty()) return fail("empty");
         if (text.length() > MAX_TEXT) return fail("too_long");
 
         Long slot = null;
@@ -143,18 +151,25 @@ public class ChatController {
             slot = reserve(me.getChatId());
             if (slot == null) return fail("rate_limit");
         }
+        // каждая картинка — отдельное сообщение, текст идёт с первой; лимит тратится один раз
+        int saved = 0;
         try {
-            String photoId = staff ? notifyUser(chatId, text, image) : notifyStaff(chatId, text, image);
-            if (image != null && photoId == null) {
-                release(me.getChatId(), slot);
-                return fail("send_failed");
+            for (int i = 0; i < Math.max(1, images.size()); i++) {
+                byte[] image = images.isEmpty() ? null : images.get(i);
+                String part = i == 0 ? text : "";
+                String photoId = staff ? notifyUser(chatId, part, image) : notifyStaff(chatId, part, image);
+                if (image != null && photoId == null) break;
+                messages.save(new ChatMessage(chatId, staff, part, photoId));
+                saved++;
             }
-            ChatMessage saved = messages.save(new ChatMessage(chatId, staff, text, photoId));
-            return Map.of("ok", true, "message", json(saved));
         } catch (Exception e) {
+            System.out.println("⚠️ Chat send failed: " + e.getMessage());
+        }
+        if (saved == 0) {
             release(me.getChatId(), slot);
             return fail("send_failed");
         }
+        return Map.of("ok", true, "partial", saved < images.size());
     }
 
     /** Картинка отдаётся только участнику диалога или сотруднику поддержки. */

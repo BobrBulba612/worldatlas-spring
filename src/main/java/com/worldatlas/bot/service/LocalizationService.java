@@ -29,7 +29,7 @@ public class LocalizationService {
         ru.put("broadcast_started", "⏳ Рассылка запущена в фоновом режиме.");
         ru.put("broadcast_done", "✅ Рассылка завершена! Отправлено: %d из %d");
         
-        ru.put("help_text", "📖 <b>Помощь по боту WorldAtlas</b>\n\n" +
+        ru.put("help_text", "📖 <b>Помощь по боту WorldTimeMap</b>\n\n" +
             "<b>Основные команды:</b>\n" +
             "• /start - Запустить бота\n" +
             "• /search_city - Найти город\n" +
@@ -49,7 +49,7 @@ public class LocalizationService {
             "• /kick @username - Кикнуть пользователя (бан + очистка избранного)\n" +
             "• /help admin - Показать это сообщение");
 
-        ru.put("download_title", "📥 <b>Скачать приложение WorldAtlas</b>\n\nВыберите вашу операционную систему:");
+        ru.put("download_title", "📥 <b>Скачать приложение WorldTimeMap</b>\n\nВыберите вашу операционную систему:");
         ru.put("download_win", "💻 <b>Скачать для Windows</b>\n\n📥 <a href=\"https://drive.google.com/file/d/1H_-f3yTqhGvstVwLw37paltGU5TQHgWD/view\">Скачать файл</a>\n\n<b>Инструкция:</b>\n1. Нажмите на ссылку выше\n2. Нажмите кнопку Скачать\n3. Откройте скачatiй файл и следуйте инструкциям установщика");
         ru.put("download_android", "📱 <b>Скачать для Android</b>\n\n📥 <a href=\"https://drive.google.com/file/d/1cHzF9ba-91bKSv_3G7Wn7-fEfNPDHETR/view\">Скачать APK</a>\n\n<b>Инструкция:</b>\n1. Нажмите на ссылку выше\n2. Разрешите установку из неизвестных источников в настройках\n3. Откройте скачанный APK файл и нажмите Установить");
         ru.put("download_linux", "🐧 <b>Скачать для Linux</b>\n\n📥 <a href=\"https://drive.google.com/file/d/1F2324DmMfWR2UIQGD-sSMLliGevMKXsi/view\">Скачать файл</a>\n\n<b>Инструкция:</b>\n1. Скачайте файл\n2. Откройте терминал в папке с файлом\n3. Сделайте исполняемым: <code>chmod +x worldatlas-linux</code>\n4. Запустите: <code>./worldatlas-linux</code>");
@@ -80,7 +80,7 @@ public class LocalizationService {
         en.put("broadcast_started", "⏳ Broadcast started in background.");
         en.put("broadcast_done", "✅ Broadcast complete! Sent: %d of %d");
         
-        en.put("help_text", "📖 <b>WorldAtlas Bot Help</b>\n\n" +
+        en.put("help_text", "📖 <b>WorldTimeMap Bot Help</b>\n\n" +
             "<b>Main commands:</b>\n" +
             "• /start - Start the bot\n" +
             "• /search_city - Find a city\n" +
@@ -100,7 +100,7 @@ public class LocalizationService {
             "• /kick @username - Kick a user (ban + clear favorites)\n" +
             "• /help admin - Show this message");
 
-        en.put("download_title", "📥 <b>Download WorldAtlas App</b>\n\nSelect your operating system:");
+        en.put("download_title", "📥 <b>Download WorldTimeMap App</b>\n\nSelect your operating system:");
         en.put("download_win", "💻 <b>Download for Windows</b>\n\n📥 <a href=\"https://drive.google.com/file/d/1H_-f3yTqhGvstVwLw37paltGU5TQHgWD/view\">Download file</a>\n\n<b>Instructions:</b>\n1. Click the link above\n2. Click Download\n3. Open the file and follow the installer instructions");
         en.put("download_android", "📱 <b>Download for Android</b>\n\n📥 <a href=\"https://drive.google.com/file/d/1cHzF9ba-91bKSv_3G7Wn7-fEfNPDHETR/view\">Download APK</a>\n\n<b>Instructions:</b>\n1. Click the link above\n2. Allow installation from unknown sources in settings\n3. Open the downloaded APK file and tap Install");
         en.put("download_linux", "🐧 <b>Download for Linux</b>\n\n📥 <a href=\"https://drive.google.com/file/d/1F2324DmMfWR2UIQGD-sSMLliGevMKXsi/view\">Download file</a>\n\n<b>Instructions:</b>\n1. Download the file\n2. Open terminal in the file's folder\n3. Make executable: <code>chmod +x worldatlas-linux</code>\n4. Run: <code>./worldatlas-linux</code>");

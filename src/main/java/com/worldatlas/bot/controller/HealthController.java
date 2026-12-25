@@ -20,6 +20,6 @@ public class HealthController {
     
     @GetMapping("/")
     public String root() {
-        return "🌍 WorldAtlas Bot is running!";
+        return "🌍 WorldTimeMap Bot is running!";
     }
 }
