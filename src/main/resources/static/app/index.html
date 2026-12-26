@@ -278,6 +278,30 @@ body[class^="dark"] .day{background:linear-gradient(90deg,var(--bd) 0 25%,var(--
 .me{display:flex;align-items:center;gap:14px}
 .ava{width:52px;height:52px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#fff;background:linear-gradient(160deg,#1565b0,#4a3a7a)}
 @media(min-width:720px){#toast{bottom:24px;left:calc(50% + 114px)}.scrub{padding:0 20px 14px}}
+html.simple .full{display:none!important}
+#b_meet{margin-bottom:10px}
+#remlist .card{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+#remlist .card>div{min-width:0;overflow-wrap:anywhere}
+#b_rem{margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+.chip{padding:7px 12px;border-radius:999px;border:1px solid var(--bd);background:transparent;color:var(--tx);font:inherit;font-size:13px;cursor:pointer}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.mt-best{font-weight:600;margin:4px 0 10px}
+.mt-row{margin-bottom:10px}
+.mt-name{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.mt-name b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.mt-cells{display:grid;grid-template-columns:repeat(24,1fr);gap:1px;margin-top:4px}
+.mt-cells i{height:20px;background:var(--bd);cursor:pointer}
+.mt-cells i.work{background:#2f9e60}
+.mt-cells i.free{background:#e2b33c}
+.mt-cells i.sel{outline:2px solid var(--tx);outline-offset:-1px;position:relative}
+#mt_h{width:100%;margin:0 0 6px;accent-color:var(--ac)}
+.mt-sum{white-space:pre-line;border-top:1px solid var(--bd);margin-top:10px;padding-top:10px}
+#ov_terms{z-index:120}
+#tm_lang{margin-bottom:12px}
+.tm-body h4{font-size:14px;margin:12px 0 2px}
+.tm-body p{font-size:13.5px;color:var(--hint)}
+.tm-body{margin-bottom:14px}
 </style>
 <script src="zones.js"></script>
 </head>
@@ -286,11 +310,12 @@ body[class^="dark"] .day{background:linear-gradient(90deg,var(--bd) 0 25%,var(--
 
 <div class="page" id="p0">
 <div class="brand mhead"><img src="planet.png" alt="" width="35" height="35"><span>WorldTimeMap</span></div>
-<div class="hero"><div class="wmwrap" id="wmwrap"><div class="wm" id="wm">
+<div class="hero full"><div class="wmwrap" id="wmwrap"><div class="wm" id="wm">
 <svg viewBox="0 7 360 141" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="360" height="180" fill="#12639f"/><image href="land.svg" x="0" y="0" width="360" height="180" preserveAspectRatio="none"/><defs><filter id="soft" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="3"/></filter></defs><path id="wm_night" fill="rgba(5,12,34,.62)" filter="url(#soft)"/></svg>
 <i class="sun" id="wm_sun"></i><div id="wm_pins"></div></div></div>
 <div class="clock"><div class="now" id="ck_time">--:--</div><div><div class="ct" id="ck_place"></div><div class="cs" id="ck_date"></div></div></div>
 <div class="scrub" id="scrub"><input type="range" id="sh" min="0" max="1440" step="15" value="0"><div class="scrub-row"><span id="sh_text"></span><button id="sh_now" type="button" hidden></button></div></div></div>
+<button class="btn w gy full" id="b_meet" type="button"></button>
 <input class="inp" id="q" autocomplete="off">
 <div id="list"></div>
 </div>
@@ -306,10 +331,11 @@ body[class^="dark"] .day{background:linear-gradient(90deg,var(--bd) 0 25%,var(--
 <div class="page" id="p2">
 <div class="sec" id="s_prof"></div>
 <div class="card"><div class="me"><div class="ava" id="pava" aria-hidden="true"></div><div><div class="ct" id="pname">-</div><div class="cs" id="pid"></div></div></div></div>
-<div class="sec" id="s_home"></div>
-<div class="card tap" id="homecard"><div class="ct" id="phome">-</div><div class="cs" id="hhint"></div></div>
-<div class="sec" id="s_rem"></div>
-<div class="card"><div class="cs" id="prem">-</div><div class="fa"><button class="btn sm" id="b_rem"></button><button class="btn sm dg" id="b_remdel"></button></div></div>
+<div class="sec full" id="s_home"></div>
+<div class="card tap full" id="homecard"><div class="ct" id="phome">-</div><div class="cs" id="hhint"></div></div>
+<div class="sec full" id="s_rem"></div>
+<div class="full" id="remlist"></div>
+<button class="btn w full" id="b_rem"></button>
 <div class="sec" id="s_sup"></div>
 <button class="btn w" id="b_sup"></button>
 </div>
@@ -320,20 +346,21 @@ body[class^="dark"] .day{background:linear-gradient(90deg,var(--bd) 0 25%,var(--
 <div class="row"><span id="l_lang"></span><div class="seg" id="b_lang"><button data-v="ru">Русский</button><button data-v="en">English</button></div></div>
 <div class="row"><span id="l_fmt"></span><div class="seg" id="b_fmt"><button data-v="24">24h</button><button data-v="12">12h</button></div></div>
 <div class="row"><span id="l_theme"></span><button class="btn sm" id="b_theme"></button></div>
+<div class="row"><div><span id="l_sm"></span><div class="cs" id="sm_hint"></div></div><div class="tg" id="t_simpleMode"></div></div>
 </div>
-<div class="sec" id="s_card"></div>
-<div class="card">
+<div class="sec full" id="s_card"></div>
+<div class="card full">
 <div class="row"><span id="l_hc"></span><div class="tg" id="t_showHomeComparison"></div></div>
 <div class="row"><span id="l_wt"></span><div class="tg" id="t_showWeather"></div></div>
 <div class="row"><span id="l_sr"></span><div class="tg" id="t_showSunriseSunset"></div></div>
 <div class="row"><span id="l_lm"></span><div class="tg" id="t_showLandmark"></div></div>
 </div>
-<div class="sec" id="s_home2"></div>
-<div class="card tap" id="homecard2"><div class="ct" id="phome2">-</div><div class="cs" id="hhint2"></div></div>
-<div class="sec" id="s_cus2"></div>
-<button class="btn w" id="b_addcus2"></button>
-<div class="sec" id="s_rem2"></div>
-<button class="btn w" id="b_rem2"></button>
+<div class="sec full" id="s_home2"></div>
+<div class="card tap full" id="homecard2"><div class="ct" id="phome2">-</div><div class="cs" id="hhint2"></div></div>
+<div class="sec full" id="s_cus2"></div>
+<button class="btn w full" id="b_addcus2"></button>
+<div class="sec full" id="s_rem2"></div>
+<button class="btn w full" id="b_rem2"></button>
 </div>
 
 <div class="page" id="p5">
@@ -355,7 +382,7 @@ body[class^="dark"] .day{background:linear-gradient(90deg,var(--bd) 0 25%,var(--
 <div class="nav">
 <div class="brand"><img src="planet.png" alt="" width="35" height="35"><span>WorldTimeMap</span></div>
 <div class="ni on" data-p="0"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span data-k="n0"></span></div>
-<div class="ni" data-p="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg><span data-k="n1"></span></div>
+<div class="ni full" data-p="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg><span data-k="n1"></span></div>
 <div class="ni" data-p="2"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg><span data-k="n2"></span></div>
 <div class="ni" data-p="3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg><span data-k="n3"></span></div>
 <div class="ni" data-p="5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span data-k="n5"></span></div>
@@ -366,10 +393,10 @@ body[class^="dark"] .day{background:linear-gradient(90deg,var(--bd) 0 25%,var(--
 
 <div class="ov" id="ov_city"><div class="mo">
 <div class="cityview" id="mc_view">
-<div class="cityhead" id="mc_head"><div class="who"><div class="ct" id="mc_name"></div><div class="cs" id="mc_sub"></div><div class="df" id="mc_diff" style="display:none"></div></div><div><div class="tm" id="mc_time">--:--</div><div class="cs" id="mc_date" style="text-align:right"></div></div></div>
-<div class="pics" id="mc_pics"></div>
+<div class="cityhead" id="mc_head"><div class="who"><div class="ct" id="mc_name"></div><div class="cs" id="mc_sub"></div><div class="df full" id="mc_diff" style="display:none"></div></div><div><div class="tm" id="mc_time">--:--</div><div class="cs" id="mc_date" style="text-align:right"></div></div></div>
+<div class="pics full" id="mc_pics"></div>
 <div class="facts" id="mc_wx"></div>
-<div class="fa"><button class="btn sm" id="mc_fav"></button><button class="btn sm gy" id="mc_home"></button><button class="btn sm gy" id="mc_close"></button></div>
+<div class="fa"><button class="btn sm full" id="mc_fav"></button><button class="btn sm gy full" id="mc_home"></button><button class="btn sm gy" id="mc_close"></button></div>
 </div>
 </div></div>
 
@@ -391,11 +418,32 @@ body[class^="dark"] .day{background:linear-gradient(90deg,var(--bd) 0 25%,var(--
 <button class="btn w gy" id="mcu_close" style="margin-top:8px"></button>
 </div></div>
 
+<div class="ov" id="ov_meet"><div class="mo" role="dialog" aria-labelledby="mt_title">
+<div class="ct" id="mt_title"></div><div class="cs" id="mt_hint"></div>
+<div class="chips" id="mt_cities"></div>
+<input class="inp" id="mt_q" autocomplete="off">
+<div class="chips days" id="mt_days"></div>
+<div class="mt-best" id="mt_best"></div>
+<div id="mt_grid"></div>
+<input type="range" id="mt_h" min="0" max="23" step="1">
+<div class="cs" id="mt_legend"></div>
+<div class="mt-sum" id="mt_sum"></div>
+<div class="fa"><button class="btn sm" id="mt_share" type="button"></button><button class="btn sm gy" id="mt_copy" type="button"></button><button class="btn sm gy" id="mt_close" type="button"></button></div>
+</div></div>
+
+<div class="ov" id="ov_terms"><div class="mo" role="dialog" aria-labelledby="tm_title">
+<div class="seg" id="tm_lang"><button data-v="ru">Русский</button><button data-v="en">English</button></div>
+<div class="ct" id="tm_title"></div>
+<div class="tm-body" id="tm_body"></div>
+<button class="btn w" id="tm_ok" type="button"></button>
+</div></div>
+
 <div class="ov" id="ov_rem"><div class="mo">
 <div class="ct" id="mr_title"></div>
 <label class="lbl" id="mr_l1"></label><input class="inp" id="mr_city">
 <label class="lbl" id="mr_l2"></label><input class="inp" id="mr_time" placeholder="20:45">
-<label class="lbl" id="mr_l3"></label><input class="inp" id="mr_text">
+<label class="lbl" id="mr_l3"></label><input class="inp" id="mr_text" maxlength="500">
+<label class="lbl" id="mr_l4"></label><div class="chips" id="mr_days"></div>
 <button class="btn w" id="mr_save"></button>
 <button class="btn w gy" id="mr_close" style="margin-top:8px"></button>
 </div></div>
@@ -452,6 +500,8 @@ mh_t:"\ud83c\udfe0 Home city",mh1:"City name",mh2:"Timezone",badtz:"Unknown time
 mcu_t:"\ud83d\udccd New city",mr_t:"\u23f0 Reminder",mr1:"City",mr2:"Time (HH:MM)",mr3:"Text",
 ok:"\u2705 Done",fail:"\u274c Failed",fill:"Fill the fields",fromhome:"from home",legend:"Tap photo or add city to favorites",view:"Details"}
 };
+Object.assign(L.ru,{rem_set:"Добавить напоминание",meet:"Подобрать время встречи",mt_hint:"Выберите от 2 до 5 городов и день",mt_q:"Добавить другой город",mt_two:"Выберите хотя бы два города",mt_all:"У всех рабочее время",mt_near:"Общих рабочих часов нет, удобнее всего",mt_yours:"по вашему времени",mt_legend:"Зелёный — 9–18, жёлтый — утро и вечер, серый — ночь. Нажмите на час, чтобы выбрать.",mt_word:"Встреча",mt_share:"Отправить в Telegram",mt_copy:"Скопировать",mt_max:"Не больше 5 городов",copied:"Скопировано",mr4:"Дни",noday:"Выберите хотя бы один день",remlimit:"Уже 10 напоминаний, удалите лишнее",sm:"Простой режим",sm_hint:"Только поиск городов",accept:"Принимаю",s_rem:"Напоминалки"});
+Object.assign(L.en,{rem_set:"Add a reminder",meet:"Find a meeting time",mt_hint:"Pick 2 to 5 cities and a day",mt_q:"Add another city",mt_two:"Pick at least two cities",mt_all:"Working hours for everyone",mt_near:"No shared working hours, the best is",mt_yours:"your time",mt_legend:"Green is 9–18, yellow is morning and evening, grey is night. Tap an hour to choose it.",mt_word:"Meeting",mt_share:"Send in Telegram",mt_copy:"Copy",mt_max:"Up to 5 cities",copied:"Copied",mr4:"Days",noday:"Pick at least one day",remlimit:"You have 10 reminders, delete one first",sm:"Simple mode",sm_hint:"City search only",accept:"I accept",s_rem:"Reminders"});
 function T(k){var l=S.lang||"ru";return String((L[l]&&L[l][k])||L.ru[k]||k).replace(/^(?:\p{Extended_Pictographic}|\uFE0F|\u200D)+\s*/u,"");}
 function E(id){return document.getElementById(id);}
 var toastTimer;
@@ -479,13 +529,15 @@ async function GET(u){var r=await fetch(u+(u.indexOf("?")>=0?"&":"?")+P());retur
 async function POST(u,b){var r=await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body(b))});return await r.json();}
 
 function applyLang(){
+meetLabels();
 localizeState();setSeg("b_lang",S.lang||"ru");setSeg("b_fmt",S.timeFormat||"24");
 document.querySelectorAll("[data-k]").forEach(function(e){e.textContent=T(e.dataset.k);});
 ["s_fav","s_cus","s_prof","s_home","s_rem","s_sup","s_main","s_card","s_adm","l_lang","l_fmt","l_theme","l_hc","l_wt","l_sr","l_lm"].forEach(function(id){var e=E(id);if(e)e.textContent=T(id);});
 E("s_home2").textContent=T("s_home");E("s_cus2").textContent=T("s_cus");E("s_rem2").textContent=T("s_rem");
 E("q").placeholder=T("q");
 E("b_addcus").textContent=T("addcus");E("b_addcus2").textContent=T("addcus");
-E("b_rem").textContent=T("rem_set");E("b_rem2").textContent=T("rem_set");E("b_remdel").textContent=T("rem_del");
+E("b_rem").textContent=T("rem_set");E("b_rem2").textContent=T("rem_set");
+E("b_meet").textContent=T("meet");E("l_sm").textContent=T("sm");E("sm_hint").textContent=T("sm_hint");E("mr_l4").textContent=T("mr4");
 E("b_sup").textContent=T("sup_open");
 E("b_theme").textContent=themeName();
 E("hhint").textContent=T("tapset");E("hhint2").textContent=T("tapset");
@@ -498,12 +550,11 @@ E("mr_title").textContent=T("mr_t");E("mr_l1").textContent=T("mr1");E("mr_l2").t
 E("mr_save").textContent=T("save");E("mr_close").textContent=T("close");
 E("phome").textContent=S.homeCity?S.homeCity.name:T("notset");
 E("phome2").textContent=S.homeCity?S.homeCity.name:T("notset");
-if(!S.reminder)E("prem").textContent=T("notset");
 if(E("q").value.trim().length<2)renderHome();drawMap();
 renderFavs();renderCustom();renderReminder();
 }
 function setTog(k,v){var e=E("t_"+k);if(!e)return;if(v)e.classList.add("on");else e.classList.remove("on");}
-function syncUI(){applyLang();setTog("showHomeComparison",S.showHomeComparison!==false);setTog("showWeather",S.showWeather!==false);setTog("showSunriseSunset",S.showSunriseSunset!==false);setTog("showLandmark",S.showLandmark!==false);
+function syncUI(){document.documentElement.classList.toggle("simple",!!S.simpleMode);applyLang();setTog("simpleMode",!!S.simpleMode);terms();setTog("showHomeComparison",S.showHomeComparison!==false);setTog("showWeather",S.showWeather!==false);setTog("showSunriseSunset",S.showSunriseSunset!==false);setTog("showLandmark",S.showLandmark!==false);
 document.querySelector('.ni[data-p="4"]').style.display=rk(S.role)>0?"":"none";}
 /* настройки меняются на экране сразу, а на сервер уходят по очереди в фоне */
 var pending=0,chain=Promise.resolve(),lastFound=null;
@@ -520,7 +571,7 @@ applyLang();if(lastFound)showFound(lastFound);
 pending++;chain=chain.then(function(){return POST("/api/settings",o);}).catch(function(){}).then(function(){if(!--pending)return loadState();});}
 
 var ORDER=[0,1,2,3,5,4];
-function step(d){var n=ORDER[ORDER.indexOf(page)+d];if(n!==undefined)go(n);}
+function step(d){var i=ORDER.indexOf(page)+d;if(S.simpleMode&&ORDER[i]===1)i+=d;var n=ORDER[i];if(n!==undefined)go(n);}
 function go(p){if(p===4&&rk(S.role)<1)return;page=p;E("track").style.transform="translateX(-"+(ORDER.indexOf(p)*100/6)+"%)";
 document.querySelectorAll(".ni").forEach(function(n){n.classList.toggle("on",+n.dataset.p===p);});
 if(p===1){renderFavs();renderCustom();}
@@ -530,7 +581,7 @@ if(p===4)renderAdmin();}
 document.querySelectorAll(".ni").forEach(function(n){n.addEventListener("click",function(){go(+this.dataset.p);});});
 
 document.addEventListener("keydown",function(e){
-if(e.key==="Escape"){var o=document.querySelectorAll(".ov.show");if(o.length){var x=E("ov_img").classList.contains("show")?E("ov_img"):o[o.length-1];x.classList.remove("show");}return;}
+if(e.key==="Escape"){var o=document.querySelectorAll(".ov.show:not(#ov_terms)");if(o.length){var x=E("ov_img").classList.contains("show")?E("ov_img"):o[o.length-1];x.classList.remove("show");}return;}
 if(e.key==="Enter"&&e.target.classList&&e.target.classList.contains("city")){e.target.click();return;}
 if(document.querySelector(".ov.show"))return;
 if(e.target&&(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA"))return;
@@ -600,7 +651,7 @@ document.querySelectorAll(".city[data-tz]").forEach(function(row){
 var tz=row.dataset.tz,p=phase(tz,now);setSky(row,p);
 row.querySelector("svg").innerHTML=SKY[p];
 row.querySelector(".tm").innerHTML=timeHtml(hm(wall(tz,now)));
-var de=row.querySelector(".df"),txt=home&&S.showHomeComparison!==false?diffText({diffMinutes:diffMin(tz,home.timezone,now)}):"";
+var de=row.querySelector(".df"),txt=home&&!S.simpleMode&&S.showHomeComparison!==false?diffText({diffMinutes:diffMin(tz,home.timezone,now)}):"";
 de.textContent=txt;de.style.display=txt?"block":"none";});}
 /* перемотка: на сколько минут вперёд смотрим */
 var shift=0,frame=0;
@@ -649,7 +700,7 @@ taken.push(r);return true;});
 if(!ok)sp.style.display="none";});
 paintRows();}
 function renderHome(){
-var favs=favCities(),have={};favs.forEach(function(c){have[c.tz]=1;});
+var favs=S.simpleMode?[]:favCities(),have={};favs.forEach(function(c){have[c.tz]=1;});
 var world=worldCities().filter(function(c){return !have[c.tz];}),en=S.lang==="en",n=0;
 function block(title,list){if(!list.length)return "";
 return '<div class="sec">'+title+'</div><div class="rows">'+list.map(function(c){return cityRow('data-city="'+encodeURIComponent(c.key)+'" data-tz="'+esc(c.tz)+'"',c.name,"","h",n++,"");}).join("")+"</div>";}
@@ -675,10 +726,10 @@ E("mc_sub").textContent=[d.country,c.timezone].filter(Boolean).join(", ");
 if(d.currentTime)E("mc_time").innerHTML=timeHtml(fmt(d.currentTime));
 if(c.timezone)setSky(E("mc_head"),phase(c.timezone,new Date()));
 if(d.currentDate)E("mc_date").textContent=new Date(d.currentDate+"T00:00:00Z").toLocaleDateString(S.lang==="en"?"en-GB":"ru-RU",{day:"numeric",month:"long",timeZone:"UTC"});
-var txt=diffText(d);if(txt){E("mc_diff").textContent=txt;E("mc_diff").style.display="block";}
+var txt=S.simpleMode?"":diffText(d);if(txt){E("mc_diff").textContent=txt;E("mc_diff").style.display="block";}
 E("mc_wx").innerHTML=weatherHtml(d);
 }catch(e){}
-if(S.showLandmark!==false)loadPhotos(key);
+if(S.showLandmark!==false&&!S.simpleMode)loadPhotos(key);
 E("mc_close").onclick=function(){E("ov_city").classList.remove("show");};
 E("mc_fav").onclick=async function(){
 var isFav=(S.favorites||[]).some(function(f){return f.key===curCity;});
@@ -741,8 +792,12 @@ E("pava").textContent=(E("pname").textContent||"?").charAt(0).toUpperCase();
 E("phome").textContent=S.homeCity?S.homeCity.name:T("notset");
 renderReminder();}
 function renderReminder(){
-var r=S.reminder;
-E("prem").innerHTML=r?(esc(r.city)+", "+esc(r.time)+"<br>"+esc(r.text||"")):T("notset");}
+var list=S.reminders||[],en=S.lang==="en";
+E("remlist").innerHTML=list.length?list.map(function(r){
+return '<div class="card"><div><div class="ct">'+esc(fmt(r.time))+", "+esc(r.city)+'</div><div class="cs">'+esc((en?r.daysEn:r.daysRu)||"")+'</div><div>'+esc(r.text||"")+'</div></div><button class="btn sm dg" type="button" data-rd="'+r.id+'">'+T("del")+"</button></div>";}).join(""):'<div class="card"><div class="cs">'+T("notset")+"</div></div>";}
+E("remlist").addEventListener("click",async function(e){
+var b=e.target.closest("[data-rd]");if(!b)return;
+await POST("/api/reminders/delete",{id:+b.dataset.rd});await loadState();toast(T("ok"));});
 function openHome(){
 E("mh_name").value=S.homeCity?S.homeCity.name:"";
 E("mh_tz").value="";
@@ -760,20 +815,111 @@ await loadState();E("ov_home").classList.remove("show");refreshDiffs();toast(T("
 E("mh_del").onclick=async function(){
 await POST("/api/home",{key:""});await loadState();refreshDiffs();
 E("ov_home").classList.remove("show");toast(T("ok"));};
+var DAYS=["mon","tue","wed","thu","fri","sat","sun"],DN={ru:["Пн","Вт","Ср","Чт","Пт","Сб","Вс"],en:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]},picked={};
+function renderDays(){var n=DN[S.lang==="en"?"en":"ru"];E("mr_days").innerHTML=DAYS.map(function(d,i){
+return '<button type="button" class="chip'+(picked[d]?" on":"")+'" aria-pressed="'+!!picked[d]+'" data-d="'+d+'">'+n[i]+"</button>";}).join("");}
+E("mr_days").addEventListener("click",function(e){var b=e.target.closest("[data-d]");if(!b)return;picked[b.dataset.d]=!picked[b.dataset.d];renderDays();});
 function openRem(){
-E("mr_city").value=S.homeCity?S.homeCity.name:"";
-E("mr_time").value=S.reminder?S.reminder.time:"";
-E("mr_text").value=S.reminder?(S.reminder.text||""):"";
+E("mr_city").value=S.homeCity?S.homeCity.name:"";E("mr_time").value="";E("mr_text").value="";
+DAYS.forEach(function(d){picked[d]=true;});renderDays();
 E("ov_rem").classList.add("show");}
 E("b_rem").onclick=openRem;E("b_rem2").onclick=openRem;
 E("mr_close").onclick=function(){E("ov_rem").classList.remove("show");};
 E("mr_save").onclick=async function(){
-var c=E("mr_city").value.trim(),t=E("mr_time").value.trim(),x=E("mr_text").value.trim();
+var c=E("mr_city").value.trim(),t=E("mr_time").value.trim(),x=E("mr_text").value.trim(),days=DAYS.filter(function(d){return picked[d];});
 if(!c||!t){toast(T("fill"));return;}
-var r=await POST("/api/reminders",{key:c,time:t,text:x,days:"all"});
-if(r.ok){S.reminder=r.reminder;await loadState();E("ov_rem").classList.remove("show");toast(T("ok"));}else toast(T("fail"));};
-E("b_remdel").onclick=async function(){
-await POST("/api/reminders/delete",{});await loadState();toast(T("ok"));};
+if(!days.length){toast(T("noday"));return;}
+var r=await POST("/api/reminders",{key:c,time:t,text:x,days:days.join(",")});
+if(r.ok){S.reminders=r.reminders;await loadState();renderReminder();E("ov_rem").classList.remove("show");toast(T("ok"));}
+else toast(T(r.error==="limit"?"remlimit":"fail"));};
+
+/* соглашение при первом входе */
+var tmLang="";
+function terms(){
+var box=E("ov_terms");
+if(S.termsAccepted!==false){box.classList.remove("show");return;}
+var lang=S.lang==="en"?"en":"ru";box.classList.add("show");setSeg("tm_lang",lang);
+E("tm_ok").textContent=T("accept");
+if(tmLang===lang)return;tmLang=lang;
+fetch("/api/terms?lang="+lang).then(function(r){return r.json();}).then(function(d){
+if(tmLang!==lang)return;E("tm_title").textContent=d.title;
+E("tm_body").innerHTML=d.sections.map(function(x){return "<h4>"+esc(x.heading)+"</h4><p>"+esc(x.body)+"</p>";}).join("");})
+.catch(function(){tmLang="";E("tm_body").textContent=T("err");});}
+E("tm_lang").addEventListener("click",function(e){var b=e.target.closest("button");if(!b||b.classList.contains("on"))return;saveSetting({lang:b.dataset.v});terms();});
+E("tm_ok").onclick=async function(){
+if(!E("tm_body").children.length){tmLang="";terms();return;}
+try{var r=await POST("/api/terms/accept",{});if(!r.ok){toast(T("fail"));return;}
+S.termsAccepted=true;localStorage.setItem("wa_state",JSON.stringify(S));terms();}catch(e){toast(T("err"));}};
+
+/* планировщик встречи: 24 часа выбранного дня по вашему времени */
+var M={cities:[],extra:[],day:0,hour:null,timer:0};
+function deviceTz(){var m=-new Date().getTimezoneOffset(),a=Math.abs(m);return "UTC"+(m<0?"-":"+")+two(Math.floor(a/60))+":"+two(a%60);}
+function meetBase(){return S.homeCity&&S.homeCity.timezone?S.homeCity.timezone:deviceTz();}
+function meetPool(){
+var list=[];if(S.homeCity&&S.homeCity.timezone)list.push({key:S.homeCity.key,name:S.homeCity.name,tz:S.homeCity.timezone});
+list=list.concat(favCities(),(S.customCities||[]).map(function(c){return {key:"c"+c.id,name:c.name,tz:c.timezone};}),M.extra,worldCities());
+var used={};return list.filter(function(c){if(used[c.key])return false;used[c.key]=1;return true;});}
+function meetDate(){var d=wall(meetBase(),new Date());return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+M.day);}
+function meetInstant(h){var g=meetDate()+h*3600000,tz=meetBase(),t=g-(wall(tz,new Date(g))-g);return new Date(g-(wall(tz,new Date(t))-t));}
+function meetKind(d){var h=d.getUTCHours();return h>=9&&h<18?"work":(h>=7&&h<23?"free":"sleep");}
+function dayName(d,opts){return d.toLocaleDateString(S.lang==="en"?"en-GB":"ru-RU",Object.assign({timeZone:"UTC"},opts));}
+function renderMeet(){
+var pool=meetPool(),sel=pool.filter(function(c){return M.cities.indexOf(c.key)>=0;});
+E("mt_cities").innerHTML=pool.map(function(c){var on=M.cities.indexOf(c.key)>=0;
+return '<button type="button" class="chip'+(on?" on":"")+'" aria-pressed="'+on+'" data-mc="'+esc(c.key)+'">'+esc(c.name)+"</button>";}).join("");
+var days="";for(var i=0;i<7;i++){var d=new Date(meetDate()-(M.day-i)*86400000);
+days+='<button type="button" class="chip'+(i===M.day?" on":"")+'" aria-pressed="'+(i===M.day)+'" data-md="'+i+'">'+dayName(d,{weekday:"short",day:"numeric"})+"</button>";}
+E("mt_days").innerHTML=days;
+var enough=sel.length>=2;
+["mt_h","mt_share","mt_copy","mt_legend"].forEach(function(id){E(id).style.display=enough?"":"none";});
+if(!enough){E("mt_best").textContent=T("mt_two");E("mt_grid").innerHTML="";E("mt_sum").textContent="";return;}
+var hours=[],best=[],top=-1e9;
+for(var h=0;h<24;h++){var inst=meetInstant(h),kinds=sel.map(function(c){return meetKind(wall(c.tz,inst));});
+var score=kinds.reduce(function(a,k){return a+(k==="work"?3:(k==="free"?1:-6));},0);
+hours.push({inst:inst,kinds:kinds,all:kinds.every(function(k){return k==="work";})});
+if(score>top){top=score;best=[h];}else if(score===top)best.push(h);}
+var all=[];hours.forEach(function(x,h){if(x.all)all.push(h);});
+var show=all.length?all:best;
+if(M.hour===null)M.hour=show[Math.floor(show.length/2)];
+var spans=[];show.forEach(function(h){var last=spans[spans.length-1];if(last&&last[1]===h)last[1]=h+1;else spans.push([h,h+1]);});
+var span=spans.map(function(p){return fmt(two(p[0])+":00")+"–"+fmt(two(p[1]%24)+":00");}).join(", ");
+E("mt_best").textContent=T(all.length?"mt_all":"mt_near")+": "+span+" "+T("mt_yours");
+E("mt_grid").innerHTML=sel.map(function(c,n){var at=wall(c.tz,hours[M.hour].inst);
+return '<div class="mt-row"><div class="mt-name"><span>'+esc(c.name)+"</span><b>"+dayName(at,{weekday:"short"})+" "+hm(at)+'</b></div><div class="mt-cells" aria-hidden="true">'+
+hours.map(function(x,h){return '<i class="'+x.kinds[n]+(h===M.hour?" sel":"")+'" data-h="'+h+'"></i>';}).join("")+"</div></div>";}).join("");
+E("mt_h").value=M.hour;
+E("mt_sum").textContent=meetText(sel,hours[M.hour].inst);}
+function meetText(sel,inst){
+return T("mt_word")+":\n"+sel.map(function(c){var at=wall(c.tz,inst);return c.name+" — "+dayName(at,{weekday:"short",day:"numeric",month:"long"})+", "+hm(at);}).join("\n");}
+E("b_meet").onclick=function(){
+var pool=meetPool();
+M.cities=M.cities.filter(function(k){return pool.some(function(c){return c.key===k;});});
+if(M.cities.length<2){var seen={};M.cities=[];pool.forEach(function(c){var off=wall(c.tz,new Date()).getTime();if(M.cities.length<3&&!seen[off]){seen[off]=1;M.cities.push(c.key);}});}
+M.day=0;M.hour=null;E("mt_q").value="";renderMeet();E("ov_meet").classList.add("show");};
+E("mt_close").onclick=function(){E("ov_meet").classList.remove("show");};
+E("mt_cities").addEventListener("click",function(e){var b=e.target.closest("[data-mc]");if(!b)return;
+var k=b.dataset.mc,i=M.cities.indexOf(k);
+if(i>=0)M.cities.splice(i,1);else if(M.cities.length<5)M.cities.push(k);else{toast(T("mt_max"));return;}
+M.hour=null;renderMeet();});
+E("mt_days").addEventListener("click",function(e){var b=e.target.closest("[data-md]");if(!b)return;M.day=+b.dataset.md;M.hour=null;renderMeet();});
+E("mt_grid").addEventListener("click",function(e){var c=e.target.closest("[data-h]");if(!c)return;M.hour=+c.dataset.h;renderMeet();});
+E("mt_h").addEventListener("input",function(){M.hour=+this.value;renderMeet();});
+E("mt_q").addEventListener("input",function(){
+var q=this.value.trim();clearTimeout(M.timer);if(q.length<2)return;
+M.timer=setTimeout(async function(){
+try{var p=P();p.set("q",q);var arr=await (await fetch("/api/cities/search?"+p)).json();
+if(E("mt_q").value.trim()!==q)return;
+var c=arr.filter(function(x){return x.timezone;})[0];if(!c){toast(T("nf"));return;}
+M.extra=M.extra.filter(function(x){return x.key!==c.key;});M.extra.push({key:c.key,name:pick(c,"name"),tz:c.timezone});
+if(M.cities.indexOf(c.key)<0){if(M.cities.length>=5){toast(T("mt_max"));return;}M.cities.push(c.key);}
+E("mt_q").value="";M.hour=null;renderMeet();}catch(e){toast(T("err"));}},600);});
+E("mt_share").onclick=function(){
+var url="https://t.me/share/url?url="+encodeURIComponent("https://t.me/WorldTimeMapBot")+"&text="+encodeURIComponent(E("mt_sum").textContent);
+if(tg.openTelegramLink)tg.openTelegramLink(url);else window.open(url,"_blank");};
+E("mt_copy").onclick=async function(){try{await navigator.clipboard.writeText(E("mt_sum").textContent);toast(T("copied"));}catch(e){toast(T("fail"));}};
+function meetLabels(){
+[["mt_title","meet"],["mt_hint","mt_hint"],["mt_legend","mt_legend"],["mt_share","mt_share"],["mt_copy","mt_copy"],["mt_close","close"]].forEach(function(x){E(x[0]).textContent=T(x[1]);});
+E("mt_q").placeholder=T("mt_q");}
 
 var C={staff:false,chatId:null,name:"",last:0,images:[],pick:0,loading:0,seq:0,busy:false,open:false,pics:{}};
 E("b_sup").onclick=function(){go(5);};
@@ -873,10 +1019,11 @@ E("b_theme").onclick=function(){var i=THEMES.indexOf(theme);theme=THEMES[(i+1)%T
 ["b_lang","b_fmt"].forEach(function(id){E(id).addEventListener("click",function(e){
 var b=e.target.closest("button");if(!b||b.classList.contains("on"))return;
 saveSetting(id==="b_lang"?{lang:b.dataset.v}:{format:b.dataset.v});});});
-["showHomeComparison","showWeather","showSunriseSunset","showLandmark"].forEach(function(k){
+["simpleMode","showHomeComparison","showWeather","showSunriseSunset","showLandmark"].forEach(function(k){
 E("t_"+k).onclick=async function(){
 var nv=!this.classList.contains("on");
 this.classList.toggle("on",nv);S[k]=nv;
+if(k==="simpleMode")syncUI();
 await fetch("/api/settings/"+k+"?value="+nv,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body({}))});
 await loadState();};});
 

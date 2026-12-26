@@ -50,6 +50,14 @@ public class User {
     /** Часовой пояс домашнего города, введённый вручную; null — берём из базы городов. */
     @Column(name = "home_timezone", length = 64)
     private String homeTimezone;
+
+    /** Версия принятых правил; null — ещё не принимал. */
+    @Column(name = "terms_version")
+    private Integer termsVersion;
+
+    /** Простой режим мини-приложения: только поиск городов. */
+    @Column(name = "simple_mode")
+    private Boolean simpleMode;
     
     public Boolean getShowLandmark() { return showLandmark; }
     public void setShowLandmark(Boolean showLandmark) { this.showLandmark = showLandmark; }

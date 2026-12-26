@@ -125,6 +125,28 @@ public class ReminderScheduler {
         return dayParts.length > 0;
     }
     
+    /** "mon,tue" или "пн" -> понятная строка для сообщения. */
+    public static String daysText(String days, boolean en) {
+        if (days == null || days.isBlank()) return "";
+        String[] codes = {"mon", "tue", "wed", "thu", "fri", "sat", "sun"};
+        String[] names = en ? new String[]{"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}
+                            : new String[]{"Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"};
+        String lower = days.toLowerCase().trim();
+        boolean every = lower.equals("all") || lower.equals("все") || lower.equals("every") || lower.equals("каждый");
+        Set<String> chosen = new HashSet<>();
+        for (String part : lower.split("[,\\s]+")) chosen.add(convertToEnglishDay(part));
+        StringBuilder out = new StringBuilder();
+        int count = 0;
+        for (int i = 0; i < codes.length; i++) {
+            if (!every && !chosen.contains(codes[i])) continue;
+            if (out.length() > 0) out.append(", ");
+            out.append(names[i]);
+            count++;
+        }
+        if (count == 7) return en ? "every day" : "каждый день";
+        return out.toString();
+    }
+
     private boolean checkDays(String days, String currentDay) {
         if (days == null || days.isEmpty()) return false;
         
@@ -150,7 +172,7 @@ public class ReminderScheduler {
         return false;
     }
     
-    private String convertToEnglishDay(String day) {
+    private static String convertToEnglishDay(String day) {
         String lowerDay = day.toLowerCase().trim();
         
         // Русские короткие

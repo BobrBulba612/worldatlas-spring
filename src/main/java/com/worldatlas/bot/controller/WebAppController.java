@@ -113,7 +113,33 @@ public class WebAppController {
         m.put("time", r.getTime());
         m.put("text", r.getText());
         m.put("days", r.getDays());
+        m.put("daysRu", ReminderScheduler.daysText(r.getDays(), false));
+        m.put("daysEn", ReminderScheduler.daysText(r.getDays(), true));
         return m;
+    }
+
+    private List<Map<String, Object>> reminderList(Long chatId, String lang) {
+        List<Map<String, Object>> list = new ArrayList<>();
+        for (Reminder r : reminderService.list(chatId)) list.add(reminderJson(r, lang));
+        return list;
+    }
+
+    // ========== СОГЛАШЕНИЕ ==========
+    @GetMapping("/terms")
+    public Map<String, Object> terms(@RequestParam(required = false) String lang) {
+        boolean en = "en".equals(lang);
+        return Map.of("title", Terms.title(en), "sections", Terms.sections(en).stream()
+            .map(s -> Map.of("heading", s.heading(), "body", s.body())).toList());
+    }
+
+    @PostMapping("/terms/accept")
+    public Map<String, Object> acceptTerms(@RequestBody Map<String, Object> body) {
+        Long chatId = chatIdFromBody(body);
+        User user = chatId == null ? null : userService.getUser(chatId);
+        if (user == null) return Map.of("ok", false);
+        user.setTermsVersion(Terms.VERSION);
+        userService.saveUser(user);
+        return Map.of("ok", true);
     }
 
     // ========== СОСТОЯНИЕ ПОЛЬЗОВАТЕЛЯ ==========
@@ -135,6 +161,8 @@ public class WebAppController {
         out.put("role", user.getRole().name());
         out.put("showWeather", user.getShowWeather());
         out.put("showSunriseSunset", user.getShowSunriseSunset());
+        out.put("simpleMode", Boolean.TRUE.equals(user.getSimpleMode()));
+        out.put("termsAccepted", Terms.accepted(user));
         List<Map<String, Object>> favs = new ArrayList<>();
         for (String f : user.getFavorites()) {
             Map<String, Object> c = cityJson(cityService.findCity(f), lang);
@@ -150,8 +178,7 @@ public class WebAppController {
             customs.add(m);
         }
         out.put("customCities", customs);
-        Optional<Reminder> rem = reminderService.getReminder(chatId);
-        out.put("reminder", rem.map(r -> reminderJson(r, lang)).orElse(null));
+        out.put("reminders", reminderList(chatId, lang));
         return out;
     }
 
@@ -224,11 +251,14 @@ public class WebAppController {
         if (cityService.findCity(key) == null) { out.put("ok", false); out.put("error", "city_not_found"); return out; }
         if ("all".equals(days)) days = "mon,tue,wed,thu,fri,sat,sun";
         if (!ReminderScheduler.validateDays(days)) { out.put("ok", false); out.put("error", "bad_days"); return out; }
-        reminderService.createReminder(chatId, key, time, text, days);
-        String lang = langOf(chatId);
-        Optional<Reminder> r = reminderService.getReminder(chatId);
+        if (text != null && text.length() > 500) text = text.substring(0, 500);
+        if (!reminderService.createReminder(chatId, key, time, text == null ? "" : text, days)) {
+            out.put("ok", false);
+            out.put("error", "limit");
+            return out;
+        }
         out.put("ok", true);
-        out.put("reminder", r.map(rem -> reminderJson(rem, lang)).orElse(null));
+        out.put("reminders", reminderList(chatId, langOf(chatId)));
         return out;
     }
 
@@ -237,8 +267,7 @@ public class WebAppController {
         Map<String, Object> out = new HashMap<>();
         Long chatId = chatIdFromBody(body);
         if (chatId == null) { out.put("ok", false); return out; }
-        reminderService.deleteReminder(chatId);
-        out.put("ok", true);
+        out.put("ok", body.get("id") instanceof Number id && reminderService.delete(chatId, id.longValue()));
         return out;
     }
 
@@ -325,6 +354,10 @@ public class WebAppController {
                 break;
             case "showSunriseSunset":
                 user.setShowSunriseSunset(value);
+                userService.saveUser(user);
+                break;
+            case "simpleMode":
+                user.setSimpleMode(value);
                 userService.saveUser(user);
                 break;
             case "showLandmark":

@@ -17,7 +17,6 @@ public class Reminder {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     
-    @Column(unique = true)
     private Long chatId;
     private String cityName;
     private String time;

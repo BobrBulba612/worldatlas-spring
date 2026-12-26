@@ -39,7 +39,7 @@ public class UserService {
     public User findOrCreate(Long chatId, String username, String firstName, String lastName) {
         User user = cached(chatId);
         if (user == null) {
-            return store(new User(chatId, username, firstName, lastName, "ru", "24", null, true, true, true, true, false, User.Role.USER, false, new HashSet<>(), null));
+            return store(new User(chatId, username, firstName, lastName, "ru", "24", null, true, true, true, true, false, User.Role.USER, false, new HashSet<>(), null, null, null));
         }
         if (java.util.Objects.equals(user.getUsername(), username)
                 && java.util.Objects.equals(user.getFirstName(), firstName)
