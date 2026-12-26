@@ -67,6 +67,9 @@ public class WebAppController {
     @org.springframework.beans.factory.annotation.Autowired
     private WeatherService weatherService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.worldatlas.bot.service.DigestService digestService;
+
     /** Домашний город: сначала свой город пользователя, потом общий список. */
     private Map<String, Object> homeInfo(Long chatId, User user, String lang) {
         String home = user == null ? null : user.getHomeCity();
@@ -201,6 +204,7 @@ public class WebAppController {
         String home = key.trim().toLowerCase();
         if (home.length() > 100) { out.put("ok", false); return out; }
         userService.setHomeCity(chatId, home, timezone);
+        digestService.changeZone(chatId, com.worldatlas.bot.service.TimeZones.parse(timezone));
         out.put("ok", true);
         return out;
     }

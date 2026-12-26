@@ -262,6 +262,22 @@ body[class^="dark"] .day{background:linear-gradient(90deg,var(--bd) 0 25%,var(--
 .pin span.r,.pin span.l{top:1px}
 .cityhead{margin:-20px -20px 16px;padding:24px}
 }
+/* перемотка времени */
+.scrub{padding:0 16px 14px}
+.scrub input{width:100%;height:28px;background:none;-webkit-appearance:none;appearance:none;cursor:pointer}
+.scrub input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:rgba(255,255,255,.18)}
+.scrub input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:#ffd34d;border:4px solid #0a1836;box-shadow:0 0 0 2px #ffd34d}
+.scrub input::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.18)}
+.scrub input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#ffd34d;border:4px solid #0a1836}
+.scrub-row{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:28px;font-size:12px;color:#aebbd6}
+.scrub.moved .scrub-row span{color:#ffd34d;font-size:14px;font-weight:600}
+.scrub button{border:1px solid rgba(255,255,255,.3);background:none;color:#fff;border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
+.hero .clock{padding-bottom:6px}
+#toast{position:fixed;left:50%;bottom:76px;transform:translate(-50%,12px);max-width:min(92vw,420px);width:max-content;padding:11px 16px;border-radius:12px;background:var(--tx);color:var(--bg);font-size:14px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:200}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.me{display:flex;align-items:center;gap:14px}
+.ava{width:52px;height:52px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#fff;background:linear-gradient(160deg,#1565b0,#4a3a7a)}
+@media(min-width:720px){#toast{bottom:24px;left:calc(50% + 114px)}.scrub{padding:0 20px 14px}}
 </style>
 <script src="zones.js"></script>
 </head>
@@ -271,9 +287,10 @@ body[class^="dark"] .day{background:linear-gradient(90deg,var(--bd) 0 25%,var(--
 <div class="page" id="p0">
 <div class="brand mhead"><img src="planet.png" alt="" width="35" height="35"><span>WorldTimeMap</span></div>
 <div class="hero"><div class="wmwrap" id="wmwrap"><div class="wm" id="wm">
-<svg viewBox="0 7 360 141" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="360" height="180" fill="#12639f"/><image href="land.svg" x="0" y="0" width="360" height="180" preserveAspectRatio="none"/><path id="wm_night" fill="rgba(5,12,34,.6)"/></svg>
+<svg viewBox="0 7 360 141" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="360" height="180" fill="#12639f"/><image href="land.svg" x="0" y="0" width="360" height="180" preserveAspectRatio="none"/><defs><filter id="soft" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="3"/></filter></defs><path id="wm_night" fill="rgba(5,12,34,.62)" filter="url(#soft)"/></svg>
 <i class="sun" id="wm_sun"></i><div id="wm_pins"></div></div></div>
-<div class="clock"><div class="now" id="ck_time">--:--</div><div><div class="ct" id="ck_place"></div><div class="cs" id="ck_date"></div></div></div></div>
+<div class="clock"><div class="now" id="ck_time">--:--</div><div><div class="ct" id="ck_place"></div><div class="cs" id="ck_date"></div></div></div>
+<div class="scrub" id="scrub"><input type="range" id="sh" min="0" max="1440" step="15" value="0"><div class="scrub-row"><span id="sh_text"></span><button id="sh_now" type="button" hidden></button></div></div></div>
 <input class="inp" id="q" autocomplete="off">
 <div id="list"></div>
 </div>
@@ -288,7 +305,7 @@ body[class^="dark"] .day{background:linear-gradient(90deg,var(--bd) 0 25%,var(--
 
 <div class="page" id="p2">
 <div class="sec" id="s_prof"></div>
-<div class="card"><div class="ct" id="pname">-</div><div class="cs" id="pid"></div></div>
+<div class="card"><div class="me"><div class="ava" id="pava" aria-hidden="true"></div><div><div class="ct" id="pname">-</div><div class="cs" id="pid"></div></div></div></div>
 <div class="sec" id="s_home"></div>
 <div class="card tap" id="homecard"><div class="ct" id="phome">-</div><div class="cs" id="hhint"></div></div>
 <div class="sec" id="s_rem"></div>
@@ -334,6 +351,7 @@ body[class^="dark"] .day{background:linear-gradient(90deg,var(--bd) 0 25%,var(--
 
 </div></div>
 
+<div id="toast" role="status" aria-live="polite"></div>
 <div class="nav">
 <div class="brand"><img src="planet.png" alt="" width="35" height="35"><span>WorldTimeMap</span></div>
 <div class="ni on" data-p="0"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span data-k="n0"></span></div>
@@ -436,6 +454,8 @@ ok:"\u2705 Done",fail:"\u274c Failed",fill:"Fill the fields",fromhome:"from home
 };
 function T(k){var l=S.lang||"ru";return String((L[l]&&L[l][k])||L.ru[k]||k).replace(/^(?:\p{Extended_Pictographic}|\uFE0F|\u200D)+\s*/u,"");}
 function E(id){return document.getElementById(id);}
+var toastTimer;
+function toast(text){var t=E("toast");t.textContent=String(text).replace(/^\u2705\s*/,"");t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},3200);}
 function diffText(d){
 var ru=(S.lang||"ru")!=="en";
 if(d.diffMinutes==null)return "";
@@ -575,13 +595,22 @@ dusk:'<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 3v6M9 6.500l3 3 3-3"/>'};
 function setSky(el,p){["day","night","dawn","dusk"].forEach(function(x){el.classList.toggle("sky-"+x,x===p);});}
 /* время, разница и небо на всех карточках с известным поясом — без запросов к серверу */
 function paintRows(){
-var now=new Date(),home=S.homeCity;
+var now=shifted(),home=S.homeCity;
 document.querySelectorAll(".city[data-tz]").forEach(function(row){
 var tz=row.dataset.tz,p=phase(tz,now);setSky(row,p);
 row.querySelector("svg").innerHTML=SKY[p];
 row.querySelector(".tm").innerHTML=timeHtml(hm(wall(tz,now)));
 var de=row.querySelector(".df"),txt=home&&S.showHomeComparison!==false?diffText({diffMinutes:diffMin(tz,home.timezone,now)}):"";
 de.textContent=txt;de.style.display=txt?"block":"none";});}
+/* перемотка: на сколько минут вперёд смотрим */
+var shift=0,frame=0;
+function shifted(){return new Date(Date.now()+shift*60000);}
+function scrubText(now){
+var en=S.lang==="en",h=Math.floor(shift/60),m=shift%60;
+E("sh_now").hidden=!shift;E("sh_now").textContent=en?"Back to now":"Вернуть сейчас";
+E("sh").setAttribute("aria-label",en?"Look ahead in time":"Посмотреть вперёд по времени");
+E("sh_text").textContent=shift?(en?"In ":"Через ")+(h?h+(en?" h":" ч"):"")+(m?(h?" ":"")+m+(en?" min":" мин"):""):(en?"Drag to look up to 24 h ahead":"Потяните, чтобы заглянуть на сутки вперёд");
+E("scrub").classList.toggle("moved",!!shift);}
 /* где солнце в зените: [широта, долгота] */
 function sunPoint(now){
 var R=Math.PI/180,n=now.getTime()/86400000-10957.5;
@@ -591,11 +620,11 @@ var dec=Math.asin(Math.sin(e)*Math.sin(l))/R,ra=Math.atan2(Math.cos(e)*Math.sin(
 var lon=ra-(280.46061837+360.98564736629*n);lon=((lon+180)%360+360)%360-180;
 return [dec,lon];}
 function mapY(lat){return (90-lat-7)/141*100;}
-function phone(){return window.innerWidth<720;}
 function drawMap(){
-var now=new Date(),R=Math.PI/180,s=sunPoint(now),dec=Math.abs(s[0])<0.1?0.1:s[0],d="";
-for(var lon=-180;lon<=180;lon+=3){var lat=Math.atan(-Math.cos((lon-s[1])*R)/Math.tan(dec*R))/R;d+=(d?"L":"M")+(lon+180)+" "+(90-lat).toFixed(1);}
-E("wm_night").setAttribute("d",d+(dec>0?"L360 180L0 180Z":"L360 0L0 0Z"));
+var now=shifted(),R=Math.PI/180,s=sunPoint(now),dec=Math.abs(s[0])<0.1?0.1:s[0],d="";
+for(var lon=-198;lon<=198;lon+=3){var lat=Math.atan(-Math.cos((lon-s[1])*R)/Math.tan(dec*R))/R;d+=(d?"L":"M")+(lon+180)+" "+(90-lat).toFixed(1);}
+E("wm_night").setAttribute("d",d+(dec>0?"L378 200L-18 200Z":"L378 -20L-18 -20Z"));
+scrubText(now);
 var sun=E("wm_sun");sun.style.left=((s[1]+180)/3.6)+"%";sun.style.top=mapY(s[0])+"%";
 var home=S.homeCity,en=S.lang==="en",t=home?wall(home.timezone,now):new Date(now.getTime()-now.getTimezoneOffset()*60000);
 E("ck_time").textContent=hm(t);
@@ -700,14 +729,15 @@ E("b_addcus").onclick=openCus;E("b_addcus2").onclick=openCus;
 E("mcu_close").onclick=function(){E("ov_cus").classList.remove("show");};
 E("mcu_save").onclick=async function(){
 var n=E("mcu_name").value.trim(),z=E("mcu_tz").value.trim();
-if(!n||!z){alert(T("fill"));return;}
+if(!n||!z){toast(T("fill"));return;}
 var r=await POST("/api/custom",{name:n,timezone:z});
-if(r.ok){await loadState();E("ov_cus").classList.remove("show");alert(T("ok"));}else alert(T("fail"));};
+if(r.ok){await loadState();E("ov_cus").classList.remove("show");toast(T("ok"));}else toast(T("fail"));};
 
 function renderProfile(){
 var u=tg.initDataUnsafe&&tg.initDataUnsafe.user;
 E("pname").textContent=u?((u.first_name||"")+" "+(u.last_name||"")).trim():"User";
-E("pid").textContent=u?("@"+(u.username||"")+" \u2022 ID: "+u.id):"";
+E("pid").textContent=u?(u.username?"@"+u.username+", ":"")+"ID "+u.id:"";
+E("pava").textContent=(E("pname").textContent||"?").charAt(0).toUpperCase();
 E("phome").textContent=S.homeCity?S.homeCity.name:T("notset");
 renderReminder();}
 function renderReminder(){
@@ -723,13 +753,13 @@ E("mh_close").onclick=function(){E("ov_home").classList.remove("show");};
 E("mh_name").addEventListener("input",function(){E("mh_tz").value="";});
 E("mh_save").onclick=async function(){
 var n=E("mh_name").value.trim(),z=E("mh_tz").value.trim();
-if(!n||!z){alert(T("fill"));return;}
+if(!n||!z){toast(T("fill"));return;}
 var r=await POST("/api/home",{key:n,timezone:z});
-if(!r.ok){alert(T(r.error==="bad_timezone"?"badtz":"fail"));return;}
-await loadState();E("ov_home").classList.remove("show");refreshDiffs();alert(T("ok"));};
+if(!r.ok){toast(T(r.error==="bad_timezone"?"badtz":"fail"));return;}
+await loadState();E("ov_home").classList.remove("show");refreshDiffs();toast(T("ok"));};
 E("mh_del").onclick=async function(){
 await POST("/api/home",{key:""});await loadState();refreshDiffs();
-E("ov_home").classList.remove("show");alert(T("ok"));};
+E("ov_home").classList.remove("show");toast(T("ok"));};
 function openRem(){
 E("mr_city").value=S.homeCity?S.homeCity.name:"";
 E("mr_time").value=S.reminder?S.reminder.time:"";
@@ -739,11 +769,11 @@ E("b_rem").onclick=openRem;E("b_rem2").onclick=openRem;
 E("mr_close").onclick=function(){E("ov_rem").classList.remove("show");};
 E("mr_save").onclick=async function(){
 var c=E("mr_city").value.trim(),t=E("mr_time").value.trim(),x=E("mr_text").value.trim();
-if(!c||!t){alert(T("fill"));return;}
+if(!c||!t){toast(T("fill"));return;}
 var r=await POST("/api/reminders",{key:c,time:t,text:x,days:"all"});
-if(r.ok){S.reminder=r.reminder;await loadState();E("ov_rem").classList.remove("show");alert(T("ok"));}else alert(T("fail"));};
+if(r.ok){S.reminder=r.reminder;await loadState();E("ov_rem").classList.remove("show");toast(T("ok"));}else toast(T("fail"));};
 E("b_remdel").onclick=async function(){
-await POST("/api/reminders/delete",{});await loadState();alert(T("ok"));};
+await POST("/api/reminders/delete",{});await loadState();toast(T("ok"));};
 
 var C={staff:false,chatId:null,name:"",last:0,images:[],pick:0,loading:0,seq:0,busy:false,open:false,pics:{}};
 E("b_sup").onclick=function(){go(5);};
@@ -812,22 +842,22 @@ E("c_attach").onclick=function(){E("c_file").click();};
 E("c_file").onchange=async function(){
 var files=Array.prototype.slice.call(this.files||[]);this.value="";
 var free=MAX_IMAGES-C.images.length-C.loading;
-if(files.length>free){alert(T("img_max"));files=files.slice(0,Math.max(0,free));}
+if(files.length>free){toast(T("img_max"));files=files.slice(0,Math.max(0,free));}
 var ok=files.filter(function(f){return f.size<=MAX_FILE;});
-if(ok.length<files.length)alert(T("img_big"));
+if(ok.length<files.length)toast(T("img_big"));
 var pick=C.pick;C.loading+=ok.length;
 for(var i=0;i<ok.length;i++){
 try{var data=await shrink(ok[i]);if(pick!==C.pick)return;C.images.push(data);drawPreview();}
-catch(e){if(pick!==C.pick)return;alert(T("imgfail"));}
+catch(e){if(pick!==C.pick)return;toast(T("imgfail"));}
 C.loading--;}};
 E("c_send").onclick=async function(){
 var text=E("c_text").value.trim(),images=C.images.slice(),seq=C.seq,btn=this;
 if(C.loading||(!text&&!images.length))return;
 btn.disabled=true;
 try{var r=await POST("/api/chat/send",{chatId:C.chatId,text:text,images:images});
-if(r.ok){if(seq===C.seq){E("c_text").value="";clearImage();await loadMessages(false);}if(r.partial)alert(T("img_part"));}
-else alert(T(r.error==="rate_limit"?"sup_rl":r.error==="too_many"?"img_max":r.error==="too_big"||r.error==="bad_image"?"imgfail":"fail"));}
-catch(e){alert(T("fail"));}
+if(r.ok){if(seq===C.seq){E("c_text").value="";clearImage();await loadMessages(false);}if(r.partial)toast(T("img_part"));}
+else toast(T(r.error==="rate_limit"?"sup_rl":r.error==="too_many"?"img_max":r.error==="too_big"||r.error==="bad_image"?"imgfail":"fail"));}
+catch(e){toast(T("fail"));}
 btn.disabled=false;};
 var listTick=0;
 setInterval(async function(){
@@ -880,6 +910,9 @@ fitBrand();window.addEventListener("resize",fitBrand);window.addEventListener("l
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitBrand);
 E("wm_pins").addEventListener("click",function(e){var b=e.target.closest("[data-key]");if(b)openCity(b.dataset.key);});
 window.addEventListener("resize",drawMap);
+E("sh").addEventListener("input",function(){shift=+this.value;if(!frame)frame=requestAnimationFrame(function(){frame=0;drawMap();});});
+E("sh_now").onclick=function(){shift=0;E("sh").value=0;drawMap();};
+["touchstart","touchend"].forEach(function(n){E("scrub").addEventListener(n,function(e){e.stopPropagation();},{passive:true});});
 setInterval(function(){if(page===0&&!document.hidden)drawMap();},15000);
 loadState();
 
@@ -897,7 +930,7 @@ function admClose(){var o=E("ov_adm");if(o)o.classList.remove("show");}
 
 async function openUser(chatId,name,role,banned){
 var r=await GET("/api/admin/roles");
-if(!r.ok){alert(T("noacc"));return;}
+if(!r.ok){toast(T("noacc"));return;}
 var opts="";for(var i=0;i<r.roles.length;i++){
 opts+='<option value="'+r.roles[i]+'"'+(r.roles[i]===role?" selected":"")+'>'+r.roles[i]+"</option>";}
 var h='<div class="ct">'+esc(name)+'</div><div class="cs">ID: '+chatId+'</div>'
@@ -911,11 +944,11 @@ E("au_close").onclick=admClose;
 E("au_save").onclick=async function(){
 var nr=E("au_role").value;
 var res=await POST("/api/admin/role",{chatId:chatId,role:nr});
-alert(res.ok?T("ok"):(res.error||T("fail")));
+toast(res.ok?T("ok"):(res.error||T("fail")));
 if(res.ok){admClose();renderAdmin();}};
 E("au_ban").onclick=async function(){
 var res=await POST("/api/admin/ban",{chatId:chatId,banned:!banned});
-alert(res.ok?T("ok"):(res.error||T("fail")));
+toast(res.ok?T("ok"):(res.error||T("fail")));
 if(res.ok){admClose();renderAdmin();}};}
 
 async function openReply(id,text){
@@ -926,9 +959,9 @@ var h='<div class="ct">'+T("sup_reply")+'</div><div class="cs">'+esc(text)+'</di
 admModal(h);
 E("ar_close").onclick=admClose;
 E("ar_send").onclick=async function(){
-var t=E("ar_text").value.trim();if(!t){alert(T("fill"));return;}
+var t=E("ar_text").value.trim();if(!t){toast(T("fill"));return;}
 var res=await POST("/api/admin/support/reply",{id:id,text:t});
-alert(res.ok?T("ok"):T("fail"));if(res.ok){admClose();renderAdmin();}};}
+toast(res.ok?T("ok"):T("fail"));if(res.ok){admClose();renderAdmin();}};}
 
 function chart(series){
 if(!series||!series.length)return '<div class="em">'+T("nodata")+'</div>';

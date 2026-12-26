@@ -74,7 +74,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     private final String botUsername;
     private final String botToken;
     
-    private final Map<Long, String> userStates = new ConcurrentHashMap<>();
+    private final com.worldatlas.bot.service.UserStates userStates;
+    private final com.worldatlas.bot.service.DigestService digestService;
     private final java.util.concurrent.ExecutorService[] lanes = java.util.stream.IntStream.range(0, 16)
         .mapToObj(i -> java.util.concurrent.Executors.newSingleThreadExecutor())
         .toArray(java.util.concurrent.ExecutorService[]::new);
@@ -105,7 +106,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     @Value("${app.owner.secret:}")
     private String ownerSecretKey;
 
-    public WorldAtlasBot(DefaultBotOptions options, UserService userService, CityService cityService, LocalizationService localization, TimeService timeService, CustomCityService customCityService, ReminderService reminderService, SupportService supportService, LandmarkService landmarkService, TelegramRetryService retryService, RateLimitService rateLimitService, com.worldatlas.bot.repository.CommandUsageRepository commandUsageRepository, com.worldatlas.bot.service.ErrorNotifier errorNotifier, com.worldatlas.bot.service.FeatureFlagService featureFlagService, String botUsername, String botToken) {
+    public WorldAtlasBot(DefaultBotOptions options, UserService userService, CityService cityService, LocalizationService localization, TimeService timeService, CustomCityService customCityService, ReminderService reminderService, SupportService supportService, LandmarkService landmarkService, TelegramRetryService retryService, RateLimitService rateLimitService, com.worldatlas.bot.repository.CommandUsageRepository commandUsageRepository, com.worldatlas.bot.service.ErrorNotifier errorNotifier, com.worldatlas.bot.service.FeatureFlagService featureFlagService, com.worldatlas.bot.service.UserStates userStates, com.worldatlas.bot.service.DigestService digestService, String botUsername, String botToken) {
         super(options, botToken);
         this.userService = userService;
         this.cityService = cityService;
@@ -120,6 +121,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         this.commandUsageRepository = commandUsageRepository;
         this.errorNotifier = errorNotifier;
         this.featureFlagService = featureFlagService;
+        this.userStates = userStates;
+        this.digestService = digestService;
         this.botUsername = botUsername;
         this.botToken = botToken;
     
@@ -141,6 +144,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 new BotCommand("remind_list", "View your reminder"),
                 new BotCommand("delete_remind", "Delete reminder"),
                 new BotCommand("home", "Set home city"),
+                new BotCommand("digest", "Morning summary of your cities"),
                 new BotCommand("create_custom", "Create custom city"),
                 new BotCommand("list_custom", "List custom cities"),
                 new BotCommand("delete_custom", "Delete custom city"),
@@ -172,6 +176,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 new BotCommand("remind_list", "Показать напоминалку"),
                 new BotCommand("delete_remind", "Удалить напоминалку"),
                 new BotCommand("home", "Задать домашний город"),
+                new BotCommand("digest", "Утренняя сводка по городам"),
                 new BotCommand("create_custom", "Создать пользовательский город"),
                 new BotCommand("list_custom", "Список пользовательских городов"),
                 new BotCommand("delete_custom", "Удалить пользовательский город"),
@@ -205,7 +210,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             SetChatMenuButton menuBtn = new SetChatMenuButton();
             MenuButtonWebApp webAppBtn = MenuButtonWebApp.builder()
                 .text("WorldTimeMap")
-                .webAppInfo(new WebAppInfo("https://worldatlas-spring.onrender.com/app/index.html?v=14"))
+                .webAppInfo(new WebAppInfo("https://worldatlas-spring.onrender.com/app/index.html?v=15"))
                 .build();
             menuBtn.setMenuButton(webAppBtn);
             execute(menuBtn);
@@ -321,61 +326,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
 
         // 2. ABOUT / INFO
         if (text.equals("/about") || text.equals("/info") || text.equals("ℹ️ О боте") || text.equals("ℹ️ About")) {
-            String aboutText = "en".equals(lang) ?
-            "🤖 <b>About WorldTimeMap Bot</b>\n" +
-            "\n" +
-            "👨‍💻 <b>Creator:</b> @BobrArbuz\n" +
-            "\n" +
-            "📅 <b>History:</b>\n" +
-            "• May 15, 2026 — development started\n" +
-            "• August 26, 2026 — Mini App launched\n" +
-            "• September 5, 2026 — moved to Render\n" +
-            "• October 13, 2026 — first city database\n" +
-            "• October 16, 2026 — cities and weather website\n" +
-            "• December 2026 — Wikipedia photos, Neon database, faster bot\n" +
-            "\n" +
-            "🌐 <b>Data sources:</b>\n" +
-            "• OpenWeatherMap — weather, sunrise and sunset, city search\n" +
-            "• TimeAPI.io and the Java timezone database — time\n" +
-            "• Wikipedia / Wikimedia — photos of cities and places\n" +
-            "• Nager.Date — holidays\n" +
-            "\n" +
-            "⚙️ <b>Under the hood:</b>\n" +
-            "• Java 21, Spring Boot\n" +
-            "• Telegram Bot API and Mini Apps\n" +
-            "• PostgreSQL on Neon — database\n" +
-            "• Render — hosting\n" +
-            "• Caffeine — cache\n" +
-            "• Sentry — error tracking\n" +
-            "\n" +
-            "💡 Questions and ideas: /support" :
-            "🤖 <b>О боте WorldTimeMap</b>\n" +
-            "\n" +
-            "👨‍💻 <b>Создатель:</b> @BobrArbuz\n" +
-            "\n" +
-            "📅 <b>История:</b>\n" +
-            "• 15 мая 2026 — начало разработки\n" +
-            "• 26 августа 2026 — запуск мини-приложения\n" +
-            "• 5 сентября 2026 — переезд на Render\n" +
-            "• 13 октября 2026 — первая база городов\n" +
-            "• 16 октября 2026 — сайт с городами и погодой\n" +
-            "• декабрь 2026 — фото из Wikipedia, база Neon, ускорение бота\n" +
-            "\n" +
-            "🌐 <b>Откуда данные:</b>\n" +
-            "• OpenWeatherMap — погода, восход и закат, поиск городов\n" +
-            "• TimeAPI.io и база часовых поясов Java — время\n" +
-            "• Wikipedia / Wikimedia — фото городов и мест\n" +
-            "• Nager.Date — праздники\n" +
-            "\n" +
-            "⚙️ <b>Как устроен:</b>\n" +
-            "• Java 21, Spring Boot\n" +
-            "• Telegram Bot API и Mini Apps\n" +
-            "• PostgreSQL на Neon — база данных\n" +
-            "• Render — хостинг\n" +
-            "• Caffeine — кэш\n" +
-            "• Sentry — отслеживание ошибок\n" +
-            "\n" +
-            "💡 Вопросы и идеи: /support";
+            String aboutText = BotTexts.about(lang);
             sendMsg(chatId, aboutText);
             return;
         }
@@ -722,6 +673,13 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             return;
         }
 
+        // УТРЕННЯЯ СВОДКА
+        if (text.equals("/digest") || text.startsWith("/digest ")) {
+            logCommandUsage("/digest", chatId);
+            handleDigest(chatId, text.substring("/digest".length()).trim().toLowerCase(), user, lang);
+            return;
+        }
+
         // ДОМАШНИЙ ГОРОД
         if (text.startsWith("/home ")) {
             String cityName = text.substring("/home ".length()).trim().toLowerCase();
@@ -918,87 +876,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         }
 
         if (text.equals("/help") || text.equals("📖 Помощь") || text.equals("📖 Help")) {
-            String helpText = "en".equals(lang) ?
-            "📖 <b>WorldTimeMap Bot Help</b>\n" +
-            "\n" +
-            "Just send a city name: you get its time, date, weather, photos and the difference from your home city.\n" +
-            "\n" +
-            "<b>Cities:</b>\n" +
-            "• /search_city — find a city\n" +
-            "• /view_favorites — favorites\n" +
-            "• /home city — set home city\n" +
-            "• /worldclock — world clock\n" +
-            "• /weather city — weather\n" +
-            "\n" +
-            "<b>Time:</b>\n" +
-            "• /convert city1 city2 time — converter\n" +
-            "• /diff city1 city2 — time difference\n" +
-            "• /compare — compare cities\n" +
-            "• /meeting city1, city2 — plan a meeting\n" +
-            "• /remind — create a reminder\n" +
-            "• /remind_list — my reminders\n" +
-            "• /delete_remind — delete a reminder\n" +
-            "\n" +
-            "<b>Custom cities:</b>\n" +
-            "• /create_custom — create\n" +
-            "• /list_custom — list\n" +
-            "• /delete_custom — delete\n" +
-            "• /change_UTC_custom name — change timezone\n" +
-            "• /change_name_custom name — rename\n" +
-            "\n" +
-            "<b>Other:</b>\n" +
-            "• /settings — settings\n" +
-            "• /lang — language\n" +
-            "• /download — the app\n" +
-            "• /export — my data\n" +
-            "• /support — contact support\n" +
-            "• /donate — support the project\n" +
-            "• /about — about the bot\n" +
-            "• /cancel — cancel current action\n" +
-            "\n" +
-            "📱 <b>Mini App:</b> the \"WorldTimeMap\" button next to the message field. Set your home city and its timezone in the profile.\n" +
-            "\n" +
-            "🔎 <b>Inline mode:</b> @" + botUsername + " in any chat" :
-            "📖 <b>Помощь по боту WorldTimeMap</b>\n" +
-            "\n" +
-            "Просто напишите название города: бот пришлёт время, дату, погоду, фото и разницу с домашним городом.\n" +
-            "\n" +
-            "<b>Города:</b>\n" +
-            "• /search_city — найти город\n" +
-            "• /view_favorites — избранное\n" +
-            "• /home город — задать домашний город\n" +
-            "• /worldclock — мировые часы\n" +
-            "• /weather город — погода\n" +
-            "\n" +
-            "<b>Время:</b>\n" +
-            "• /convert город1 город2 время — конвертер\n" +
-            "• /diff город1 город2 — разница во времени\n" +
-            "• /compare — сравнить города\n" +
-            "• /meeting город1, город2 — подобрать время встречи\n" +
-            "• /remind — создать напоминание\n" +
-            "• /remind_list — мои напоминания\n" +
-            "• /delete_remind — удалить напоминание\n" +
-            "\n" +
-            "<b>Свои города:</b>\n" +
-            "• /create_custom — создать\n" +
-            "• /list_custom — список\n" +
-            "• /delete_custom — удалить\n" +
-            "• /change_UTC_custom имя — изменить часовой пояс\n" +
-            "• /change_name_custom имя — переименовать\n" +
-            "\n" +
-            "<b>Прочее:</b>\n" +
-            "• /settings — настройки\n" +
-            "• /lang — язык\n" +
-            "• /download — приложение\n" +
-            "• /export — мои данные\n" +
-            "• /support — написать в поддержку\n" +
-            "• /donate — поддержать проект\n" +
-            "• /about — о боте\n" +
-            "• /cancel — отменить действие\n" +
-            "\n" +
-            "📱 <b>Мини-приложение:</b> кнопка «WorldTimeMap» рядом с полем ввода. Домашний город и его часовой пояс задаются в профиле.\n" +
-            "\n" +
-            "🔎 <b>Inline-режим:</b> @" + botUsername + " в любом чате";
+            String helpText = BotTexts.help(lang, botUsername);
             sendMsg(chatId, helpText);
             return;
         }
@@ -2145,6 +2023,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 } else {
                     userStates.remove(chatId);
                     userService.setHomeCity(chatId, cityName, timezone);
+                    digestService.changeZone(chatId, com.worldatlas.bot.service.TimeZones.parse(timezone));
                     String shown = cityName.substring(0, 1).toUpperCase() + cityName.substring(1);
                     sendMsg(chatId, "en".equals(lang) ?
                         "✅ Home city: <b>" + shown + "</b>, " + timezone :
@@ -3807,6 +3686,42 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         }
     }
 
+
+    /** /digest, /digest 08:00, /digest off */
+    private void handleDigest(Long chatId, String arg, User user, String lang) {
+        boolean en = "en".equals(lang);
+        if (arg.equals("off")) {
+            digestService.unsubscribe(chatId);
+            sendMsg(chatId, en ? "✅ Morning summary is off." : "✅ Утренняя сводка отключена.");
+            return;
+        }
+        if (arg.isEmpty()) {
+            String time = digestService.timeOf(chatId);
+            String status = time == null
+                ? (en ? "Morning summary is off." : "Утренняя сводка отключена.")
+                : (en ? "Morning summary arrives at " + time + "." : "Сводка приходит в " + time + ".");
+            sendMsg(chatId, status + (en
+                ? "\n\n/digest 08:00 to set the time\n/digest off to stop"
+                : "\n\n/digest 08:00 — задать время\n/digest off — отключить"));
+            return;
+        }
+        java.time.LocalTime time;
+        try {
+            time = java.time.LocalTime.parse(arg, java.time.format.DateTimeFormatter.ofPattern("H:mm"));
+        } catch (Exception e) {
+            sendMsg(chatId, en ? "❌ Type the time like this: /digest 08:00" : "❌ Напишите время так: /digest 08:00");
+            return;
+        }
+        City home = cityService.homeCity(user);
+        if (home == null) {
+            sendMsg(chatId, en ? "First set your home city: /home" : "Сначала задайте домашний город: /home");
+            return;
+        }
+        digestService.subscribe(chatId, time, java.time.ZoneId.of(home.getTimezone()));
+        sendMsg(chatId, en
+            ? "✅ I will send your favorite cities daily at " + arg + " (your home time)."
+            : "✅ Буду присылать избранные города каждый день в " + arg + " по вашему домашнему времени.");
+    }
 
     /** Часовой пояс домашнего города пользователь всегда вводит сам. */
     private void askHomeTimezone(Long chatId, String cityName, String lang) {

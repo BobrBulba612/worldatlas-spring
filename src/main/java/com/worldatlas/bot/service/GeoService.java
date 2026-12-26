@@ -145,6 +145,8 @@ public class GeoService {
             if (existing.isPresent()) {
                 return existing.get();
             }
+            // пояс, посчитанный по долготе, примерный: такой город не запоминаем, спросим ещё раз
+            if (city.getTimezone() != null && city.getTimezone().startsWith("Etc/GMT")) return city;
             return cityRepository.save(city);
         } catch (Exception e) {
             log.error("Failed to save city {}: {}", city.getName(), e.getMessage());
