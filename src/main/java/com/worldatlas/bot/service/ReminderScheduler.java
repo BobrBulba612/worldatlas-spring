@@ -24,6 +24,9 @@ public class ReminderScheduler {
     
     @Autowired
     private CityService cityService;
+
+    @Autowired
+    private UserService userService;
     
     // часовые пояса городов тоже держим в памяти
     private final java.util.Map<String, ZoneId> zones = new java.util.concurrent.ConcurrentHashMap<>();
@@ -47,7 +50,8 @@ public class ReminderScheduler {
         VALID_DAYS.add("all"); VALID_DAYS.add("все"); VALID_DAYS.add("every"); VALID_DAYS.add("каждый");
     }
     
-    @Scheduled(fixedRate = 60000)
+    // в начале каждой минуты, чтобы напоминание не опаздывало и минута не пропускалась
+    @Scheduled(cron = "0 * * * * *")
     public void checkReminders() {
         WorldAtlasBot bot = BotConfig.getBot();
         if (bot == null) {
@@ -82,7 +86,9 @@ public class ReminderScheduler {
                         try {
                             SendMessage msg = new SendMessage();
                             msg.setChatId(reminder.getChatId());
-                            msg.setText("⏰ <b>Напоминание!</b>\n\n" + reminder.getText());
+                            com.worldatlas.bot.entity.User user = userService.getUser(Long.valueOf(String.valueOf(reminder.getChatId())));
+                            boolean en = user != null && "en".equals(user.getLanguage());
+                            msg.setText((en ? "⏰ <b>Reminder!</b>\n\n" : "⏰ <b>Напоминание!</b>\n\n") + Html.escape(reminder.getText()));
                             msg.setParseMode("HTML");
                             bot.execute(msg);
                             System.out.println("✅ Напоминание отправлено для " + reminder.getChatId());

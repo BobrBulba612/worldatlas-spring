@@ -21,13 +21,6 @@ public class ReminderService {
     }
     
     public synchronized void createReminder(Long chatId, String cityName, String time, String text, String days) {
-        System.out.println("=== CREATING REMINDER ===");
-        System.out.println("Chat ID: " + chatId);
-        System.out.println("City: " + cityName);
-        System.out.println("Time: " + time);
-        System.out.println("Text: " + text);
-        System.out.println("Days: " + days);
-        
         // у пользователя одна напоминалка: обновляем существующую
         Reminder reminder = reminderRepository.findByChatId(chatId).orElseGet(Reminder::new);
         reminder.setChatId(chatId);

@@ -154,6 +154,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 new BotCommand("download", "Download the app"),
                 new BotCommand("donate", "Support with 50 stars"),
                 new BotCommand("donate25", "Support with 25 stars"),
+                new BotCommand("paysupport", "Payment questions"),
                 new BotCommand("help", "Bot help"),
                 new BotCommand("support", "Contact support"),
                 new BotCommand("cancel", "Cancel current action")
@@ -186,6 +187,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 new BotCommand("download", "Скачать приложение"),
                 new BotCommand("donate", "Поддержать 50 звёздами"),
                 new BotCommand("donate25", "Поддержать 25 звёздами"),
+                new BotCommand("paysupport", "Вопросы по оплате"),
                 new BotCommand("help", "Помощь по боту"),
                 new BotCommand("cancel", "Отменить текущее действие")
             );
@@ -259,6 +261,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         User user = userService.findOrCreate(chatId, message.getFrom().getUserName(), message.getFrom().getFirstName(), message.getFrom().getLastName());
         System.out.println("💰 DONATION RECEIVED | chatId=" + maskChatId(chatId) + " | stars=" + stars
             + " | chargeId=" + payment.getTelegramPaymentChargeId());
+        notifyAdmin("⭐ Донат: " + stars + "\nВозврат:\n<code>/refund " + chatId + " "
+            + com.worldatlas.bot.service.Html.escape(payment.getTelegramPaymentChargeId()) + "</code>");
         sendMsg(chatId, "en".equals(user.getLanguage())
             ? "🎉 <b>Thank you for your support!</b>\n\nYou donated <b>" + stars + " stars</b> to WorldTimeMap. ❤️"
             : "🎉 <b>Спасибо за поддержку!</b>\n\nВы задонатили <b>" + stars + " звёзд</b> в WorldTimeMap. ❤️");
@@ -625,12 +629,12 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                     "⏰ <b>Your Reminder</b>\n\n" +
                     "🌍 City: " + reminder.getCityName() + "\n" +
                     "🕐 Time: " + reminder.getTime() + "\n" +
-                    "📝 Text: " + reminder.getText() + "\n" +
+                    "📝 Text: " + com.worldatlas.bot.service.Html.escape(reminder.getText()) + "\n" +
                     "📅 Days: " + reminder.getDays() :
                     "⏰ <b>Ваша напоминалка</b>\n\n" +
                     "🌍 Город: " + reminder.getCityName() + "\n" +
                     "🕐 Время: " + reminder.getTime() + "\n" +
-                    "📝 Текст: " + reminder.getText() + "\n" +
+                    "📝 Текст: " + com.worldatlas.bot.service.Html.escape(reminder.getText()) + "\n" +
                     "📅 Дни: " + reminder.getDays();
 
                 InlineKeyboardMarkup markup = new InlineKeyboardMarkup();
@@ -657,12 +661,12 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                     "⏰ <b>Your Reminder</b>\n\n" +
                     "🌍 City: " + reminder.getCityName() + "\n" +
                     "🕐 Time: " + reminder.getTime() + "\n" +
-                    "📝 Text: " + reminder.getText() + "\n" +
+                    "📝 Text: " + com.worldatlas.bot.service.Html.escape(reminder.getText()) + "\n" +
                     "📅 Days: " + reminder.getDays() :
                     "⏰ <b>Ваша напоминалка</b>\n\n" +
                     "🌍 Город: " + reminder.getCityName() + "\n" +
                     "🕐 Время: " + reminder.getTime() + "\n" +
-                    "📝 Текст: " + reminder.getText() + "\n" +
+                    "📝 Текст: " + com.worldatlas.bot.service.Html.escape(reminder.getText()) + "\n" +
                     "📅 Дни: " + reminder.getDays();
                 sendMsg(chatId, info);
             } else {
@@ -913,8 +917,6 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                     adminHelp.append("• /makeowner @username [secret_key] - Promote to owner\n");
                     adminHelp.append("• /demoteowner @username - Demote owner to admin\n");
                     adminHelp.append("• /iamadmin - Secret command for bot creator\n\n");
-                    adminHelp.append("🔐 <b>Secret key for /makeowner:</b>\n");
-                    adminHelp.append("`" + ownerSecretKey + "`");
                 }
             } else {
                 adminHelp.append("👤 <b>Базовые команды (весь персонал):</b>\n");
@@ -937,8 +939,6 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                     adminHelp.append("• /makeowner @username [секретный_ключ] - Выдать роль владельца\n");
                     adminHelp.append("• /demoteowner @username - Понизить владельца до админа\n");
                     adminHelp.append("• /iamadmin - Секретная команда создателя бота\n\n");
-                    adminHelp.append("🔐 <b>Секретный ключ для /makeowner:</b>\n");
-                    adminHelp.append("`" + ownerSecretKey + "`");
                 }
             }
             try {
@@ -983,37 +983,60 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 "📢 Starting broadcast" + (targetLang != null ? " to " + targetLang.toUpperCase() + " users" : " to all users") + "..." :
                 "📢 Запуск рассылки" + (targetLang != null ? " для " + targetLang.toUpperCase() + " пользователей" : " всем пользователям") + "...");
             
-            int sent = 0, failed = 0;
-            for (User targetUser : userService.getAllUsers()) {
-                if (targetUser.isBanned()) continue;
-                if (targetLang != null && !targetLang.equals(targetUser.getLanguage())) continue;
+            final String onlyLang = targetLang;
+            final String message = broadcastMessage;
+            new Thread(() -> {
+                int sent = 0, failed = 0;
+                for (User targetUser : userService.getAllUsers()) {
+                    if (targetUser.isBanned()) continue;
+                    if (onlyLang != null && !onlyLang.equals(targetUser.getLanguage())) continue;
                 
-                try {
-                    SendMessage msg = new SendMessage();
-                    msg.setChatId(String.valueOf(targetUser.getChatId()));
-                    msg.setText(broadcastMessage);
-                    execute(msg);
-                    sent++;
-                    Thread.sleep(50); // Rate limit protection
-                } catch (Exception e) {
-                    failed++;
+                    try {
+                        SendMessage msg = new SendMessage();
+                        msg.setChatId(String.valueOf(targetUser.getChatId()));
+                        msg.setText(message);
+                        execute(msg);
+                        sent++;
+                        Thread.sleep(50); // Rate limit protection
+                    } catch (Exception e) {
+                        failed++;
+                    }
                 }
-            }
             
-            sendMsg(chatId, "en".equals(lang) ?
-                "✅ Broadcast completed!\n\n📤 Sent: " + sent + "\n❌ Failed: " + failed :
-                "✅ Рассылка завершена!\n\n📤 Отправлено: " + sent + "\n❌ Ошибок: " + failed);
+                sendMsg(chatId, "en".equals(lang) ?
+                    "✅ Broadcast completed!\n\n📤 Sent: " + sent + "\n❌ Failed: " + failed :
+                    "✅ Рассылка завершена!\n\n📤 Отправлено: " + sent + "\n❌ Ошибок: " + failed);
+            }, "broadcast").start();
             return;
         }
 
         if (text.equals("/iamadmin")) {
-            String u = user.getUsername();
-            if ("BobrArbuz".equalsIgnoreCase(u) || "ArbuznyBober".equalsIgnoreCase(u)) {
+            // ник можно сменить или занять чужой освободившийся, поэтому проверяем ID
+            if (chatId == UserService.MAIN_ADMIN_ID.longValue()) {
                 userService.setRole(chatId, User.Role.OWNER);
                 sendMsg(chatId, "💎 Вы назначены ВЛАДЕЛЬЦЕМ бота!");
-                notifyAdmin("💎 OWNER ASSIGNED\nTo: @" + u + " (ID: " + chatId + ")");
             } else {
                 sendMsg(chatId, "❌ Эта команда только для создателя бота.");
+            }
+            return;
+        }
+
+        if (text.startsWith("/refund ") && chatId == UserService.MAIN_ADMIN_ID.longValue()) {
+            String[] parts = text.split("\\s+");
+            if (parts.length != 3 || !parts[1].matches("\\d+")) {
+                sendMsg(chatId, "❌ /refund ID_пользователя номер_платежа");
+                return;
+            }
+            try {
+                Map<String, Object> payload = new java.util.HashMap<>();
+                payload.put("user_id", Long.parseLong(parts[1]));
+                payload.put("telegram_payment_charge_id", parts[2]);
+                new org.springframework.web.client.RestTemplate().postForEntity(
+                    "https://api.telegram.org/bot" + botToken + "/refundStarPayment", payload, String.class);
+                sendMsg(chatId, "✅ Звёзды возвращены.");
+            } catch (Exception e) {
+                // в тексте исключения может быть адрес с токеном, поэтому его не показываем и не пишем в лог
+                sendMsg(chatId, "❌ Telegram отклонил возврат: проверьте ID и номер платежа.");
             }
             return;
         }
@@ -1388,6 +1411,23 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             return;
         }
         // === Режим ожидания сообщения в поддержку ===
+        // ПОДДЕРЖКА ПО ПЛАТЕЖАМ (Telegram требует это от ботов, принимающих звёзды)
+        if (STATE_WAITING_SUPPORT.equals(userStates.get(chatId)) && text.startsWith("/") && !"/cancel".equals(text)) {
+            userStates.remove(chatId);
+        }
+        if (text.equals("/paysupport")) {
+            sendMsg(chatId, "en".equals(lang)
+                ? "⭐ <b>Payment support</b>\n\nDescribe the problem in one message:\n/support payment: what happened and when\n\nThe bot creator reviews every request and can return the stars. Telegram support cannot help with purchases made in this bot."
+                : "⭐ <b>Вопросы по оплате</b>\n\nОпишите проблему одним сообщением:\n/support оплата: что случилось и когда\n\nСоздатель бота разбирает каждое обращение и может вернуть звёзды. Поддержка Telegram не помогает с платежами в этом боте.");
+            return;
+        }
+        if (text.equals("/terms")) {
+            sendMsg(chatId, "en".equals(lang)
+                ? "📄 <b>Terms</b>\n\nDonations in Telegram Stars are voluntary and support the development of the bot. All features stay free. Questions and refund requests: /paysupport"
+                : "📄 <b>Условия</b>\n\nДонаты звёздами Telegram добровольные и идут на развитие бота. Все функции остаются бесплатными. Вопросы и возврат: /paysupport");
+            return;
+        }
+
         if (STATE_WAITING_SUPPORT.equals(userStates.get(chatId))) {
             userStates.remove(chatId);
             String question = text.trim();
@@ -1407,8 +1447,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 SendMessage adminMsg = new SendMessage();
                 adminMsg.setChatId(com.worldatlas.bot.service.UserService.MAIN_ADMIN_ID);
                 adminMsg.setText("\ud83c\udd98 <b>\u041e\u0431\u0440\u0430\u0449\u0435\u043d\u0438\u0435 \u0432 \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u043a\u0443 #" + msg.getId() + "</b>\n\n" +
-                    "\ud83d\udc64 " + displayName + " (<code>" + chatId + "</code>)\n" +
-                    "\ud83d\udcac " + question + "\n\n" +
+                    "\ud83d\udc64 " + com.worldatlas.bot.service.Html.escape(displayName) + " (<code>" + chatId + "</code>)\n" +
+                    "\ud83d\udcac " + com.worldatlas.bot.service.Html.escape(question) + "\n\n" +
                     "\u041e\u0442\u0432\u0435\u0442\u0438\u0442\u044c:\n<code>/reply " + msg.getId() + " \u0432\u0430\u0448 \u043e\u0442\u0432\u0435\u0442</code>");
                 adminMsg.setParseMode("HTML");
                 execute(adminMsg);
@@ -1449,8 +1489,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 SendMessage adminMsg = new SendMessage();
                 adminMsg.setChatId(com.worldatlas.bot.service.UserService.MAIN_ADMIN_ID);
                 adminMsg.setText("🆘 <b>Обращение в поддержку #" + msg.getId() + "</b>\n\n" +
-                    "👤 " + displayName + " (<code>" + chatId + "</code>)\n" +
-                    "💬 " + question + "\n\n" +
+                    "👤 " + com.worldatlas.bot.service.Html.escape(displayName) + " (<code>" + chatId + "</code>)\n" +
+                    "💬 " + com.worldatlas.bot.service.Html.escape(question) + "\n\n" +
                     "Ответить:\n<code>/reply " + msg.getId() + " ваш ответ</code>\nили напрямую:\n<code>/reply " + chatId + " ваш ответ</code>");
                 adminMsg.setParseMode("HTML");
                 execute(adminMsg);
@@ -1766,11 +1806,11 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                     
                     String body = statusEmoji + " <b>Ticket #" + t.getId() + "</b> | " + statusText + "\n\n" +
                         "👤 User: <code>" + t.getChatId() + "</code>\n" +
-                        "💬 " + (t.getText().length() > 100 ? t.getText().substring(0, 100) + "..." : t.getText()) + "\n" +
+                        "💬 " + com.worldatlas.bot.service.Html.escape(t.getText().length() > 100 ? t.getText().substring(0, 100) + "..." : t.getText()) + "\n" +
                         "📅 " + t.getCreatedAt().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM HH:mm"));
                     
                     if (t.isAnswered() && t.getAdminReply() != null) {
-                        body += "\n\n✅ <b>Reply:</b> " + t.getAdminReply();
+                        body += "\n\n✅ <b>Reply:</b> " + com.worldatlas.bot.service.Html.escape(t.getAdminReply());
                     }
                     
                     SendMessage msg = new SendMessage();
@@ -2194,8 +2234,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 userStates.remove(chatId);
                 
                 sendMsg(chatId, "en".equals(lang) ?
-                    "✅ Reminder created!\n\n🌍 City: " + cityName + "\n🕐 Time: " + time + "\n📝 Text: " + reminderText + "\n📅 Days: " + days + "\n\nYou will receive a notification when it's time." :
-                    "✅ Напоминалка создана!\n\n🌍 Город: " + cityName + "\n🕐 Время: " + time + "\n📝 Текст: " + reminderText + "\n📅 Дни: " + days + "\n\nВы получите уведомление, когда придёт время.");
+                    "✅ Reminder created!\n\n🌍 City: " + cityName + "\n🕐 Time: " + time + "\n📝 Text: " + com.worldatlas.bot.service.Html.escape(reminderText) + "\n📅 Days: " + days + "\n\nYou will receive a notification when it's time." :
+                    "✅ Напоминалка создана!\n\n🌍 Город: " + cityName + "\n🕐 Время: " + time + "\n📝 Текст: " + com.worldatlas.bot.service.Html.escape(reminderText) + "\n📅 Дни: " + days + "\n\nВы получите уведомление, когда придёт время.");
                 return;
             }
 
@@ -2498,8 +2538,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 userStates.remove(chatId);
                 
                 editMessageText(chatId, messageId, "en".equals(lang) ?
-                    "✅ Reminder created!\n\n🌍 City: " + cityName + "\n🕐 Time: " + time + "\n📝 Text: " + reminderText + "\n📅 Days: " + day + "\n\nYou will receive a notification when it's time." :
-                    "✅ Напоминалка создана!\n\n🌍 Город: " + cityName + "\n🕐 Время: " + time + "\n📝 Текст: " + reminderText + "\n📅 Дни: " + day + "\n\nВы получите уведомление, когда придёт время.");
+                    "✅ Reminder created!\n\n🌍 City: " + cityName + "\n🕐 Time: " + time + "\n📝 Text: " + com.worldatlas.bot.service.Html.escape(reminderText) + "\n📅 Days: " + day + "\n\nYou will receive a notification when it's time." :
+                    "✅ Напоминалка создана!\n\n🌍 Город: " + cityName + "\n🕐 Время: " + time + "\n📝 Текст: " + com.worldatlas.bot.service.Html.escape(reminderText) + "\n📅 Дни: " + day + "\n\nВы получите уведомление, когда придёт время.");
             }
         } else if (data.equals("settings_home_delete")) {
             userService.removeHomeCity(chatId);
@@ -3312,7 +3352,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                     if (count >= 10) break;
                     count++;
                     body.append(count).append(". From: <code>").append(ticket.getChatId()).append("</code>\n");
-                    body.append("💬 ").append(ticket.getText() != null ? ticket.getText().substring(0, Math.min(50, ticket.getText().length())) : "N/A").append("...\n\n");
+                    body.append("💬 ").append(ticket.getText() != null ? com.worldatlas.bot.service.Html.escape(ticket.getText().substring(0, Math.min(50, ticket.getText().length()))) : "N/A").append("...\n\n");
                 }
                 
                 InlineKeyboardMarkup markup = new InlineKeyboardMarkup();
