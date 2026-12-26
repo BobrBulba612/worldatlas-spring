@@ -984,7 +984,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 "📢 Запуск рассылки" + (targetLang != null ? " для " + targetLang.toUpperCase() + " пользователей" : " всем пользователям") + "...");
             
             final String onlyLang = targetLang;
-            final String message = broadcastMessage;
+            final String broadcastText = broadcastMessage;
             new Thread(() -> {
                 int sent = 0, failed = 0;
                 for (User targetUser : userService.getAllUsers()) {
@@ -994,7 +994,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                     try {
                         SendMessage msg = new SendMessage();
                         msg.setChatId(String.valueOf(targetUser.getChatId()));
-                        msg.setText(message);
+                        msg.setText(broadcastText);
                         execute(msg);
                         sent++;
                         Thread.sleep(50); // Rate limit protection
