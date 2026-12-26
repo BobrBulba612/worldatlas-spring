@@ -175,7 +175,10 @@ public class AdminController {
                 org.telegram.telegrambots.meta.api.methods.send.SendMessage sm =
                     new org.telegram.telegrambots.meta.api.methods.send.SendMessage();
                 sm.setChatId(String.valueOf(m.getChatId()));
-                sm.setText("\ud83d\udcac \u041e\u0442\u0432\u0435\u0442 \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u043a\u0438:\n\n" + text.trim());
+                User target = userService.getUser(m.getChatId());
+                sm.setText(com.worldatlas.bot.service.SupportService.replyNote(
+                    target != null && "en".equals(target.getLanguage()),
+                    com.worldatlas.bot.service.SupportService.preview(m.getText()), text.trim()));
                 bot.execute(sm);
             }
         } catch (Exception ignored) {}

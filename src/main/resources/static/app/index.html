@@ -132,6 +132,13 @@ body[class^="dark"] .day{background:linear-gradient(90deg,var(--bd) 0 25%,var(--
 .cbody{flex:1;overflow-y:auto;padding:12px 16px;-webkit-overflow-scrolling:touch}
 .bub{max-width:80%;width:fit-content;padding:8px 12px;border-radius:12px 12px 12px 3px;background:var(--card);border:1px solid var(--bd);margin-bottom:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
 .bub.me{margin-left:auto;background:var(--ac);border-color:var(--ac);color:#fff;border-radius:12px 12px 3px 12px}
+.bub .quote{border-left:3px solid var(--ac);padding:2px 8px;margin-bottom:6px;font-size:13px;opacity:.85}
+.bub.me .quote{border-left-color:#fff}
+.quote b{display:block;font-size:11px}
+.quote span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.bub.pick{cursor:pointer}
+.creply{align-items:center;gap:8px;padding:6px 0;font-size:13px;color:var(--hint)}
+.creply span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid var(--ac);padding-left:8px}
 .bub small{display:block;opacity:.7;font-size:11px;margin-top:3px}
 .bub img{display:block;max-width:100%;max-height:260px;border-radius:8px;cursor:zoom-in;min-width:120px;min-height:60px}
 .cbar{display:flex;gap:8px;align-items:flex-end;padding:8px 12px;border-top:1px solid var(--bd);background:var(--card)}
@@ -275,7 +282,7 @@ body[class^="dark"] .day{background:linear-gradient(90deg,var(--bd) 0 25%,var(--
 .hero .clock{padding-bottom:6px}
 #toast{position:fixed;left:50%;bottom:76px;transform:translate(-50%,12px);max-width:min(92vw,420px);width:max-content;padding:11px 16px;border-radius:12px;background:var(--tx);color:var(--bg);font-size:14px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:200}
 #toast.show{opacity:1;transform:translate(-50%,0)}
-.me{display:flex;align-items:center;gap:14px}
+.me:not(.bub){display:flex;align-items:center;gap:14px}
 .ava{width:52px;height:52px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#fff;background:linear-gradient(160deg,#1565b0,#4a3a7a)}
 @media(min-width:720px){#toast{bottom:24px;left:calc(50% + 114px)}.scrub{padding:0 20px 14px}}
 html.simple .full{display:none!important}
@@ -366,6 +373,7 @@ html.simple .full{display:none!important}
 <div class="page" id="p5">
 <div class="chead"><button class="btn sm gy" id="c_back" style="display:none">&#8592;</button><span id="c_title"></span></div>
 <div class="cbody" id="c_body"></div>
+<div class="creply" id="c_re" style="display:none"><span id="c_re_text"></span><button class="btn sm gy" id="c_re_x" aria-label="✕">✕</button></div>
 <div class="cprev" id="c_prev"></div>
 <div class="cbar" id="c_bar"><button class="btn gy" id="c_attach" aria-label="Photo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6l2-3h4l2 3"/><circle cx="12" cy="13" r="3.5"/></svg></button><textarea id="c_text" rows="1" maxlength="1000"></textarea><button class="btn" id="c_send" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2-7z"/></svg></button></div>
 <input type="file" id="c_file" accept="image/*" multiple hidden>
@@ -484,7 +492,7 @@ mcu_t:"\ud83d\udccd \u041d\u043e\u0432\u044b\u0439 \u0433\u043e\u0440\u043e\u043
 mr1:"\u0413\u043e\u0440\u043e\u0434",mr2:"\u0412\u0440\u0435\u043c\u044f (\u0427\u0427:\u041c\u041c)",mr3:"\u0422\u0435\u043a\u0441\u0442",
 ok:"\u2705 \u0413\u043e\u0442\u043e\u0432\u043e",fail:"\u274c \u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c",fill:"\u0417\u0430\u043f\u043e\u043b\u043d\u0438\u0442\u0435 \u043f\u043e\u043b\u044f",
 fromhome:"\u043e\u0442 \u0434\u043e\u043c\u0430",legend:"\u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u043d\u0430 \u0444\u043e\u0442\u043e \u0438\u043b\u0438 \u0434\u043e\u0431\u0430\u0432\u044c\u0442\u0435 \u0433\u043e\u0440\u043e\u0434 \u0432 \u0438\u0437\u0431\u0440\u0430\u043d\u043d\u043e\u0435",
-view:"Подробнее"},
+view:"Подробнее",fav_hint:"Откройте город и нажмите «В избранное» — он появится здесь",re:"В ответ на",re_pick:"Отвечаю на"},
 en:{n0:"Home",n1:"Favorites",n2:"Profile",n3:"Settings",n4:"Admin",n5:"Chat",chats:"All chats",waiting:"waiting",sup_title:"Support",sup_open:"Open support chat",imgfail:"Could not process the image",
 q:"\ud83d\udd0d Search: London, Moscow...",empty:"Enter a city name",searching:"Searching...",nf:"Nothing found",err:"Error",
 s_fav:"\u2b50 Favorites",s_cus:"\ud83d\udccd My cities",nofav:"Empty. Add a city from search",nocus:"No custom cities",addcus:"+ Create city",
@@ -498,7 +506,7 @@ rank:"Your rank",stats:"\ud83d\udcca Statistics",users:"\ud83d\udc65 Users",tot:
 fav_add:"\u2b50 Add favorite",fav_del:"\u274c Remove",sethome:"\ud83c\udfe0 Set as home",close:"Close",
 mh_t:"\ud83c\udfe0 Home city",mh1:"City name",mh2:"Timezone",badtz:"Unknown timezone. Example: UTC+7 or Asia/Novosibirsk",save:"\ud83d\udcbe Save",del:"\ud83d\uddd1 Delete",
 mcu_t:"\ud83d\udccd New city",mr_t:"\u23f0 Reminder",mr1:"City",mr2:"Time (HH:MM)",mr3:"Text",
-ok:"\u2705 Done",fail:"\u274c Failed",fill:"Fill the fields",fromhome:"from home",legend:"Tap photo or add city to favorites",view:"Details"}
+ok:"\u2705 Done",fail:"\u274c Failed",fill:"Fill the fields",fromhome:"from home",legend:"Tap photo or add city to favorites",view:"Details",fav_hint:"Open a city and tap “Add favorite” — it will appear here",re:"In reply to",re_pick:"Reply to"}
 };
 Object.assign(L.ru,{rem_set:"Добавить напоминание",meet:"Подобрать время встречи",mt_hint:"Выберите от 2 до 5 городов и день",mt_q:"Добавить другой город",mt_two:"Выберите хотя бы два города",mt_all:"У всех рабочее время",mt_near:"Общих рабочих часов нет, удобнее всего",mt_yours:"по вашему времени",mt_legend:"Зелёный — 9–18, жёлтый — утро и вечер, серый — ночь. Нажмите на час, чтобы выбрать.",mt_word:"Встреча",mt_share:"Отправить в Telegram",mt_copy:"Скопировать",mt_max:"Не больше 5 городов",copied:"Скопировано",mr4:"Дни",noday:"Выберите хотя бы один день",remlimit:"Уже 10 напоминаний, удалите лишнее",sm:"Простой режим",sm_hint:"Только поиск городов",accept:"Принимаю",s_rem:"Напоминалки"});
 Object.assign(L.en,{rem_set:"Add a reminder",meet:"Find a meeting time",mt_hint:"Pick 2 to 5 cities and a day",mt_q:"Add another city",mt_two:"Pick at least two cities",mt_all:"Working hours for everyone",mt_near:"No shared working hours, the best is",mt_yours:"your time",mt_legend:"Green is 9–18, yellow is morning and evening, grey is night. Tap an hour to choose it.",mt_word:"Meeting",mt_share:"Send in Telegram",mt_copy:"Copy",mt_max:"Up to 5 cities",copied:"Copied",mr4:"Days",noday:"Pick at least one day",remlimit:"You have 10 reminders, delete one first",sm:"Simple mode",sm_hint:"City search only",accept:"I accept",s_rem:"Reminders"});
@@ -700,11 +708,12 @@ taken.push(r);return true;});
 if(!ok)sp.style.display="none";});
 paintRows();}
 function renderHome(){
-var favs=S.simpleMode?[]:favCities(),have={};favs.forEach(function(c){have[c.tz]=1;});
-var world=worldCities().filter(function(c){return !have[c.tz];}),en=S.lang==="en",n=0;
+var favs=S.simpleMode?[]:favCities(),have={};favs.forEach(function(c){have[c.key]=1;});
+var world=worldCities().filter(function(c){return !have[c.key];}),en=S.lang==="en",n=0;
 function block(title,list){if(!list.length)return "";
 return '<div class="sec">'+title+'</div><div class="rows">'+list.map(function(c){return cityRow('data-city="'+encodeURIComponent(c.key)+'" data-tz="'+esc(c.tz)+'"',c.name,"","h",n++,"");}).join("")+"</div>";}
-E("list").innerHTML=block(T("s_fav"),favs)+block(en?"Around the world":"Города мира",world);
+var top=S.simpleMode?"":favs.length?block(T("s_fav"),favs):'<div class="sec">'+T("s_fav")+'</div><div class="em hint">'+T("fav_hint")+"</div>";
+E("list").innerHTML=top+block(en?"Around the world":"Города мира",world);
 paintRows();}
 function cityRow(attr,name,sub,pre,i,extra){
 return '<div class="city" tabindex="0" '+attr+'><svg viewBox="0 0 24 24" aria-hidden="true"></svg><div class="who"><div class="ct">'+esc(name)+'</div><div class="cs">'+esc(sub)+'</div></div><div class="tm" id="'+pre+'t-'+i+'">--:--</div><div class="df" id="'+pre+'d-'+i+'" style="display:none"></div>'+extra+"</div>";}
@@ -921,9 +930,14 @@ function meetLabels(){
 [["mt_title","meet"],["mt_hint","mt_hint"],["mt_legend","mt_legend"],["mt_share","mt_share"],["mt_copy","mt_copy"],["mt_close","close"]].forEach(function(x){E(x[0]).textContent=T(x[1]);});
 E("mt_q").placeholder=T("mt_q");}
 
-var C={staff:false,chatId:null,name:"",last:0,images:[],pick:0,loading:0,seq:0,busy:false,open:false,pics:{}};
+var C={replyTo:null,staff:false,chatId:null,name:"",last:0,images:[],pick:0,loading:0,seq:0,busy:false,open:false,pics:{}};
 E("b_sup").onclick=function(){go(5);};
-function chatReset(){C.last=0;C.seq++;C.busy=false;E("c_body").innerHTML="";}
+E("c_re_x").onclick=function(){setReply(null);};
+function chatReset(){C.last=0;C.seq++;C.busy=false;E("c_body").innerHTML="";setReply(null);}
+/* поддержка выбирает, на какое сообщение отвечает */
+function setReply(m){
+C.replyTo=m?m.id:null;E("c_re").style.display=m?"flex":"none";
+E("c_re_text").textContent=m?T("re_pick")+": "+(m.text||"\ud83d\uddbc"):"";}
 async function openChatPage(){
 var seq=C.seq;
 try{var r=await POST("/api/chat/list",{});if(seq!==C.seq||!r.ok){if(!r.ok)E("c_body").innerHTML='<div class="em">'+T("err")+"</div>";return;}
@@ -956,6 +970,10 @@ if(m.id<=C.last)return;C.last=m.id;
 var box=E("c_body"),em=box.querySelector(".em");if(em)em.remove();
 var bottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;
 var d=document.createElement("div"),mine=m.staff===C.staff;d.className="bub"+(mine?" me":"");
+if(m.quote){var q=document.createElement("div"),ql=document.createElement("b"),qt=document.createElement("span");
+q.className="quote";ql.textContent=T("re");qt.textContent=m.quote;q.appendChild(ql);q.appendChild(qt);d.appendChild(q);}
+if(C.staff&&!m.staff){d.classList.add("pick");d.tabIndex=0;d.onclick=function(e){if(e.target.tagName!=="IMG")setReply(m);};
+d.onkeydown=function(e){if(e.key==="Enter")setReply(m);};}
 if(m.image){var img=document.createElement("img");img.alt="";d.appendChild(img);loadImage(m.id,img);
 img.onload=function(){if(bottom)box.scrollTop=box.scrollHeight;};
 img.onclick=function(){if(img.src){E("c_full").src=img.src;E("ov_img").classList.add("show");}};}
@@ -1000,8 +1018,8 @@ E("c_send").onclick=async function(){
 var text=E("c_text").value.trim(),images=C.images.slice(),seq=C.seq,btn=this;
 if(C.loading||(!text&&!images.length))return;
 btn.disabled=true;
-try{var r=await POST("/api/chat/send",{chatId:C.chatId,text:text,images:images});
-if(r.ok){if(seq===C.seq){E("c_text").value="";clearImage();await loadMessages(false);}if(r.partial)toast(T("img_part"));}
+try{var r=await POST("/api/chat/send",{chatId:C.chatId,text:text,images:images,replyTo:C.replyTo});
+if(r.ok){if(seq===C.seq){E("c_text").value="";clearImage();setReply(null);await loadMessages(false);}if(r.partial)toast(T("img_part"));}
 else toast(T(r.error==="rate_limit"?"sup_rl":r.error==="too_many"?"img_max":r.error==="too_big"||r.error==="bad_image"?"imgfail":"fail"));}
 catch(e){toast(T("fail"));}
 btn.disabled=false;};

@@ -70,51 +70,22 @@ class SupportCommands extends BotModule {
                     String idStr = rest.substring(0, spaceIdx);
                     String replyText = rest.substring(spaceIdx + 1).trim();
 
-                    // Пробуем как chatId (прямой ответ пользователю)
-                    try {
-                        Long targetChatId = Long.parseLong(idStr);
-                        User targetUser = userService.getUser(targetChatId);
-                        String userLang = targetUser != null ? targetUser.getLanguage() : "ru";
-
-                        SendMessage userMsg = new SendMessage();
-                        userMsg.setChatId(targetChatId);
-                        userMsg.setText("🤖 " + ("en".equals(userLang) ?
-                            "*Support replied:*\n\n" + replyText :
-                            "*Поддержка ответила:*\n\n" + replyText));
-                        userMsg.setParseMode("Markdown");
-                        userMsg.setReplyMarkup(getMainMenuKeyboard(userLang));
-                        bot.execute(userMsg);
-                        if (targetUser != null) supportService.addToChat(targetChatId, true, replyText);
-
-                        sendMsg(chatId, "✅ Ответ отправлен пользователю " + targetChatId);
+                    // число — это ID человека или номер обращения из уведомления
+                    long id = Long.parseLong(idStr);
+                    if (userService.getUser(id) != null) {
+                        String quote = supportService.quoteFor(id, null);
+                        sendReply(id, quote, replyText);
+                        supportService.addToChat(id, true, replyText, quote);
+                        sendMsg(chatId, "✅ Ответ отправлен пользователю " + id);
                         return true;
-                    } catch (NumberFormatException ignored) {}
-
-                    // Пробуем как messageId (из Mini App)
-                    try {
-                        Long msgId = Long.parseLong(idStr);
-                        SupportMessage msg = supportService.getById(msgId);
-                        if (msg != null && !msg.isAnswered()) {
-                            supportService.answerMessage(msgId, replyText);
-
-                            User targetUser = userService.getUser(msg.getChatId());
-                            String userLang = targetUser != null ? targetUser.getLanguage() : "ru";
-
-                            SendMessage userMsg = new SendMessage();
-                            userMsg.setChatId(msg.getChatId());
-                            userMsg.setText("🤖 " + ("en".equals(userLang) ?
-                                "*Support replied:*\n\n" + replyText :
-                                "*Поддержка ответила:*\n\n" + replyText));
-                            userMsg.setParseMode("Markdown");
-                            userMsg.setReplyMarkup(getMainMenuKeyboard(userLang));
-                            bot.execute(userMsg);
-
-                            sendMsg(chatId, "✅ Ответ отправлен пользователю " + msg.getChatId());
-                        } else {
-                            sendMsg(chatId, "❌ Сообщение не найдено или уже отвечено");
-                        }
-                    } catch (Exception e) {
-                        sendMsg(chatId, "❌ Ошибка: " + e.getMessage());
+                    }
+                    SupportMessage msg = supportService.getById(id);
+                    if (msg != null && !msg.isAnswered()) {
+                        sendReply(msg.getChatId(), SupportService.preview(msg.getText()), replyText);
+                        supportService.answerMessage(id, replyText);
+                        sendMsg(chatId, "✅ Ответ отправлен пользователю " + msg.getChatId());
+                    } else {
+                        sendMsg(chatId, "❌ Сообщение не найдено или уже отвечено");
                     }
                 } catch (Exception e) {
                     sendMsg(chatId, "❌ Ошибка: " + e.getMessage());
@@ -125,6 +96,17 @@ class SupportCommands extends BotModule {
             return true;
         }
         return false;
+    }
+
+    /** Без разметки: в вопросе и ответе могут быть любые символы. */
+    private void sendReply(long to, String quote, String reply) throws Exception {
+        User target = userService.getUser(to);
+        String lang = target != null ? target.getLanguage() : "ru";
+        SendMessage message = new SendMessage();
+        message.setChatId(to);
+        message.setText(SupportService.replyNote("en".equals(lang), quote, reply));
+        message.setReplyMarkup(getMainMenuKeyboard(lang));
+        bot.execute(message);
     }
 
     boolean handleDialog(long chatId, String text, User user, String lang) {

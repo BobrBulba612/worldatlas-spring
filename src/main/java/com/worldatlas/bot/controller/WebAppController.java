@@ -90,6 +90,17 @@ public class WebAppController {
         }
     }
 
+    /** Свой город человека в том же виде, что и города из общего списка; null, если такого нет. */
+    private City customAsCity(Long chatId, String name) {
+        for (CustomCity cc : customCityService.getUserCustomCities(chatId)) {
+            java.time.ZoneId zone = com.worldatlas.bot.service.TimeZones.parse(cc.getTimezone());
+            if (zone != null && cc.getName().equalsIgnoreCase(name)) {
+                return new City(cc.getName(), zone.getId(), "", "");
+            }
+        }
+        return null;
+    }
+
     private Map<String, Object> cityJson(City c, String lang) {
         if (c == null) return null;
         Map<String, Object> m = new HashMap<>();
@@ -147,11 +158,11 @@ public class WebAppController {
     public Map<String, Object> state(@RequestParam(required = false) String initData,
                                      @RequestParam(required = false) String devChatId) {
         Map<String, Object> out = new HashMap<>();
-        Long chatId = resolveChatId(initData, devChatId);
-        if (chatId == null) { out.put("error", "unauthorized"); return out; }
+        TelegramAuth.Profile profile = telegramAuth.profile(initData);
+        if (profile == null) { out.put("error", "unauthorized"); return out; }
+        Long chatId = profile.id();
         try { visitService.hit(chatId); } catch (Exception ignored) {}
-        User user = userService.getUser(chatId);
-        if (user == null) user = userService.findOrCreate(chatId, "webapp", "", "");
+        User user = userService.findOrCreate(chatId, profile.username(), profile.firstName(), profile.lastName());
         String lang = user.getLanguage();
         out.put("lang", lang);
         out.put("timeFormat", user.getTimeFormat());
@@ -165,7 +176,8 @@ public class WebAppController {
         out.put("termsAccepted", Terms.accepted(user));
         List<Map<String, Object>> favs = new ArrayList<>();
         for (String f : user.getFavorites()) {
-            Map<String, Object> c = cityJson(cityService.findCity(f), lang);
+            City own = customAsCity(chatId, f);
+            Map<String, Object> c = cityJson(own != null ? own : cityService.findCity(f), lang);
             if (c != null) favs.add(c);
         }
         out.put("favorites", favs);
@@ -496,7 +508,8 @@ public class WebAppController {
         Long chatId = resolveChatId(initData, devChatId);
         String lang = chatId != null ? langOf(chatId) : "ru";
         
-        City c = cityService.findCity(key);
+        City own = chatId == null ? null : customAsCity(chatId, key);
+        City c = own != null ? own : cityService.findCity(key);
         if (c == null) {
             out.put("ok", false);
             return out;

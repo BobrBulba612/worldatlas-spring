@@ -22,10 +22,51 @@ public class SupportService {
         this.chat = chat;
     }
     
+    private static final int QUOTE_LENGTH = 200;
+
+    /** Короткая цитата в одну строку. */
+    public static String preview(String text) {
+        if (text == null) return null;
+        String line = text.replaceAll("\\s+", " ").trim();
+        if (line.length() <= QUOTE_LENGTH) return line;
+        int end = QUOTE_LENGTH - 1;
+        if (Character.isHighSurrogate(line.charAt(end - 1))) end--;
+        return line.substring(0, end) + "…";
+    }
+
+    /** Текст уведомления человеку: сначала его вопрос, потом ответ. */
+    public static String replyNote(boolean en, String quote, String reply) {
+        if (quote == null || quote.isBlank()) {
+            return (en ? "💬 Support replied:" : "💬 Ответ поддержки:") + "\n" + reply;
+        }
+        return (en ? "💬 Support replied to your question:" : "💬 Ответ поддержки на ваш вопрос:")
+            + "\n«" + quote + "»\n\n" + reply;
+    }
+
+    /**
+     * Вопрос, на который отвечают: выбранное сообщение человека из этого диалога,
+     * а если не выбрано — его последнее. null, если человек ещё ничего не писал.
+     */
+    public String quoteFor(Long chatId, Long messageId) {
+        ChatMessage m = messageId == null ? null : chat.findById(messageId).orElse(null);
+        if (m == null || m.isStaff() || !chatId.equals(m.getChatId())) {
+            m = chat.findTopByChatIdAndStaffFalseOrderByIdDesc(chatId);
+        }
+        if (m == null) return null;
+        String text = preview(m.getText());
+        return text == null || text.isEmpty() ? "🖼" : text;
+    }
+
     /** Добавляет сообщение в чат мини-приложения. */
     public void addToChat(Long chatId, boolean staff, String text) {
+        addToChat(chatId, staff, text, staff ? quoteFor(chatId, null) : null);
+    }
+
+    public void addToChat(Long chatId, boolean staff, String text, String quote) {
         try {
-            chat.save(new ChatMessage(chatId, staff, text, null));
+            ChatMessage message = new ChatMessage(chatId, staff, text, null);
+            message.setQuote(preview(quote));
+            chat.save(message);
         } catch (Exception e) {
             System.out.println("⚠️ Chat message not saved: " + e.getMessage());
         }
@@ -55,7 +96,7 @@ public class SupportService {
             msg.setStatus(TicketStatus.RESOLVED);
             msg.setAnsweredAt(LocalDateTime.now());
             SupportMessage saved = repository.save(msg);
-            addToChat(msg.getChatId(), true, reply);
+            addToChat(msg.getChatId(), true, reply, msg.getText());
             return saved;
         }).orElse(null);
     }

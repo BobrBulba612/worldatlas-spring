@@ -6,6 +6,7 @@ import com.worldatlas.bot.entity.ChatMessage;
 import com.worldatlas.bot.entity.User;
 import com.worldatlas.bot.repository.ChatMessageRepository;
 import com.worldatlas.bot.repository.UserRepository;
+import com.worldatlas.bot.service.SupportService;
 import com.worldatlas.bot.service.TelegramAuth;
 import com.worldatlas.bot.service.UserService;
 import org.springframework.web.bind.annotation.*;
@@ -33,19 +34,24 @@ public class ChatController {
     private final UserService userService;
     private final UserRepository users;
     private final ChatMessageRepository messages;
+    private final SupportService support;
     private final Map<Long, Deque<Long>> recent = new ConcurrentHashMap<>();
 
     public ChatController(TelegramAuth auth, UserService userService,
-                          UserRepository users, ChatMessageRepository messages) {
+                          UserRepository users, ChatMessageRepository messages,
+                          SupportService support) {
         this.auth = auth;
         this.userService = userService;
         this.users = users;
         this.messages = messages;
+        this.support = support;
     }
 
     private User me(Map<String, Object> body) {
-        Long chatId = auth.verify((String) body.get("initData"));
-        return chatId == null ? null : userService.getUser(chatId);
+        TelegramAuth.Profile p = auth.profile((String) body.get("initData"));
+        if (p == null || userService.getUser(p.id()) == null) return null;
+        // заодно обновляем имя и ник, если они изменились
+        return userService.findOrCreate(p.id(), p.username(), p.firstName(), p.lastName());
     }
 
     private static boolean isStaff(User u) {
@@ -67,6 +73,7 @@ public class ChatController {
         out.put("staff", m.isStaff());
         out.put("text", m.getText() == null ? "" : m.getText());
         out.put("image", m.getPhotoId() != null);
+        out.put("quote", m.getQuote() == null ? "" : m.getQuote());
         out.put("time", m.getCreatedAt().toEpochMilli());
         return out;
     }
@@ -151,15 +158,21 @@ public class ChatController {
             slot = reserve(me.getChatId());
             if (slot == null) return fail("rate_limit");
         }
+        // на какой вопрос отвечает поддержка: выбранное сообщение или последнее от человека
+        String quote = staff ? support.quoteFor(chatId, number(body.get("replyTo"))) : null;
+
         // каждая картинка — отдельное сообщение, текст идёт с первой; лимит тратится один раз
         int saved = 0;
         try {
             for (int i = 0; i < Math.max(1, images.size()); i++) {
                 byte[] image = images.isEmpty() ? null : images.get(i);
                 String part = i == 0 ? text : "";
-                String photoId = staff ? notifyUser(chatId, part, image) : notifyStaff(chatId, part, image);
+                String partQuote = i == 0 ? quote : null;
+                String photoId = staff ? notifyUser(chatId, part, partQuote, image) : notifyStaff(chatId, part, image);
                 if (image != null && photoId == null) break;
-                messages.save(new ChatMessage(chatId, staff, part, photoId));
+                ChatMessage message = new ChatMessage(chatId, staff, part, photoId);
+                message.setQuote(partQuote);
+                messages.save(message);
                 saved++;
             }
         } catch (Exception e) {
@@ -227,11 +240,10 @@ public class ChatController {
         return photoId;
     }
 
-    private String notifyUser(Long chatId, String text, byte[] image) {
+    private String notifyUser(Long chatId, String text, String quote, byte[] image) {
         User u = userService.getUser(chatId);
         boolean en = u != null && "en".equals(u.getLanguage());
-        String note = (en ? "💬 Support replied:" : "💬 Ответ поддержки:") + "\n" + text;
-        return deliver(chatId, note, image, null);
+        return deliver(chatId, SupportService.replyNote(en, quote, text), image, null);
     }
 
     /** Отправляет сообщение в Telegram (без разметки); ошибки не прерывают чат. */

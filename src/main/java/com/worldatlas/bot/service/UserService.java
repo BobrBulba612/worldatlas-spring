@@ -25,6 +25,11 @@ public class UserService {
         return cache.get(chatId, id -> userRepository.findById(id).orElse(null));
     }
 
+    /** Сбросить человека из памяти (после удаления данных). */
+    public void forget(Long chatId) {
+        cache.invalidate(chatId);
+    }
+
     /** Любая запись идёт через этот метод, чтобы кэш не устаревал. */
     private User store(User user) {
         User saved = userRepository.save(user);

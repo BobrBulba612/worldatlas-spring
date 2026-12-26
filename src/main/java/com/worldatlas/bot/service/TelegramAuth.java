@@ -1,5 +1,7 @@
 package com.worldatlas.bot.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -11,15 +13,12 @@ import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /** Проверка подписи Telegram Mini App (initData). */
 @Component
 public class TelegramAuth {
     private static final long MAX_AGE_SECONDS = 24 * 60 * 60;
-    private static final Pattern USER_ID = Pattern.compile("\\{\\s*\"id\"\\s*:\\s*(\\d+)");
 
     private final String botToken;
 
@@ -27,8 +26,19 @@ public class TelegramAuth {
         this.botToken = botToken;
     }
 
+    /** Кто открыл мини-приложение: эти поля Telegram подписывает вместе с ID. */
+    public record Profile(Long id, String username, String firstName, String lastName) {}
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+
     /** @return ID пользователя или null, если подпись неверна или устарела */
     public Long verify(String initData) {
+        Profile p = profile(initData);
+        return p == null ? null : p.id();
+    }
+
+    /** @return профиль из подписанных данных или null, если подпись неверна или устарела */
+    public Profile profile(String initData) {
         if (initData == null || initData.isEmpty()) return null;
         try {
             Map<String, String> params = new TreeMap<>();
@@ -48,11 +58,17 @@ public class TelegramAuth {
                                        hash.getBytes(StandardCharsets.UTF_8))) return null;
             long authDate = Long.parseLong(params.getOrDefault("auth_date", "0"));
             if (System.currentTimeMillis() / 1000 - authDate > MAX_AGE_SECONDS) return null;
-            Matcher m = USER_ID.matcher(params.getOrDefault("user", ""));
-            return m.find() ? Long.parseLong(m.group(1)) : null;
+            JsonNode user = JSON.readTree(params.getOrDefault("user", "{}"));
+            if (!user.path("id").canConvertToLong()) return null;
+            return new Profile(user.path("id").asLong(), field(user, "username"),
+                field(user, "first_name"), field(user, "last_name"));
         } catch (Exception e) {
             return null;
         }
+    }
+
+    private static String field(JsonNode user, String name) {
+        return user.hasNonNull(name) ? user.get(name).asText() : null;
     }
 
     private static byte[] hmac(byte[] key, String data) throws Exception {

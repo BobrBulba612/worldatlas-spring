@@ -96,7 +96,9 @@ final class BotTexts {
             "• /settings — settings\n" +
             "• /lang — language\n" +
             "• /download — the app\n" +
-            "• /export — my data\n" +
+            "• /export — download my data\n" +
+            "• /delete_my_data — delete my data\n" +
+            "• /terms — terms of use and privacy\n" +
             "• /support — contact support\n" +
             "• /donate — support the project\n" +
             "• /about — about the bot\n" +
@@ -137,7 +139,9 @@ final class BotTexts {
             "• /settings — настройки\n" +
             "• /lang — язык\n" +
             "• /download — приложение\n" +
-            "• /export — мои данные\n" +
+            "• /export — скачать мои данные\n" +
+            "• /delete_my_data — удалить мои данные\n" +
+            "• /terms — соглашение и данные\n" +
             "• /support — написать в поддержку\n" +
             "• /donate — поддержать проект\n" +
             "• /about — о боте\n" +

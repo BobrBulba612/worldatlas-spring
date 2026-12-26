@@ -17,6 +17,11 @@ public class ReminderService {
     // список напоминалок в памяти: планировщик не будит базу каждую минуту
     private volatile List<Reminder> cache;
 
+    /** Перечитать напоминания из базы (после удаления данных человека). */
+    public synchronized void forgetCache() {
+        cache = null;
+    }
+
     public List<Reminder> list(Long chatId) {
         return reminderRepository.findByChatIdOrderByTimeAsc(chatId);
     }

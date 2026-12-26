@@ -29,6 +29,10 @@ public class ChatMessage {
 
     private Instant createdAt = Instant.now();
 
+    /** Начало сообщения, на которое отвечает поддержка. */
+    @Column(length = 200)
+    private String quote;
+
     public ChatMessage(Long chatId, boolean staff, String text, String photoId) {
         this.chatId = chatId;
         this.staff = staff;
