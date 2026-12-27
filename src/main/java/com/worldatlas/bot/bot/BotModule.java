@@ -65,7 +65,6 @@ abstract class BotModule {
     protected final RateLimitService rateLimitService;
     protected final String botToken;
     protected final com.worldatlas.bot.service.UserStates userStates;
-    protected final String ownerSecretKey;
 
     BotModule(WorldAtlasBot bot) {
         this.bot = bot;
@@ -76,7 +75,6 @@ abstract class BotModule {
         this.rateLimitService = bot.rateLimitService;
         this.botToken = bot.botToken;
         this.userStates = bot.userStates;
-        this.ownerSecretKey = bot.ownerSecretKey;
     }
 
     void notifyAdmin(String message) {

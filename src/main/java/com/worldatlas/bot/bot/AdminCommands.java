@@ -224,7 +224,7 @@ class AdminCommands extends BotModule {
                 return true;
             }
             String[] parts = text.split(" ", 3);
-            if (parts.length < 3 || !parts[2].equals(ownerSecretKey)) {
+            if (parts.length < 3 || !parts[2].equals(bot.ownerSecretKey)) {
                 sendMsg(chatId, "❌ Неверный секретный ключ");
                 notifyAdmin("🚨 НЕВЕРНЫЙ КЛЮЧ OWNER\nBy: @" + user.getUsername());
                 return true;

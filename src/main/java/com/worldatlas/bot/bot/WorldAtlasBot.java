@@ -128,7 +128,12 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         this.botUsername = botUsername;
         this.botToken = botToken;
 
-
+        this.reminders = new ReminderCommands(this);
+        this.admin = new AdminCommands(this);
+        this.support = new SupportCommands(this);
+        this.buttons = new ButtonCommands(this);
+        this.terms = new TermsGate(this);
+        this.personalData = new DataCommands(this);
     }
 
 
@@ -279,12 +284,14 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         }
     }
 
-    final ReminderCommands reminders = new ReminderCommands(this);
-    final AdminCommands admin = new AdminCommands(this);
-    final SupportCommands support = new SupportCommands(this);
-    final ButtonCommands buttons = new ButtonCommands(this);
-    final TermsGate terms = new TermsGate(this);
-    final DataCommands personalData = new DataCommands(this);
+    // Разделы создаются в конце конструктора: при создании они берут из бота сервисы.
+    // Инициализатор прямо здесь сработал бы раньше конструктора, и сервисы были бы null.
+    final ReminderCommands reminders;
+    final AdminCommands admin;
+    final SupportCommands support;
+    final ButtonCommands buttons;
+    final TermsGate terms;
+    final DataCommands personalData;
 
     /** Удаляет всё о человеке: сначала из памяти (чтобы планировщики не записали обратно), потом из базы. */
     void deleteUserData(long chatId) {
