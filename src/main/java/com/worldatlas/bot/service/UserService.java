@@ -44,7 +44,7 @@ public class UserService {
     public User findOrCreate(Long chatId, String username, String firstName, String lastName) {
         User user = cached(chatId);
         if (user == null) {
-            return store(new User(chatId, username, firstName, lastName, "ru", "24", null, true, true, true, true, false, User.Role.USER, false, new HashSet<>(), null, null, null));
+            return store(new User(chatId, username, firstName, lastName, "ru", "24", null, true, true, true, true, false, User.Role.USER, false, new HashSet<>(), null, null, null, null, null));
         }
         if (java.util.Objects.equals(user.getUsername(), username)
                 && java.util.Objects.equals(user.getFirstName(), firstName)
@@ -126,9 +126,15 @@ public class UserService {
     }
 
     public void setHomeCity(Long chatId, String cityName, String timezone) {
+        setHomeCity(chatId, cityName, timezone, null, null);
+    }
+
+    public void setHomeCity(Long chatId, String cityName, String timezone, Double lat, Double lon) {
         userRepository.findById(chatId).ifPresent(user -> {
             user.setHomeCity(cityName);
             user.setHomeTimezone(timezone);
+            user.setHomeLat(lat);
+            user.setHomeLon(lon);
             store(user);
         });
     }
@@ -142,6 +148,8 @@ public class UserService {
         userRepository.findById(chatId).ifPresent(user -> {
             user.setHomeCity(null);
             user.setHomeTimezone(null);
+            user.setHomeLat(null);
+            user.setHomeLon(null);
             store(user);
         });
     }

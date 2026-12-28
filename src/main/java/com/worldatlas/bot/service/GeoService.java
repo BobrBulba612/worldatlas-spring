@@ -48,7 +48,7 @@ public class GeoService {
         try {
             String encodedQuery = URLEncoder.encode(query, StandardCharsets.UTF_8);
             String url = String.format(
-                "http://api.openweathermap.org/geo/1.0/direct?q=%s&limit=5&appid=%s",
+                "https://api.openweathermap.org/geo/1.0/direct?q=%s&limit=5&appid=%s",
                 encodedQuery, apiKey
             );
             
@@ -106,7 +106,8 @@ public class GeoService {
     private String getTimezoneFromCoords(double lat, double lon) {
         try {
             // Используем бесплатный API для получения часового пояса
-            String url = String.format(
+            // Locale.US: в русской локали %f ставит запятую и адрес ломается
+            String url = String.format(Locale.US,
                 "https://timeapi.io/api/Time/current/coordinate?latitude=%f&longitude=%f",
                 lat, lon
             );
@@ -136,6 +137,43 @@ public class GeoService {
         return String.format("Etc/GMT%+d", -offsetHours);
     }
     
+    /** Пояс в точке карты в понятном человеку виде: Asia/Novosibirsk или UTC+7. */
+    @Cacheable(value = "geoSearch", key = "'zone:' + #lat + ',' + #lon", unless = "#result.startsWith('UTC')")
+    public String zoneAt(double lat, double lon) {
+        String zone = getTimezoneFromCoords(lat, lon);
+        if (!zone.startsWith("Etc/GMT")) return zone;
+        // у Etc/GMT знак обратный, людям показываем обычный UTC+N
+        int hours = java.time.ZoneId.of(zone).getRules().getOffset(java.time.Instant.EPOCH).getTotalSeconds() / 3600;
+        return hours == 0 ? "UTC" : String.format("UTC%+d", hours);
+    }
+
+    /** Ближайший населённый пункт к точке; если его нет, сами координаты. */
+    @Cacheable(value = "geoSearch", key = "'name:' + #lat + ',' + #lon + ':' + #lang", unless = "#result.contains(', ')")
+    public String placeNameAt(double lat, double lon, String lang) {
+        String coordinates = String.format(Locale.US, "%.2f, %.2f", lat, lon);
+        if (apiKey == null || apiKey.isEmpty()) return coordinates;
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(String.format(Locale.US,
+                    "https://api.openweathermap.org/geo/1.0/reverse?lat=%f&lon=%f&limit=1&appid=%s", lat, lon, apiKey)))
+                .timeout(Duration.ofSeconds(5))
+                .GET().build();
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) return coordinates;
+            com.fasterxml.jackson.databind.JsonNode place =
+                new com.fasterxml.jackson.databind.ObjectMapper().readTree(response.body()).path(0);
+            String name = place.path("local_names").path(lang).asText(place.path("name").asText(""));
+            name = name.replace("|", " ").replace("<", "").replace(">", "").trim();
+            return name.isEmpty() || name.length() > 60 ? coordinates : name;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return coordinates;
+        } catch (Exception e) {
+            log.warn("Reverse geocoding failed: {}", e.getClass().getSimpleName());
+            return coordinates;
+        }
+    }
+
     /**
      * Сохраняет найденный город в БД для будущего использования
      */
@@ -157,7 +195,7 @@ public class GeoService {
     public boolean isApiAvailable() {
         try {
             HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create("http://api.openweathermap.org/geo/1.0/direct?q=London&limit=1&appid=" + apiKey))
+                .uri(URI.create("https://api.openweathermap.org/geo/1.0/direct?q=London&limit=1&appid=" + apiKey))
                 .timeout(Duration.ofSeconds(3))
                 .GET().build();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());

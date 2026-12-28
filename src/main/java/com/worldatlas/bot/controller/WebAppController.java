@@ -9,9 +9,6 @@ import com.worldatlas.bot.entity.SupportMessage;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
-import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
@@ -44,15 +41,17 @@ public class WebAppController {
     }
 
     // ========== ПРОВЕРКА ПОДПИСИ TELEGRAM ==========
-    private Long resolveChatId(String initData, String devChatId) {
-        // devChatId больше не принимается: только подписанный Telegram initData
-        return telegramAuth.verify(initData);
+    /** ID из подписанного Telegram initData; null — подписи нет или человек заблокирован. */
+    private Long resolveChatId(String initData) {
+        Long chatId = telegramAuth.verify(initData);
+        if (chatId == null) return null;
+        User user = userService.getUser(chatId);
+        return user != null && user.isBanned() ? null : chatId;
     }
 
     private Long chatIdFromBody(Map<String, Object> body) {
-        return resolveChatId((String) body.get("initData"), (String) body.get("devChatId"));
+        return resolveChatId((String) body.get("initData"));
     }
-
 
     private java.time.ZoneId zoneOf(String tz) {
         java.time.ZoneId zone = com.worldatlas.bot.service.TimeZones.parse(tz);
@@ -70,13 +69,26 @@ public class WebAppController {
     @org.springframework.beans.factory.annotation.Autowired
     private com.worldatlas.bot.service.DigestService digestService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private GeoService geoService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private RateLimitService rateLimitService;
+
     /** Домашний город: сначала свой город пользователя, потом общий список. */
     private Map<String, Object> homeInfo(Long chatId, User user, String lang) {
         String home = user == null ? null : user.getHomeCity();
         if (home == null || home.isBlank()) return null;
         if (user.getHomeTimezone() != null) {
-            return Map.of("key", home, "name", home.substring(0, 1).toUpperCase() + home.substring(1),
-                "timezone", user.getHomeTimezone());
+            Map<String, Object> m = new HashMap<>();
+            m.put("key", home);
+            m.put("name", home.substring(0, 1).toUpperCase() + home.substring(1));
+            m.put("timezone", user.getHomeTimezone());
+            if (user.getHomeLat() != null && user.getHomeLon() != null) {
+                m.put("lat", user.getHomeLat());
+                m.put("lon", user.getHomeLon());
+            }
+            return m;
         }
         for (CustomCity cc : customCityService.getUserCustomCities(chatId)) {
             if (cc.getName().equalsIgnoreCase(home)) {
@@ -155,14 +167,14 @@ public class WebAppController {
 
     // ========== СОСТОЯНИЕ ПОЛЬЗОВАТЕЛЯ ==========
     @GetMapping("/state")
-    public Map<String, Object> state(@RequestParam(required = false) String initData,
-                                     @RequestParam(required = false) String devChatId) {
+    public Map<String, Object> state(@RequestParam(required = false) String initData) {
         Map<String, Object> out = new HashMap<>();
         TelegramAuth.Profile profile = telegramAuth.profile(initData);
         if (profile == null) { out.put("error", "unauthorized"); return out; }
         Long chatId = profile.id();
         try { visitService.hit(chatId); } catch (Exception ignored) {}
         User user = userService.findOrCreate(chatId, profile.username(), profile.firstName(), profile.lastName());
+        if (user.isBanned()) { out.put("error", "banned"); return out; }
         String lang = user.getLanguage();
         out.put("lang", lang);
         out.put("timeFormat", user.getTimeFormat());
@@ -197,11 +209,12 @@ public class WebAppController {
     // ========== ПОИСК ГОРОДОВ ==========
     @GetMapping("/cities/search")
     public List<Map<String, Object>> search(@RequestParam String q,
-                                            @RequestParam(required = false) String initData,
-                                            @RequestParam(required = false) String devChatId) {
-        Long chatId = resolveChatId(initData, devChatId);
-        String lang = chatId != null ? langOf(chatId) : "ru";
+                                            @RequestParam(required = false) String initData) {
+        Long chatId = resolveChatId(initData);
         List<Map<String, Object>> out = new ArrayList<>();
+        // без подписи не ищем: каждый новый запрос тратит лимит геокодера
+        if (chatId == null) return out;
+        String lang = langOf(chatId);
         List<City> found = cityService.searchBilingual(q);
         for (int i = 0; i < found.size() && i < 20; i++) out.add(cityJson(found.get(i), lang));
         return out;
@@ -215,8 +228,18 @@ public class WebAppController {
         if (chatId == null) { out.put("ok", false); return out; }
         String key = (String) body.get("key");
         Boolean add = (Boolean) body.get("add");
-        if (add != null && add) userService.addFavorite(chatId, key);
-        else userService.removeFavorite(chatId, key);
+        if (key == null || key.isBlank()) { out.put("ok", false); return out; }
+        if (add != null && add) {
+            // в избранное попадают только существующие города, и не бесконечно
+            if (userService.getFavorites(chatId).size() >= 50
+                    || (customAsCity(chatId, key) == null && cityService.findCity(key) == null)) {
+                out.put("ok", false);
+                return out;
+            }
+            userService.addFavorite(chatId, key);
+        } else {
+            userService.removeFavorite(chatId, key);
+        }
         out.put("ok", true);
         return out;
     }
@@ -240,12 +263,41 @@ public class WebAppController {
             out.put("error", "bad_timezone");
             return out;
         }
-        String home = key.trim().toLowerCase();
+        String home = key.trim().toLowerCase().replace('|', ' ');
         if (home.length() > 100) { out.put("ok", false); return out; }
-        userService.setHomeCity(chatId, home, timezone);
+        Double lat = null;
+        Double lon = null;
+        if (body.get("lat") instanceof Number la && body.get("lon") instanceof Number lo && onEarth(la, lo)) {
+            lat = rounded(la);
+            lon = rounded(lo);
+        }
+        userService.setHomeCity(chatId, home, timezone, lat, lon);
         digestService.changeZone(chatId, com.worldatlas.bot.service.TimeZones.parse(timezone));
         out.put("ok", true);
         return out;
+    }
+
+    private static boolean onEarth(Number lat, Number lon) {
+        return Math.abs(lat.doubleValue()) <= 90 && Math.abs(lon.doubleValue()) <= 180;
+    }
+
+    /** Две цифры после запятой: около километра, точнее дом знать незачем. */
+    private static double rounded(Number value) {
+        return Math.round(value.doubleValue() * 100) / 100.0;
+    }
+
+    // ========== ТОЧКА НА КАРТЕ ==========
+    @GetMapping("/geo/point")
+    public Map<String, Object> point(@RequestParam double lat, @RequestParam double lon,
+                                     @RequestParam(required = false) String initData) {
+        Long chatId = resolveChatId(initData);
+        if (chatId == null || !onEarth(lat, lon) || !rateLimitService.checkGlobalRateLimit(chatId)) {
+            return Map.of("ok", false);
+        }
+        double la = rounded(lat);
+        double lo = rounded(lon);
+        return Map.of("ok", true, "name", geoService.placeNameAt(la, lo, langOf(chatId)),
+            "timezone", geoService.zoneAt(la, lo));
     }
 
     // ========== НАПОМИНАЛКИ ==========
@@ -347,14 +399,8 @@ public class WebAppController {
                                              @RequestBody Map<String, Object> body) {
         Map<String, Object> out = new HashMap<>();
         Long chatId = chatIdFromBody(body);
-        if (chatId == null) {
-            // Пробуем получить из параметров запроса
-            String initData = (String) body.get("initData");
-            String devChatId = (String) body.get("devChatId");
-            chatId = resolveChatId(initData, devChatId);
-        }
         if (chatId == null) { out.put("ok", false); return out; }
-        
+
         User user = userService.getUser(chatId);
         if (user == null) { out.put("ok", false); return out; }
         
@@ -388,129 +434,22 @@ public class WebAppController {
         return out;
     }
 
-    // ========== РАЗНИЦА ВО ВРЕМЕНИ ==========
-    @GetMapping("/diff")
-    public Map<String, Object> timeDiff(@RequestParam String city1,
-                                        @RequestParam String city2,
-                                        @RequestParam(required = false) String initData,
-                                        @RequestParam(required = false) String devChatId) {
-        Map<String, Object> out = new HashMap<>();
-        City c1 = cityService.findCity(city1);
-        if (c1 == null) { for (City x : cityService.searchBilingual(city1)) { c1 = x; break; } }
-        City c2 = cityService.findCity(city2);
-        if (c2 == null) { for (City x : cityService.searchBilingual(city2)) { c2 = x; break; } }
-        
-        if (c1 == null || c2 == null) {
-            out.put("ok", false);
-            out.put("error", "city_not_found");
-            return out;
-        }
-        
-        try {
-            java.time.ZoneId z1 = zoneOf(c1.getTimezone());
-            java.time.ZoneId z2 = zoneOf(c2.getTimezone());
-            java.time.ZonedDateTime now1 = java.time.ZonedDateTime.now(z1);
-            java.time.ZonedDateTime now2 = now1.withZoneSameInstant(z2);
-            
-            long diffMinutes = (now2.getOffset().getTotalSeconds() - now1.getOffset().getTotalSeconds()) / 60L;
-            long hours = Math.abs(diffMinutes) / 60;
-            long minutes = Math.abs(diffMinutes) % 60;
-            String sign = diffMinutes >= 0 ? "+" : "-";
-            
-            out.put("ok", true);
-            out.put("city1", cityJson(c1, "en"));
-            out.put("city2", cityJson(c2, "en"));
-            out.put("diff", String.format("%s%dh %dm", sign, hours, minutes));
-            out.put("time1", now1.toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")));
-            out.put("time2", now2.toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")));
-            out.put("date1", now1.toLocalDate().toString());
-            out.put("date2", now2.toLocalDate().toString());
-        } catch (Exception e) {
-            out.put("ok", false);
-            out.put("error", e.getMessage());
-        }
-        return out;
-    }
-
-    // ========== СПРАВКА ==========
-    @GetMapping("/help")
-    public Map<String, Object> help(@RequestParam(required = false) String lang) {
-        Map<String, Object> out = new HashMap<>();
-        String l = "en".equals(lang) ? "en" : "ru";
-        
-        if ("en".equals(l)) {
-            out.put("title", "🌍 World Time Map Bot");
-            out.put("features", java.util.Arrays.asList(
-                "🕐 **World Clock** - Track time in multiple cities worldwide",
-                "🔁 **Time Converter** - Convert time between any two cities",
-                "🔢 **Time Difference** - See hours difference between cities",
-                "⏰ **Reminders** - Set reminders for specific times in any city",
-                "⭐ **Favorites** - Save cities for quick access",
-                "🏙️ **Custom Cities** - Create your own cities with any timezone",
-                "🌐 **Multi-language** - Switch between Russian and English",
-                "💬 **Support** - Contact developer directly"
-            ));
-            out.put("commands", java.util.Arrays.asList(
-                "/start - Start the bot",
-                "/worldclock - Show world clock",
-                "/convert - Convert time from home city",
-                "/diff - Time difference between cities",
-                "/remind - Create a reminder",
-                "/remind_list - View your reminder",
-                "/delete_remind - Delete reminder",
-                "/home - Set home city",
-                "/search_city - Search for a city",
-                "/view_favorites - Your favorite cities",
-                "/create_custom - Create custom city",
-                "/list_custom - List custom cities",
-                "/delete_custom - Delete custom city",
-                "/lang - Change language",
-                "/help - Bot help"
-            ));
-        } else {
-            out.put("title", "🌍 World Time Map Бот");
-            out.put("features", java.util.Arrays.asList(
-                "🕐 **Мировые часы** - Отслеживайте время в городах по всему миру",
-                "🔁 **Конвертер времени** - Переводите время между любыми городами",
-                "🔢 **Разница во времени** - Разница в часах между городами",
-                "⏰ **Напоминалки** - Установите напоминания на определённое время",
-                "⭐ **Избранное** - Сохраняйте города для быстрого доступа",
-                "🏙️ **Свои города** - Создавайте города с любым часовым поясом",
-                "🌐 **Мультиязычность** - Переключение между русским и английским",
-                "💬 **Поддержка** - Связь с разработчиком"
-            ));
-            out.put("commands", java.util.Arrays.asList(
-                "/start - Запустить бота",
-                "/worldclock - Показать мировые часы",
-                "/convert - Конвертировать время из домашнего города",
-                "/diff - Разница во времени между городами",
-                "/remind - Создать напоминалку",
-                "/remind_list - Посмотреть напоминалку",
-                "/delete_remind - Удалить напоминалку",
-                "/home - Установить домашний город",
-                "/search_city - Поиск города",
-                "/view_favorites - Ваши избранные города",
-                "/create_custom - Создать свой город",
-                "/list_custom - Список своих городов",
-                "/delete_custom - Удалить свой город",
-                "/lang - Сменить язык",
-                "/help - Помощь"
-            ));
-        }
-        return out;
-    }
-
     // ========== ИНФОРМАЦИЯ О ГОРОДЕ ==========
     @GetMapping("/city/info")
     public Map<String, Object> cityInfo(@RequestParam String key,
                                        @RequestParam(defaultValue = "false") boolean details,
-                                       @RequestParam(required = false) String initData,
-                                       @RequestParam(required = false) String devChatId) {
+                                       @RequestParam(required = false) String initData) {
         Map<String, Object> out = new HashMap<>();
-        Long chatId = resolveChatId(initData, devChatId);
+        Long chatId = resolveChatId(initData);
         String lang = chatId != null ? langOf(chatId) : "ru";
         
-        City own = chatId == null ? null : customAsCity(chatId, key);
+        if (chatId == null) { out.put("ok", false); return out; }
+        City own = customAsCity(chatId, key);
+        User me = userService.getUser(chatId);
+        // дом с карты может называться так, как в базе городов ничего не называется
+        if (own == null && me != null && me.getHomeTimezone() != null && key.equalsIgnoreCase(me.getHomeCity())) {
+            own = cityService.homeCity(me);
+        }
         City c = own != null ? own : cityService.findCity(key);
         if (c == null) {
             out.put("ok", false);
@@ -561,34 +500,11 @@ public class WebAppController {
         return out;
     }
 
-    @GetMapping("/city/landmarks")
-    public Map<String, Object> getLandmarks(@RequestParam String city, @RequestParam(required = false) String initData) {
-        Map<String, Object> out = new HashMap<>();
-        Long chatId = resolveChatId(initData, null);
-        City c = chatId != null ? cityService.findCity(city) : null;
-        if (c == null) { out.put("ok", false); return out; }
-        out.put("ok", true);
-        out.put("items", landmarkService.getLandmarks(cityService.getCityNameLocalized(c, langOf(chatId)), langOf(chatId)));
-        return out;
-    }
-
-    @GetMapping("/city/photo")
-    public Map<String, Object> getCityPhoto(@RequestParam String city, @RequestParam(required = false) String initData) {
-        Map<String, Object> out = new HashMap<>();
-        Long chatId = resolveChatId(initData, null);
-        if (chatId == null) { out.put("ok", false); return out; }
-        City c = cityService.findCity(city);
-        String url = landmarkService.getCityImageUrl(c != null ? c.getName() : city, langOf(chatId));
-        out.put("ok", true);
-        out.put("url", url != null ? url : "");
-        return out;
-    }
-
     // ========== ДВА ФОТО ДЛЯ КАРТОЧКИ ГОРОДА ==========
     @GetMapping("/city/pictures")
     public Map<String, Object> getCityPictures(@RequestParam String city, @RequestParam(required = false) String initData) {
         Map<String, Object> out = new HashMap<>();
-        Long chatId = resolveChatId(initData, null);
+        Long chatId = resolveChatId(initData);
         if (chatId == null) { out.put("ok", false); return out; }
         String lang = langOf(chatId);
         City c = cityService.findCity(city);

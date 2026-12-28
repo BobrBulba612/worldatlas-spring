@@ -247,7 +247,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             if (update.hasMessage() && update.getMessage().getWebAppData() != null) { handleMessage(update); return; }
             if (update.hasInlineQuery()) { handleInlineQuery(update.getInlineQuery()); return; }
             if (update.hasCallbackQuery()) { handleCallback(update); return; }
-            if (update.hasMessage() && update.getMessage().hasText()) { handleMessage(update); }
+            if (update.hasMessage() && (update.getMessage().hasText() || update.getMessage().hasLocation())) { handleMessage(update); }
         } catch (Exception e) {
             log.error("Update {} failed", update.getUpdateId(), e);
             reportError(update, e);
@@ -328,8 +328,10 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             }
             return;
         }
-        if (message.getText() == null) return;
-        String text = message.getText().trim();
+        // геопозиция в личном чате — это выбор дома на карте
+        boolean location = message.hasLocation() && message.getChat().isUserChat();
+        if (message.getText() == null && !location) return;
+        String text = location ? "" : message.getText().trim();
         User user = userService.findOrCreate(chatId, message.getFrom().getUserName(), message.getFrom().getFirstName(), message.getFrom().getLastName());
         if (user == null) return;
 
@@ -452,7 +454,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         // КОНЕЦ НОВЫХ КОМАНД
         // ==========================================
 
-        if (support.handleReply(chatId, text, user, lang)) return;
+        if (!location && support.handleReply(chatId, text, user, lang)) return;
 
         // новая команда или кнопка меню отменяет незаконченный диалог
         if (text.startsWith("/") || isMenuButton(text)) userStates.remove(chatId);
@@ -501,6 +503,12 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             }
         } catch (Exception e) {
             System.out.println("⚠️ Ошибка проверки подписки: " + e.getMessage());
+        }
+
+        if (location) {
+            var point = message.getLocation();
+            offerHomePoint(chatId, point.getLatitude(), point.getLongitude(), lang);
+            return;
         }
 
         if (text.equals("/start")) {
@@ -574,8 +582,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 }
             } else {
                 sendMsg(chatId, "en".equals(lang) ?
-                    "🏠 You haven't set a home city yet.\n\nUse /home Moscow to set it." :
-                    "🏠 Вы еще не задали домашний город.\n\nИспользуйте /home Москва чтобы задать.");
+                    "🏠 You haven't set a home city yet.\n\nUse /home Moscow, or send a location (📎 → Location)." :
+                    "🏠 Вы еще не задали домашний город.\n\nИспользуйте /home Москва или отправьте геопозицию (📎 → Геопозиция).");
             }
             return;
         }
@@ -1239,6 +1247,16 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
 
             if (state.startsWith(STATE_WAITING_HOME_TZ + ":")) {
                 String cityName = state.substring((STATE_WAITING_HOME_TZ + ":").length());
+                Double lat = null;
+                Double lon = null;
+                // после "|" лежит точка на карте: "название|широта,долгота"
+                int bar = cityName.lastIndexOf('|');
+                if (bar >= 0) {
+                    String[] point = cityName.substring(bar + 1).split(",");
+                    cityName = cityName.substring(0, bar);
+                    lat = Double.valueOf(point[0]);
+                    lon = Double.valueOf(point[1]);
+                }
                 String timezone = text.trim();
                 if (timezone.startsWith("/")) {
                     userStates.remove(chatId);
@@ -1248,7 +1266,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                         "❌ Не понимаю такой часовой пояс. Примеры: UTC+7, +05:30, Asia/Novosibirsk");
                 } else {
                     userStates.remove(chatId);
-                    userService.setHomeCity(chatId, cityName, timezone);
+                    userService.setHomeCity(chatId, cityName, timezone, lat, lon);
                     digestService.changeZone(chatId, com.worldatlas.bot.service.TimeZones.parse(timezone));
                     String shown = cityName.substring(0, 1).toUpperCase() + cityName.substring(1);
                     sendMsg(chatId, "en".equals(lang) ?
@@ -1521,8 +1539,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         } else if (data.equals("settings_home_change")) {
             userStates.put(chatId, STATE_WAITING_HOME_CITY);
             editMessageText(chatId, messageId, "en".equals(lang) ?
-                "🏠 Enter your home city name:" :
-                "🏠 Введите название вашего домашнего города:");
+                "🏠 Enter your home city name, or send a location (📎 → Location) to pick any point on the map:" :
+                "🏠 Введите название домашнего города или отправьте геопозицию (📎 → Геопозиция), чтобы выбрать любую точку на карте:");
             return;
         } else if (data.equals("cancel_home_city")) {
             userStates.remove(chatId);
@@ -2223,6 +2241,20 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         sendMsg(chatId, en
             ? "✅ I will send your favorite cities daily at " + arg + " (your home time)."
             : "✅ Буду присылать избранные города каждый день в " + arg + " по вашему домашнему времени.");
+    }
+
+    /** Точка на карте: называем ближайшее место и спрашиваем часовой пояс. */
+    private void offerHomePoint(long chatId, double latitude, double longitude, String lang) {
+        double lat = Math.round(latitude * 100) / 100.0;
+        double lon = Math.round(longitude * 100) / 100.0;
+        boolean en = "en".equals(lang);
+        String name = cityService.placeNameAt(lat, lon, en ? "en" : "ru").toLowerCase();
+        String zone = cityService.zoneAt(lat, lon);
+        userStates.put(chatId, STATE_WAITING_HOME_TZ + ":" + name + "|" + lat + "," + lon);
+        String shown = com.worldatlas.bot.service.Html.escape(name.substring(0, 1).toUpperCase() + name.substring(1));
+        sendMsg(chatId, en
+            ? "📍 Home point: <b>" + shown + "</b>\n\n🕐 Now type the timezone. At this point it is <code>" + zone + "</code> (tap to copy), or enter your own."
+            : "📍 Точка дома: <b>" + shown + "</b>\n\n🕐 Теперь напишите часовой пояс. В этой точке: <code>" + zone + "</code> (нажмите, чтобы скопировать), или введите свой.");
     }
 
     /** Часовой пояс домашнего города пользователь всегда вводит сам. */

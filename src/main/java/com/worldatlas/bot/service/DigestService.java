@@ -116,7 +116,8 @@ public class DigestService {
         int count = 0;
         for (String key : keys) {
             if (count == MAX_CITIES) break;
-            City city = cityService.findCity(key);
+            // у дома может быть своё название с карты и свой пояс: поиском по базе его не найти
+            City city = key.equalsIgnoreCase(user.getHomeCity()) ? cityService.homeCity(user) : cityService.findCity(key);
             if (city == null) continue;
             count++;
             out.append("\n<b>").append(escape(cityService.getCityNameLocalized(city, user.getLanguage())))

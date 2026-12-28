@@ -53,6 +53,8 @@ public class UserDataService {
         user.setLastName(null);
         user.setHomeCity(null);
         user.setHomeTimezone(null);
+        user.setHomeLat(null);
+        user.setHomeLon(null);
         user.setTermsVersion(null);
         user.setSimpleMode(null);
         user.setLanguage("ru");
@@ -83,6 +85,8 @@ public class UserDataService {
             line(out, en ? "Time format" : "Формат времени", u.getTimeFormat());
             line(out, en ? "Home city" : "Домашний город", u.getHomeCity());
             line(out, en ? "Home time zone" : "Часовой пояс дома", u.getHomeTimezone());
+            line(out, en ? "Home point on the map" : "Точка дома на карте",
+                u.getHomeLat() == null || u.getHomeLon() == null ? null : u.getHomeLat() + ", " + u.getHomeLon());
             line(out, en ? "Favorites" : "Избранное",
                 u.getFavorites() == null ? null : String.join(", ", u.getFavorites()));
             line(out, en ? "Compare with home" : "Сравнение с домом", u.isShowHomeComparison());

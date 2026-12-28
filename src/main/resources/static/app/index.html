@@ -7,27 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="manifest" href="/app/manifest.json">
 <title>WorldTimeMap</title>
-<script src="https://telegram.org/js/telegram-web-app.js">
-// Show update instruction for outdated WebKitGTK on Linux
-(function() {
-    const ua = navigator.userAgent.toLowerCase();
-    if (ua.includes('linux') && ua.includes('webkitgtk')) {
-        setTimeout(() => {
-            const modal = document.createElement('div');
-            modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;';
-            modal.innerHTML = `
-                <div style="background:#2c2c2e;color:#fff;padding:24px;border-radius:16px;max-width:500px;text-align:left;">
-                    <h3 style="margin-top:0;">⚠️ Security Warning Detected</h3>
-                    <p>Your system's WebKitGTK library is outdated.</p>
-                    <p><strong>To fix:</strong></p>
-                    <pre style="background:#1c1c1e;padding:12px;border-radius:8px;overflow-x:auto;font-size:13px;">sudo apt update && sudo apt upgrade -y<br>pkill telegram; sleep 2; telegram-desktop &</pre>
-                    <button onclick="this.parentElement.parentElement.remove()" style="margin-top:16px;background:#0a84ff;color:#fff;border:none;padding:10px 20px;border-radius:8px;cursor:pointer;">Got it!</button>
-                </div>`;
-            document.body.appendChild(modal);
-        }, 500);
-    }
-})();
-</script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);height:100vh;height:100dvh;overflow:hidden;line-height:1.4}
@@ -309,6 +289,16 @@ html.simple .full{display:none!important}
 .tm-body h4{font-size:14px;margin:12px 0 2px}
 .tm-body p{font-size:13.5px;color:var(--hint)}
 .tm-body{margin-bottom:14px}
+/* выбор точки дома */
+.pkmap{position:relative;height:56vh;height:56dvh;max-height:520px;margin:10px 0 6px;border-radius:14px;overflow:hidden;background:#12639f;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.pkmap>svg:first-child{position:absolute;inset:0;width:100%;height:100%;display:block}
+#pk_dots{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#pk_dots span{position:absolute;margin:-3px 0 0 -3px;width:6px;height:6px;border-radius:50%;background:#101c33}
+#pk_dots b{position:absolute;left:8px;top:-5px;white-space:nowrap;font-size:11px;font-weight:600;line-height:15px;padding:0 4px;border-radius:4px;background:rgba(9,18,40,.72);color:#fff}
+.pkpin{position:absolute;left:50%;top:50%;width:30px;height:40px;transform:translate(-50%,-97%);pointer-events:none;fill:#ff6b57;stroke:#fff;stroke-width:1.5}
+.pkpin circle{fill:#fff}
+.pkzoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.pkzoom button{width:38px;height:38px;border:none;border-radius:10px;background:rgba(9,18,40,.82);color:#fff;font:inherit;font-size:22px;cursor:pointer}
 </style>
 <script src="zones.js"></script>
 </head>
@@ -410,12 +400,24 @@ html.simple .full{display:none!important}
 
 <div class="ov" id="ov_home"><div class="mo">
 <div class="ct" id="mh_title"></div>
+<button class="btn w gy" id="mh_map" type="button" style="margin:10px 0"></button>
 <label class="lbl" id="mh_l1"></label><input class="inp" id="mh_name">
 <label class="lbl" id="mh_l2"></label><input class="inp" id="mh_tz" autocomplete="off" autocorrect="off" spellcheck="false">
+<button class="chip" id="mh_sug" type="button" style="margin:0 0 10px" hidden></button>
 <datalist id="tzlist"><option>Europe/Moscow</option><option>Asia/Novosibirsk</option><option>Asia/Tokyo</option><option>Europe/London</option><option>America/New_York</option><option>UTC</option><option>UTC-12:00</option><option>UTC-11:00</option><option>UTC-10:00</option><option>UTC-09:00</option><option>UTC-08:00</option><option>UTC-07:00</option><option>UTC-06:00</option><option>UTC-05:00</option><option>UTC-04:00</option><option>UTC-03:00</option><option>UTC-02:00</option><option>UTC-01:00</option><option>UTC+00:00</option><option>UTC+01:00</option><option>UTC+02:00</option><option>UTC+03:00</option><option>UTC+04:00</option><option>UTC+05:00</option><option>UTC+06:00</option><option>UTC+07:00</option><option>UTC+08:00</option><option>UTC+09:00</option><option>UTC+10:00</option><option>UTC+11:00</option><option>UTC+12:00</option><option>UTC+13:00</option><option>UTC+14:00</option></datalist>
 <button class="btn w" id="mh_save"></button>
 <button class="btn w dg" id="mh_del" style="margin-top:8px"></button>
 <button class="btn w gy" id="mh_close" style="margin-top:8px"></button>
+</div></div>
+
+<div class="ov" id="ov_pick"><div class="mo" role="dialog" aria-labelledby="pk_title">
+<div class="ct" id="pk_title"></div><div class="cs" id="pk_hint"></div>
+<div class="pkmap" id="pk_map" tabindex="0"><svg id="pk_svg" aria-hidden="true"><rect x="-400" y="-400" width="1160" height="980" fill="#12639f"/><image href="land.svg" x="0" y="0" width="360" height="180"/></svg><div id="pk_dots" aria-hidden="true"></div>
+<svg class="pkpin" viewBox="0 0 24 32" aria-hidden="true"><path d="M12 31C5 21 1 16.5 1 11.500a11 10.500 0 0 1 22 0C23 16.500 19 21 12 31z"/><circle cx="12" cy="11.500" r="4"/></svg>
+<div class="pkzoom"><button type="button" id="pk_in" aria-label="+">+</button><button type="button" id="pk_out" aria-label="-">−</button></div></div>
+<div class="cs" id="pk_coord"></div>
+<button class="btn w" id="pk_ok" type="button" style="margin-top:10px"></button>
+<button class="btn w gy" id="pk_close" type="button" style="margin-top:8px"></button>
 </div></div>
 
 <div class="ov" id="ov_cus"><div class="mo">
@@ -509,6 +511,8 @@ mcu_t:"\ud83d\udccd New city",mr_t:"\u23f0 Reminder",mr1:"City",mr2:"Time (HH:MM
 ok:"\u2705 Done",fail:"\u274c Failed",fill:"Fill the fields",fromhome:"from home",legend:"Tap photo or add city to favorites",view:"Details",fav_hint:"Open a city and tap “Add favorite” — it will appear here",re:"In reply to",re_pick:"Reply to"}
 };
 Object.assign(L.ru,{rem_set:"Добавить напоминание",meet:"Подобрать время встречи",mt_hint:"Выберите от 2 до 5 городов и день",mt_q:"Добавить другой город",mt_two:"Выберите хотя бы два города",mt_all:"У всех рабочее время",mt_near:"Общих рабочих часов нет, удобнее всего",mt_yours:"по вашему времени",mt_legend:"Зелёный — 9–18, жёлтый — утро и вечер, серый — ночь. Нажмите на час, чтобы выбрать.",mt_word:"Встреча",mt_share:"Отправить в Telegram",mt_copy:"Скопировать",mt_max:"Не больше 5 городов",copied:"Скопировано",mr4:"Дни",noday:"Выберите хотя бы один день",remlimit:"Уже 10 напоминаний, удалите лишнее",sm:"Простой режим",sm_hint:"Только поиск городов",accept:"Принимаю",s_rem:"Напоминалки"});
+Object.assign(L.ru,{pk_open:"Выбрать на карте",pk_title:"Где ваш дом?",pk_hint:"Двигайте карту под меткой или коснитесь нужного места. Приближение — щипком или кнопками.",pk_ok:"Поставить здесь",pk_zone:"Пояс в этой точке",pk_use:"подставить",pk_fail:"Точка выбрана, но название и пояс определить не удалось: впишите их сами"});
+Object.assign(L.en,{pk_open:"Pick on the map",pk_title:"Where is your home?",pk_hint:"Drag the map under the pin or tap a place. Zoom with two fingers or the buttons.",pk_ok:"Set here",pk_zone:"Timezone here",pk_use:"use it",pk_fail:"Point selected, but the name and timezone are unknown: type them yourself"});
 Object.assign(L.en,{rem_set:"Add a reminder",meet:"Find a meeting time",mt_hint:"Pick 2 to 5 cities and a day",mt_q:"Add another city",mt_two:"Pick at least two cities",mt_all:"Working hours for everyone",mt_near:"No shared working hours, the best is",mt_yours:"your time",mt_legend:"Green is 9–18, yellow is morning and evening, grey is night. Tap an hour to choose it.",mt_word:"Meeting",mt_share:"Send in Telegram",mt_copy:"Copy",mt_max:"Up to 5 cities",copied:"Copied",mr4:"Days",noday:"Pick at least one day",remlimit:"You have 10 reminders, delete one first",sm:"Simple mode",sm_hint:"City search only",accept:"I accept",s_rem:"Reminders"});
 function T(k){var l=S.lang||"ru";return String((L[l]&&L[l][k])||L.ru[k]||k).replace(/^(?:\p{Extended_Pictographic}|\uFE0F|\u200D)+\s*/u,"");}
 function E(id){return document.getElementById(id);}
@@ -551,7 +555,7 @@ E("b_theme").textContent=themeName();
 E("hhint").textContent=T("tapset");E("hhint2").textContent=T("tapset");
 E("mc_close").textContent=T("close");E("mc_home").textContent=T("sethome");
 E("mh_title").textContent=T("mh_t");E("mh_l1").textContent=T("mh1");E("mh_l2").textContent=T("mh2");
-E("mh_save").textContent=T("save");E("mh_del").textContent=T("del");E("mh_close").textContent=T("close");
+E("mh_map").textContent="\ud83d\uddfa "+T("pk_open");pickLabels();E("mh_save").textContent=T("save");E("mh_del").textContent=T("del");E("mh_close").textContent=T("close");
 E("mcu_title").textContent=T("mcu_t");E("mcu_l1").textContent=T("mh1");E("mcu_l2").textContent=T("mh2");
 E("mcu_save").textContent=T("save");E("mcu_close").textContent=T("close");
 E("mr_title").textContent=T("mr_t");E("mr_l1").textContent=T("mr1");E("mr_l2").textContent=T("mr2");E("mr_l3").textContent=T("mr3");
@@ -566,9 +570,13 @@ function syncUI(){document.documentElement.classList.toggle("simple",!!S.simpleM
 document.querySelector('.ni[data-p="4"]').style.display=rk(S.role)>0?"":"none";}
 /* настройки меняются на экране сразу, а на сервер уходят по очереди в фоне */
 var pending=0,chain=Promise.resolve(),lastFound=null;
-async function loadState(){try{var n=await GET("/api/state");if(pending)return;S=n;if(S.error)return;syncUI();localStorage.setItem("wa_state",JSON.stringify(S));locateHome();}catch(e){}}
+async function loadState(){try{var n=await GET("/api/state");if(pending)return;
+if(n.error==="banned"){localStorage.removeItem("wa_state");document.querySelector(".nav").style.display="none";
+document.querySelectorAll(".ov.show").forEach(function(o){o.classList.remove("show");});
+E("viewport").innerHTML='<div class="em">\ud83d\udeab Вы заблокированы / You are banned</div>';return;}
+if(n.error)return;S=n;syncUI();localStorage.setItem("wa_state",JSON.stringify(S));locateHome();}catch(e){}}
 var homeZones={};
-async function locateHome(){var h=S.homeCity;if(!h||!h.key||(window.ZONES&&ZONES[h.timezone])||h.key in homeZones)return;
+async function locateHome(){var h=S.homeCity;if(!h||!h.key||h.lat!=null||(window.ZONES&&ZONES[h.timezone])||h.key in homeZones)return;
 try{var p=P();p.set("key",h.key);var d=await (await fetch("/api/city/info?"+p)).json();homeZones[h.key]=(d.city&&d.city.timezone)||"";drawMap();}catch(e){}}
 function setSeg(id,v){E(id).querySelectorAll("button").forEach(function(b){b.classList.toggle("on",b.dataset.v===v);});}
 function pick(c,f){var v=c[f+((S.lang||"ru")==="en"?"En":"Ru")];return v||c[f]||"";}
@@ -678,7 +686,7 @@ var l=(L+1.915*Math.sin(g)+0.02*Math.sin(2*g))*R,e=23.439*R;
 var dec=Math.asin(Math.sin(e)*Math.sin(l))/R,ra=Math.atan2(Math.cos(e)*Math.sin(l),Math.cos(l))/R;
 var lon=ra-(280.46061837+360.98564736629*n);lon=((lon+180)%360+360)%360-180;
 return [dec,lon];}
-function mapY(lat){return (90-lat-7)/141*100;}
+function mapY(lat){return Math.max(2,Math.min(98,(90-lat-7)/141*100));}
 function drawMap(){
 var now=shifted(),R=Math.PI/180,s=sunPoint(now),dec=Math.abs(s[0])<0.1?0.1:s[0],d="";
 for(var lon=-198;lon<=198;lon+=3){var lat=Math.atan(-Math.cos((lon-s[1])*R)/Math.tan(dec*R))/R;d+=(d?"L":"M")+(lon+180)+" "+(90-lat).toFixed(1);}
@@ -691,9 +699,10 @@ E("ck_place").textContent=home?home.name:(en?"Your time":"Ваше время");
 E("ck_date").textContent=t.toLocaleDateString(en?"en-GB":"ru-RU",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"});
 var list=favCities().concat(worldCities()),used={},h="";
 var hz=home&&window.ZONES&&(ZONES[home.timezone]?home.timezone:homeZones[home.key]);
-if(hz&&ZONES[hz])list=[{key:home.key,name:home.name,tz:home.timezone,at:hz,home:true}].concat(list);
+var spot=home&&home.lat!=null?[home.lat,home.lon]:null;
+if(spot||(hz&&ZONES[hz]))list=[{key:home.key,name:home.name,tz:home.timezone,at:hz,spot:spot,home:true}].concat(list);
 list.forEach(function(c){if(home&&c.key===home.key)c.home=true;});
-list.forEach(function(c){var at=c.at||c.tz,z=window.ZONES&&ZONES[at];if(!z||used[at])return;used[at]=1;
+list.forEach(function(c){var at=c.spot?"home":c.at||c.tz,z=c.spot||(window.ZONES&&ZONES[at]);if(!z||used[at])return;used[at]=1;
 h+='<button class="pin'+(c.home?" home":"")+'" style="left:'+(z[1]+180)/3.6+"%;top:"+mapY(z[0])+'%" data-key="'+esc(c.key)+'"><span>'+esc(c.name)+" <b>"+hm(wall(c.tz,now))+"</b></span></button>";});
 E("wm_pins").innerHTML=h;
 /* подпись пробуем справа, слева, сверху и снизу; если места нет, остаётся точка */
@@ -746,8 +755,7 @@ await POST("/api/favorites/toggle",{key:curCity,add:!isFav});
 await loadState();
 E("mc_fav").textContent=!isFav?T("fav_del"):T("fav_add");};
 E("mc_home").onclick=function(){
-E("mh_name").value=E("mc_name").textContent;E("mh_tz").value="";E("mh_tz").placeholder=(S.lang==="en"?"Type it: UTC+7":"Введите сами: UTC+7");
-E("ov_city").classList.remove("show");E("ov_home").classList.add("show");};
+E("ov_city").classList.remove("show");homeForm(E("mc_name").textContent,null);};
 E("mc_pics").onclick=function(e){if(e.target.tagName==="IMG"){E("c_full").src=e.target.src;E("ov_img").classList.add("show");}};
 }
 
@@ -807,23 +815,95 @@ return '<div class="card"><div><div class="ct">'+esc(fmt(r.time))+", "+esc(r.cit
 E("remlist").addEventListener("click",async function(e){
 var b=e.target.closest("[data-rd]");if(!b)return;
 await POST("/api/reminders/delete",{id:+b.dataset.rd});await loadState();toast(T("ok"));});
-function openHome(){
-E("mh_name").value=S.homeCity?S.homeCity.name:"";
-E("mh_tz").value="";
-E("mh_tz").placeholder=(S.lang==="en"?"Type it: UTC+7":"Введите сами: UTC+7");
+/* HP.pt — точка дома; HP.name — название, к которому она относится */
+var HP={pt:null,name:"",picked:false,zone:""};
+function homeForm(name,pt){HP.pt=pt;HP.name=name;HP.picked=false;HP.zone="";
+E("mh_name").value=name;E("mh_tz").value="";
+E("mh_tz").placeholder=(S.lang==="en"?"Type it: UTC+7":"Введите сами: UTC+7");E("mh_sug").hidden=true;
 E("ov_home").classList.add("show");}
+function openHome(){var h=S.homeCity;homeForm(h?h.name:"",h&&h.lat!=null?{lat:h.lat,lon:h.lon}:null);}
 E("homecard").onclick=openHome;E("homecard2").onclick=openHome;
 E("mh_close").onclick=function(){E("ov_home").classList.remove("show");};
 E("mh_name").addEventListener("input",function(){E("mh_tz").value="";});
+E("mh_sug").onclick=function(){E("mh_tz").value=HP.zone;};
 E("mh_save").onclick=async function(){
 var n=E("mh_name").value.trim(),z=E("mh_tz").value.trim();
 if(!n||!z){toast(T("fill"));return;}
-var r=await POST("/api/home",{key:n,timezone:z});
+var o={key:n,timezone:z};
+/* старая точка остаётся, только пока не сменили название */
+if(HP.pt&&(HP.picked||n.toLowerCase()===HP.name.toLowerCase())){o.lat=HP.pt.lat;o.lon=HP.pt.lon;}
+var r=await POST("/api/home",o);
 if(!r.ok){toast(T(r.error==="bad_timezone"?"badtz":"fail"));return;}
 await loadState();E("ov_home").classList.remove("show");refreshDiffs();toast(T("ok"));};
 E("mh_del").onclick=async function(){
 await POST("/api/home",{key:""});await loadState();refreshDiffs();
 E("ov_home").classList.remove("show");toast(T("ok"));};
+
+/* ---------- выбор любой точки: карта двигается под меткой ---------- */
+var PK={lon:0,lat:30,w:360,ptr:{},moved:0,busy:false};
+function pickLabels(){[["pk_title","pk_title"],["pk_hint","pk_hint"],["pk_ok","pk_ok"],["pk_close","close"]].forEach(function(x){E(x[0]).textContent=T(x[1]);});}
+function pkSize(){var r=E("pk_map").getBoundingClientRect();return {w:r.width||1,h:r.height||1,left:r.left,top:r.top};}
+function pkDraw(){
+var b=pkSize();
+PK.w=Math.max(3,Math.min(360,PK.w));PK.lon=Math.max(-180,Math.min(180,PK.lon));PK.lat=Math.max(-90,Math.min(90,PK.lat));
+var k=b.w/PK.w,vh=b.h/k,x=PK.lon+180-PK.w/2,y=90-PK.lat-vh/2;
+E("pk_svg").setAttribute("viewBox",x+" "+y+" "+PK.w+" "+vh);
+/* города для ориентира: сначала крупные, дальше любые, что не налезают друг на друга */
+var en=S.lang==="en",named={},list=[],taken=[],h="";
+WORLD.forEach(function(w){named[w[3]]=en?w[2]:w[1];list.push(w[3]);});
+if(window.ZONES){list=list.concat(Object.keys(ZONES).filter(function(z){return z.indexOf("/")>0&&z.indexOf("Etc/")!==0;}));}
+for(var i=0;i<list.length&&taken.length<16;i++){var z=window.ZONES&&ZONES[list[i]];if(!z)continue;
+var px=(z[1]+180-x)*k,py=(90-z[0]-y)*k;
+if(px<0||py<0||px>b.w-30||py>b.h)continue;
+if(taken.some(function(t){return Math.abs(t[0]-px)<90&&Math.abs(t[1]-py)<30;}))continue;
+taken.push([px,py]);
+h+='<span style="left:'+px+"px;top:"+py+'px"><b>'+esc(named[list[i]]||list[i].split("/").pop().replace(/_/g," "))+"</b></span>";}
+E("pk_dots").innerHTML=h;
+E("pk_coord").textContent=PK.lat.toFixed(2)+", "+PK.lon.toFixed(2);}
+/* приблизить так, чтобы точка под пальцем или курсором осталась на месте */
+function pkZoom(f,cx,cy){
+var b=pkSize(),old=PK.w,dx=(cx==null?b.w/2:cx-b.left)-b.w/2,dy=(cy==null?b.h/2:cy-b.top)-b.h/2;
+PK.w=Math.max(3,Math.min(360,old*f));var d=(old-PK.w)/b.w;PK.lon+=dx*d;PK.lat-=dy*d;pkDraw();}
+function pkMove(dx,dy){var k=PK.w/pkSize().w;PK.lon-=dx*k;PK.lat+=dy*k;pkDraw();}
+(function(){var m=E("pk_map");
+function points(){return Object.keys(PK.ptr).map(function(k){return PK.ptr[k];});}
+m.addEventListener("pointerdown",function(e){if(e.target.closest("button"))return;
+if(!points().length)PK.moved=0;PK.ptr[e.pointerId]={x:e.clientX,y:e.clientY};m.setPointerCapture(e.pointerId);});
+m.addEventListener("pointermove",function(e){var p=PK.ptr[e.pointerId];if(!p)return;
+var before=points().map(function(q){return {x:q.x,y:q.y};}),dx=e.clientX-p.x,dy=e.clientY-p.y;
+p.x=e.clientX;p.y=e.clientY;PK.moved+=Math.abs(dx)+Math.abs(dy);
+var now=points();
+if(now.length===1){pkMove(dx,dy);return;}
+var d0=Math.hypot(before[0].x-before[1].x,before[0].y-before[1].y),d1=Math.hypot(now[0].x-now[1].x,now[0].y-now[1].y);
+PK.moved+=100;pkMove(dx/2,dy/2);if(d0>0&&d1>0)pkZoom(d0/d1,(now[0].x+now[1].x)/2,(now[0].y+now[1].y)/2);});
+function up(e){if(!PK.ptr[e.pointerId])return;delete PK.ptr[e.pointerId];
+/* короткое касание ставит метку в это место */
+if(e.type==="pointerup"&&!points().length&&PK.moved<8){var b=pkSize();pkMove(b.w/2-(e.clientX-b.left),b.h/2-(e.clientY-b.top));}}
+m.addEventListener("pointerup",up);m.addEventListener("pointercancel",up);
+m.addEventListener("wheel",function(e){e.preventDefault();pkZoom(e.deltaY>0?1.3:1/1.3,e.clientX,e.clientY);},{passive:false});
+m.addEventListener("keydown",function(e){
+var step={ArrowLeft:[40,0],ArrowRight:[-40,0],ArrowUp:[0,40],ArrowDown:[0,-40]}[e.key];
+if(step){e.preventDefault();pkMove(step[0],step[1]);}else if(e.key==="+"||e.key==="=")pkZoom(1/1.5);else if(e.key==="-")pkZoom(1.5);});})();
+E("pk_in").onclick=function(){pkZoom(1/2);};E("pk_out").onclick=function(){pkZoom(2);};
+E("mh_map").onclick=function(){
+var h=S.homeCity,at=HP.pt,z=!at&&h&&window.ZONES&&ZONES[h.timezone];
+PK.ptr={};
+if(at){PK.lat=at.lat;PK.lon=at.lon;PK.w=20;}else if(z){PK.lat=z[0];PK.lon=z[1];PK.w=40;}else{PK.lat=30;PK.lon=40;PK.w=220;}
+E("ov_pick").classList.add("show");pkDraw();};
+E("pk_close").onclick=function(){E("ov_pick").classList.remove("show");};
+E("pk_ok").onclick=async function(){
+if(PK.busy)return;PK.busy=true;this.disabled=true;
+var lat=Math.round(PK.lat*100)/100,lon=Math.round(PK.lon*100)/100,r=null;
+try{r=await GET("/api/geo/point?lat="+lat+"&lon="+lon);}catch(e){}
+PK.busy=false;this.disabled=false;
+if(!E("ov_pick").classList.contains("show"))return;
+HP.pt={lat:lat,lon:lon};HP.picked=true;E("mh_tz").value="";
+if(r&&r.ok){E("mh_name").value=r.name;HP.name=r.name;HP.zone=r.timezone;
+E("mh_sug").textContent=T("pk_zone")+": "+r.timezone+" \u2014 "+T("pk_use");E("mh_sug").hidden=false;}
+else{toast(T("pk_fail"));E("mh_sug").hidden=true;}
+E("ov_pick").classList.remove("show");};
+window.addEventListener("resize",function(){if(E("ov_pick").classList.contains("show"))pkDraw();});
+
 var DAYS=["mon","tue","wed","thu","fri","sat","sun"],DN={ru:["Пн","Вт","Ср","Чт","Пт","Сб","Вс"],en:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]},picked={};
 function renderDays(){var n=DN[S.lang==="en"?"en":"ru"];E("mr_days").innerHTML=DAYS.map(function(d,i){
 return '<button type="button" class="chip'+(picked[d]?" on":"")+'" aria-pressed="'+!!picked[d]+'" data-d="'+d+'">'+n[i]+"</button>";}).join("");}
@@ -1030,10 +1110,9 @@ if(!C.staff||C.open){loadMessages(false);return;}
 if(++listTick%2)return;var seq=C.seq;
 try{var r=await POST("/api/chat/list",{});if(r.ok&&r.staff&&seq===C.seq&&!C.open)showList(r.chats);}catch(e){}},5000);
 
-var THEMES=["light","dark","red","orange","yellow","green","blue","indigo","violet"];
 var TN={light:{ru:"\u0421\u0432\u0435\u0442\u043b\u0430\u044f",en:"Light"},dark:{ru:"\u0422\u0451\u043c\u043d\u0430\u044f",en:"Dark"},red:{ru:"\u041a\u0440\u0430\u0441\u043d\u044b\u0439",en:"Red"},orange:{ru:"\u041e\u0440\u0430\u043d\u0436\u0435\u0432\u044b\u0439",en:"Orange"},yellow:{ru:"\u0416\u0451\u043b\u0442\u044b\u0439",en:"Yellow"},green:{ru:"\u0417\u0435\u043b\u0451\u043d\u044b\u0439",en:"Green"},blue:{ru:"\u0421\u0438\u043d\u0438\u0439",en:"Blue"},indigo:{ru:"\u0418\u043d\u0434\u0438\u0433\u043e",en:"Indigo"},violet:{ru:"\u0424\u0438\u043e\u043b\u0435\u0442\u043e\u0432\u044b\u0439",en:"Violet"}};
-function themeName(){var l=S.lang||"ru";return (TN[theme]&&TN[theme][l])||theme;}
-E("b_theme").onclick=function(){var i=THEMES.indexOf(theme);theme=THEMES[(i+1)%THEMES.length];localStorage.setItem("wa_theme",theme);document.body.className=theme;this.textContent=themeName();};
+function themeName(){var l=S.lang||"ru",moon=theme.length>4&&theme.indexOf("dark")===0,base=moon?theme.slice(4):theme;
+return ((TN[base]&&TN[base][l])||base)+(moon?" \ud83c\udf19":"");}
 ["b_lang","b_fmt"].forEach(function(id){E(id).addEventListener("click",function(e){
 var b=e.target.closest("button");if(!b||b.classList.contains("on"))return;
 saveSetting(id==="b_lang"?{lang:b.dataset.v}:{format:b.dataset.v});});});
@@ -1046,21 +1125,6 @@ await fetch("/api/settings/"+k+"?value="+nv,{method:"POST",headers:{"Content-Typ
 await loadState();};});
 
 function rk(r){return r==="OWNER"?4:r==="ADMIN"?3:r==="SUPPORT"?2:r==="MODERATOR"?1:0;}
-async function renderAdmin(){
-var el=E("admbox"),role=S.role||"USER";
-if(rk(role)<1){el.innerHTML='<div class="em">'+T("noacc")+"</div>";return;}
-var h='<div class="card"><div class="ct">'+T("rank")+'<span class="bd '+role.toLowerCase()+'">'+role+"</span></div></div>";
-h+='<div class="sec">'+T("stats")+'</div><div class="card" id="a_st">'+T("load")+"</div>";
-if(rk(role)>=2)h+='<div class="sec">'+T("s_sup")+'</div><div class="card" id="a_su">'+T("load")+"</div>";
-if(rk(role)>=3)h+='<div class="sec">'+T("users")+'</div><div class="card" id="a_us">'+T("load")+"</div>";
-el.innerHTML=h;
-try{var d=await GET("/api/admin/stats");
-E("a_st").innerHTML=d.ok?('<div class="st"><span>'+T("tot")+"</span><b>"+d.total+'</b></div><div class="st"><span>'+T("wh")+"</span><b>"+d.withHome+'</b></div><div class="st"><span>'+T("ban")+"</span><b>"+d.banned+"</b></div>"):T("noacc");}catch(e){E("a_st").textContent=T("err");}
-if(rk(role)>=2){try{var s=await GET("/api/admin/support");
-E("a_su").innerHTML=s.ok&&s.messages.length?s.messages.map(function(m){return '<div class="msg">#'+m.id+" "+esc(m.text)+"</div>";}).join(""):T("sup_nomsg");}catch(e){E("a_su").textContent=T("err");}}
-if(rk(role)>=3){try{var u=await GET("/api/admin/users");
-E("a_us").innerHTML=u.ok?u.users.map(function(x){return '<div class="st"><span>'+esc(x.username?"@"+x.username:(x.firstName||x.chatId))+'</span><span class="bd '+(x.role||"user").toLowerCase()+'">'+x.role+"</span></div>";}).join(""):T("noacc");}catch(e){E("a_us").textContent=T("err");}}}
-
 S.lang=(tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.language_code==="ru")?"ru":((tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.language_code)? "en":"ru");
 var cached=localStorage.getItem("wa_state");
 if(cached){try{S=JSON.parse(cached);}catch(e){}}
@@ -1212,131 +1276,6 @@ theme=themeFrom(b.dataset.hue,b.dataset.mode);localStorage.setItem("wa_theme",th
 E("b_theme").textContent=themeName();admClose();};};
 
 
-// Show update instruction for outdated WebKitGTK on Linux
-(function() {
-    const ua = navigator.userAgent.toLowerCase();
-    if (ua.includes('linux') && ua.includes('webkitgtk')) {
-        setTimeout(() => {
-            const modal = document.createElement('div');
-            modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;';
-            modal.innerHTML = `
-                <div style="background:#2c2c2e;color:#fff;padding:24px;border-radius:16px;max-width:500px;text-align:left;">
-                    <h3 style="margin-top:0;">⚠️ Security Warning Detected</h3>
-                    <p>Your system's WebKitGTK library is outdated.</p>
-                    <p><strong>To fix:</strong></p>
-                    <pre style="background:#1c1c1e;padding:12px;border-radius:8px;overflow-x:auto;font-size:13px;">sudo apt update && sudo apt upgrade -y<br>pkill telegram; sleep 2; telegram-desktop &</pre>
-                    <button onclick="this.parentElement.parentElement.remove()" style="margin-top:16px;background:#0a84ff;color:#fff;border:none;padding:10px 20px;border-radius:8px;cursor:pointer;">Got it!</button>
-                </div>`;
-            document.body.appendChild(modal);
-        }, 500);
-    }
-})();
-</script>
-
-<!-- Multi-City Clock Widget -->
-<section id="multi-city-widget" style="display:none; padding:16px; background:#1c1c1e; border-radius:12px; margin-top:16px;">
-    <h3 style="color:#fff; font-size:18px; margin-bottom:12px;">🕐 World Clock Widget</h3>
-    <div id="widget-cities-list" style="display:flex; flex-direction:column; gap:8px;"></div>
-    <button onclick="toggleWidget()" style="margin-top:12px; background:#0a84ff; color:#fff; border:none; padding:8px 16px; border-radius:8px; cursor:pointer;">Hide Widget</button>
-</section>
-
-<script>
-let widgetCities = []; // Array of {name, timezone}
-let widgetInterval = null;
-
-function toggleWidget() {
-    const section = document.getElementById('multi-city-widget');
-    if (section.style.display === 'none') {
-        loadFavoriteCitiesForWidget();
-        section.style.display = 'block';
-        startWidgetUpdate();
-    } else {
-        section.style.display = 'none';
-        stopWidgetUpdate();
-    }
-}
-
-async function loadFavoriteCitiesForWidget() {
-    try {
-        const resp = await fetch('/api/favorites', {headers: {'X-InitData': window.Telegram?.WebApp?.initData || ''}});
-        const data = await resp.json();
-        if (data.cities && Array.isArray(data.cities)) {
-            widgetCities = data.cities.slice(0, 5).map(c => ({name: c.name, timezone: c.timezone}));
-            renderWidget();
-        }
-    } catch(e) {
-        console.error("Failed to load favorites for widget:", e);
-    }
-}
-
-function renderWidget() {
-    const container = document.getElementById('widget-cities-list');
-    container.innerHTML = '';
-    
-    widgetCities.forEach(city => {
-        const div = document.createElement('div');
-        div.className = 'widget-city-card';
-        div.style.cssText = 'background:#2c2c2e; padding:12px; border-radius:8px; display:flex; justify-content:space-between; align-items:center;';
-        
-        const nameSpan = document.createElement('span');
-        nameSpan.textContent = city.name;
-        nameSpan.style.color = '#fff';
-        nameSpan.style.fontWeight = '500';
-        
-        const timeSpan = document.createElement('span');
-        timeSpan.id = `time-${city.name.replace(/[^a-z0-9]/gi, '')}`;
-        timeSpan.style.color = '#0a84ff';
-        timeSpan.style.fontSize = '16px';
-        timeSpan.style.fontFamily = 'monospace';
-        
-        div.appendChild(nameSpan);
-        div.appendChild(timeSpan);
-        container.appendChild(div);
-    });
-    
-    updateTimes();
-}
-
-function updateTimes() {
-    const now = new Date();
-    widgetCities.forEach(city => {
-        try {
-            const tzTime = new Intl.DateTimeFormat('en-US', {
-                timeZone: city.timezone,
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit',
-                hour12: false
-            }).format(now);
-            
-            const el = document.getElementById(`time-${city.name.replace(/[^a-z0-9]/gi, '')}`);
-            if (el) el.textContent = tzTime;
-        } catch(e) {
-            console.warn(`Invalid timezone ${city.timezone}`, e);
-        }
-    });
-}
-
-function startWidgetUpdate() {
-    stopWidgetUpdate();
-    widgetInterval = setInterval(updateTimes, 1000);
-}
-
-function stopWidgetUpdate() {
-    if (widgetInterval) clearInterval(widgetInterval);
-}
-
-// Auto-show widget if user has favorites on page load
-document.addEventListener('DOMContentLoaded', () => {
-    setTimeout(() => {
-        const favSection = document.querySelector('[id*="favorites"]');
-        if (favSection && favSection.children.length > 0) {
-            document.getElementById('multi-city-widget').style.display = 'block';
-            loadFavoriteCitiesForWidget();
-            startWidgetUpdate();
-        }
-    }, 1000);
-});
 </script>
 
 </body>

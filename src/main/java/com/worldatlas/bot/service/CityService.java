@@ -1093,6 +1093,14 @@ public String getCityInfoWithWeather(City city, String lang, String timeFormat, 
     }
     
     /** Домашний город пользователя; введённый вручную часовой пояс важнее базы городов. */
+    public String zoneAt(double lat, double lon) {
+        return geoService.zoneAt(lat, lon);
+    }
+
+    public String placeNameAt(double lat, double lon, String lang) {
+        return geoService.placeNameAt(lat, lon, lang);
+    }
+
     public City homeCity(com.worldatlas.bot.entity.User user) {
         String name = user == null ? null : user.getHomeCity();
         if (name == null) return null;

@@ -39,7 +39,7 @@ class SchemaAndDataTest {
 
     private User person(long id, User.Role role, boolean banned) {
         User user = new User(id, "nick", "Name", null, "ru", "24", "омск", true, true, true, true, false,
-            role, banned, new HashSet<>(Set.of("москва")), null, 1, null);
+            role, banned, new HashSet<>(Set.of("москва")), null, 1, null, null, null);
         em.persist(user);
         Reminder reminder = new Reminder();
         reminder.setChatId(id);

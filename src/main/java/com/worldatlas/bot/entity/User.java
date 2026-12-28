@@ -58,6 +58,13 @@ public class User {
     /** Простой режим мини-приложения: только поиск городов. */
     @Column(name = "simple_mode")
     private Boolean simpleMode;
+
+    /** Точка дома на карте; null — дом задан только названием. */
+    @Column(name = "home_lat")
+    private Double homeLat;
+
+    @Column(name = "home_lon")
+    private Double homeLon;
     
     public Boolean getShowLandmark() { return showLandmark; }
     public void setShowLandmark(Boolean showLandmark) { this.showLandmark = showLandmark; }
