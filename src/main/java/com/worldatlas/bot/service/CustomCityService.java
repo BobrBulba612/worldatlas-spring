@@ -22,6 +22,13 @@ public class CustomCityService {
         return cityService.findCity(name) != null; // Проверяем только обычные города
     }
 
+    /** Название без символов разметки, не длиннее 40 знаков. */
+    public static String cleanName(String name) {
+        if (name == null) return "";
+        String clean = name.replaceAll("[<>&\\p{Cntrl}]", "").trim().toLowerCase();
+        return clean.length() > 40 ? clean.substring(0, 40).trim() : clean;
+    }
+
     public CustomCity createCustomCity(Long userId, String name, String timezone) {
         CustomCity city = new CustomCity();
         city.setUserId(userId);

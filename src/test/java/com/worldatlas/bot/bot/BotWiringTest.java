@@ -17,9 +17,9 @@ class BotWiringTest {
         UserStates states = mock(UserStates.class);
         RateLimitService limits = mock(RateLimitService.class);
         WorldAtlasBot bot = new WorldAtlasBot(new DefaultBotOptions(), users, mock(CityService.class),
-            mock(LocalizationService.class), mock(TimeService.class), mock(CustomCityService.class),
+            mock(CustomCityService.class),
             mock(ReminderService.class), mock(SupportService.class), mock(LandmarkService.class),
-            mock(TelegramRetryService.class), limits, mock(CommandUsageRepository.class),
+            limits, mock(CommandUsageRepository.class),
             mock(ErrorNotifier.class), mock(FeatureFlagService.class), states, mock(DigestService.class),
             mock(UserDataService.class), "test_bot", "1:test");
 

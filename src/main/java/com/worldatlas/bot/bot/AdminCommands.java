@@ -7,8 +7,6 @@ import lombok.extern.slf4j.Slf4j;
 import com.worldatlas.bot.entity.City;
 import com.worldatlas.bot.entity.User;
 import com.worldatlas.bot.service.CityService;
-import com.worldatlas.bot.service.LocalizationService;
-import com.worldatlas.bot.service.TimeService;
 import com.worldatlas.bot.service.CustomCityService;
 import com.worldatlas.bot.service.SupportService;
 import com.worldatlas.bot.service.LandmarkService;
@@ -48,7 +46,6 @@ import org.telegram.telegrambots.meta.api.methods.commands.SetMyCommands;
 import org.telegram.telegrambots.meta.api.objects.commands.BotCommand;
 import org.telegram.telegrambots.meta.api.objects.commands.scope.BotCommandScopeDefault;
 import org.telegram.telegrambots.meta.api.objects.commands.scope.BotCommandScopeAllPrivateChats;
-import com.worldatlas.bot.service.TelegramRetryService;
 import com.worldatlas.bot.service.RateLimitService;
 import org.springframework.beans.factory.annotation.Value;
 
@@ -84,7 +81,7 @@ class AdminCommands extends BotModule {
                     adminHelp.append("• CONFIRM 1234 - Confirm promotion with code\n");
                     adminHelp.append("• /makemod @username - Promote to moderator\n");
                     adminHelp.append("• /kick mod @username [reason] - Demote moderator (with reason)\n");
-                    adminHelp.append("• /broadcast or /announce - Send message to all users\n\n");
+                    adminHelp.append("• /broadcast [en|ru] text - Send message to all users\n\n");
                 }
 
                 if (user.getRole() == User.Role.OWNER) {
@@ -106,7 +103,7 @@ class AdminCommands extends BotModule {
                     adminHelp.append("• CONFIRM 1234 - Подтвердить выдачу админки кодом\n");
                     adminHelp.append("• /makemod @username - Выдать модератора\n");
                     adminHelp.append("• /kick mod @username [причина] - Снять модератора (с причиной)\n");
-                    adminHelp.append("• /broadcast или /announce - Рассылка сообщения всем пользователям\n\n");
+                    adminHelp.append("• /broadcast [en|ru] текст - Рассылка сообщения всем пользователям\n\n");
                 }
 
                 if (user.getRole() == User.Role.OWNER) {
@@ -382,7 +379,10 @@ class AdminCommands extends BotModule {
             for (User u : users) {
                 String displayName = (u.getUsername() != null && !u.getUsername().isEmpty()) ? "@" + u.getUsername() : u.getFirstName();
                 String roleIcon = u.getRole() == User.Role.OWNER ? "💎" : (u.getRole() == User.Role.ADMIN ? "👑" : (u.getRole() == User.Role.MODERATOR ? "🛡️" : "👤"));
-                sb.append("• <a href=\"tg://user?id=").append(u.getChatId()).append("\">").append(displayName).append("</a> (ID: ").append(u.getChatId()).append(") ").append(roleIcon).append(u.isBanned() ? " 🚫" : "").append("\n");
+                String line = "• <a href=\"tg://user?id=" + u.getChatId() + "\">" + com.worldatlas.bot.service.Html.escape(String.valueOf(displayName))
+                    + "</a> (ID: " + u.getChatId() + ") " + roleIcon + (u.isBanned() ? " 🚫" : "") + "\n";
+                if (sb.length() + line.length() > 4000) { sb.append("…"); break; }
+                sb.append(line);
             }
             sendMsg(chatId, sb.toString());
             return true;
@@ -590,59 +590,6 @@ class AdminCommands extends BotModule {
             return true;
         }
 
-        // ========== КОМАНДА /users (с пагинацией) ==========
-        if (text.equals("/users") && chatId == com.worldatlas.bot.service.UserService.MAIN_ADMIN_ID) {
-            try {
-                List<User> users = userService.getAllUsers();
-                int pageSize = 10;
-                int totalPages = (users.size() + pageSize - 1) / pageSize;
-                int currentPage = 1;
-
-                int start = (currentPage - 1) * pageSize;
-                int end = Math.min(start + pageSize, users.size());
-                List<User> pageUsers = users.subList(start, end);
-                StringBuilder body = new StringBuilder();
-                body.append("en".equals(lang) ? "👥 <b>USERS (Page " + currentPage + "/" + totalPages + ")</b>\n\n" : "👥 <b>ПОЛЬЗОВАТЕЛИ (Страница " + currentPage + "/" + totalPages + ")</b>\n\n");
-
-                int count = 0;
-                for (int i = end - 1; i >= start; i--, count++) {
-                    User u = users.get(i);
-                    String name = u.getFirstName() != null ? u.getFirstName() : (u.getUsername() != null ? "@" + u.getUsername() : "ID:" + u.getChatId());
-                    String roleEmoji = switch (u.getRole()) {
-                        case OWNER -> "💎";
-                        case ADMIN -> "👑";
-                        case MODERATOR -> "🛡️";
-                        case SUPPORT -> "🎧";
-                        case USER, SUPPORTER -> "👤";
-                    };
-                    body.append(count + 1).append(". ").append(roleEmoji).append(" ").append(name).append(" (<code>").append(u.getChatId()).append("</code>)\n");
-                }
-
-                if (users.isEmpty()) {
-                    body.append("en".equals(lang) ? "No users yet." : "Пока нет пользователей.");
-                }
-
-                // Кнопки навигации
-                InlineKeyboardMarkup markup = new InlineKeyboardMarkup();
-                List<List<InlineKeyboardButton>> rows = new ArrayList<>();
-
-                List<InlineKeyboardButton> navRow = new ArrayList<>();
-                if (currentPage > 1) {
-                    navRow.add(createInlineButton("⬅️ Prev", "users_page_" + (currentPage - 1)));
-                }
-                navRow.add(createInlineButton("📊 " + currentPage + "/" + totalPages, "users_page_" + currentPage));
-                if (currentPage < totalPages) {
-                    navRow.add(createInlineButton("Next ➡️", "users_page_" + (currentPage + 1)));
-                }
-                rows.add(navRow);
-
-                markup.setKeyboard(rows);
-                sendMsg(chatId, body.toString(), markup);
-            } catch (Exception e) {
-                sendMsg(chatId, "❌ " + e.getMessage());
-            }
-            return true;
-        }
         return false;
     }
 

@@ -7,8 +7,6 @@ import lombok.extern.slf4j.Slf4j;
 import com.worldatlas.bot.entity.City;
 import com.worldatlas.bot.entity.User;
 import com.worldatlas.bot.service.CityService;
-import com.worldatlas.bot.service.LocalizationService;
-import com.worldatlas.bot.service.TimeService;
 import com.worldatlas.bot.service.CustomCityService;
 import com.worldatlas.bot.service.SupportService;
 import com.worldatlas.bot.service.LandmarkService;
@@ -48,7 +46,6 @@ import org.telegram.telegrambots.meta.api.methods.commands.SetMyCommands;
 import org.telegram.telegrambots.meta.api.objects.commands.BotCommand;
 import org.telegram.telegrambots.meta.api.objects.commands.scope.BotCommandScopeDefault;
 import org.telegram.telegrambots.meta.api.objects.commands.scope.BotCommandScopeAllPrivateChats;
-import com.worldatlas.bot.service.TelegramRetryService;
 import com.worldatlas.bot.service.RateLimitService;
 import org.springframework.beans.factory.annotation.Value;
 

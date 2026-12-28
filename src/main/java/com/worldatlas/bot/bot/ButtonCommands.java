@@ -7,8 +7,6 @@ import lombok.extern.slf4j.Slf4j;
 import com.worldatlas.bot.entity.City;
 import com.worldatlas.bot.entity.User;
 import com.worldatlas.bot.service.CityService;
-import com.worldatlas.bot.service.LocalizationService;
-import com.worldatlas.bot.service.TimeService;
 import com.worldatlas.bot.service.CustomCityService;
 import com.worldatlas.bot.service.SupportService;
 import com.worldatlas.bot.service.LandmarkService;
@@ -48,7 +46,6 @@ import org.telegram.telegrambots.meta.api.methods.commands.SetMyCommands;
 import org.telegram.telegrambots.meta.api.objects.commands.BotCommand;
 import org.telegram.telegrambots.meta.api.objects.commands.scope.BotCommandScopeDefault;
 import org.telegram.telegrambots.meta.api.objects.commands.scope.BotCommandScopeAllPrivateChats;
-import com.worldatlas.bot.service.TelegramRetryService;
 import com.worldatlas.bot.service.RateLimitService;
 import org.springframework.beans.factory.annotation.Value;
 
@@ -60,6 +57,26 @@ class ButtonCommands extends BotModule {
         super(bot);
     }
 
+    /** Модератор и выше смотрят панель и банят; роли меняют только админ и владелец. */
+    private boolean allowed(User actor, String data) {
+        if (actor == null) return false;
+        User.Role role = actor.getRole();
+        boolean owner = role == User.Role.OWNER || actor.getChatId().equals(com.worldatlas.bot.service.UserService.MAIN_ADMIN_ID);
+        boolean admin = owner || role == User.Role.ADMIN;
+        boolean staff = admin || role == User.Role.MODERATOR;
+        if (!staff) return false;
+        if (data.startsWith("ticket_delete_")) return admin;
+        if (!data.startsWith("user_")) return true;
+        if (data.startsWith("user_cancel_")) return true;
+        boolean roleChange = data.startsWith("user_promote_") || data.startsWith("user_demote_") || data.startsWith("user_set_role_");
+        if (roleChange && !admin) return false;
+        // чужую роль не ниже своей трогает только владелец
+        java.util.regex.Matcher id = java.util.regex.Pattern.compile("\\d+").matcher(data);
+        if (owner || !id.find()) return true;
+        User target = userService.getUser(Long.parseLong(id.group()));
+        return target == null || (target.getRole() != User.Role.OWNER && target.getRole() != User.Role.ADMIN);
+    }
+
     void onButton(org.telegram.telegrambots.meta.api.objects.CallbackQuery callbackQuery) {
         String data = callbackQuery.getData();
         Long chatId = callbackQuery.getMessage().getChatId();
@@ -68,6 +85,16 @@ class ButtonCommands extends BotModule {
         if (data != null && data.startsWith("download_")) { answerCallback(callbackQuery.getId()); handleDownloadCallback(chatId, data, _dlLang); return; }
         Integer messageId = callbackQuery.getMessage().getMessageId();
         String callbackId = callbackQuery.getId();
+
+        // Данные кнопки можно подделать своим клиентом, поэтому права проверяются на каждом нажатии
+        if (data.startsWith("admin_") || data.startsWith("ticket_") || data.startsWith("users_page_") || data.startsWith("user_")) {
+            User actor = userService.getUser(chatId);
+            if (!allowed(actor, data)) {
+                log.warn("Denied admin button {} for {}", data, chatId);
+                answerCallback(callbackId);
+                return;
+            }
+        }
 
         try {
             if (data.equals("admin_stats")) {

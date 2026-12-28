@@ -291,7 +291,9 @@ public class WebAppController {
         if (chatId == null) { out.put("ok", false); return out; }
         String name = (String) body.get("name");
         String timezone = (String) body.get("timezone");
-        if (name == null || timezone == null || customCityService.isNameTakenByUser(chatId, name)) {
+        name = com.worldatlas.bot.service.CustomCityService.cleanName(name);
+        if (name.isEmpty() || timezone == null || !timezone.matches("[+-](0?\\d|1[0-2])")
+                || !customCityService.canCreateMoreCities(chatId) || customCityService.isNameTakenByUser(chatId, name)) {
             out.put("ok", false); return out;
         }
         CustomCity cc = customCityService.createCustomCity(chatId, name, timezone);

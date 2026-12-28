@@ -959,7 +959,7 @@ public class CityService {
         String displayName = getCityNameLocalized(city, lang);
         sb.append("🌤️ <b>").append("en".equals(lang) ? "Weather in" : "Погода в").append(" ").append(displayName).append("</b>\n\n");
         
-        Map<String, Object> weather = weatherService.getWeather(city.getName());
+        Map<String, Object> weather = weatherService.getWeather(city.getName(), lang);
         if (weather == null) {
             sb.append("en".equals(lang) ? "⚠️ Weather data unavailable" : "⚠️ Данные о погоде недоступны");
             return sb.toString();
@@ -967,13 +967,13 @@ public class CityService {
         
         String desc = (String) weather.get("description");
         String emoji = weatherService.getWeatherEmoji(desc);
-        Double temp = (Double) weather.get("temp");
-        Double feelsLike = (Double) weather.get("feelsLike");
-        Integer humidity = (Integer) weather.get("humidity");
-        Double windSpeed = (Double) weather.get("windSpeed");
-        Integer pressure = (Integer) weather.get("pressure");
-        Integer sunrise = (Integer) weather.get("sunrise");
-        Integer sunset = (Integer) weather.get("sunset");
+        Double temp = number(weather.get("temp"));
+        Double feelsLike = number(weather.get("feelsLike"));
+        Integer humidity = weather.get("humidity") instanceof Number nhumidity ? nhumidity.intValue() : null;
+        Double windSpeed = number(weather.get("windSpeed"));
+        Integer pressure = weather.get("pressure") instanceof Number npressure ? npressure.intValue() : null;
+        Integer sunrise = weather.get("sunrise") instanceof Number nsunrise ? nsunrise.intValue() : null;
+        Integer sunset = weather.get("sunset") instanceof Number nsunset ? nsunset.intValue() : null;
         
         if ("en".equals(lang)) {
             sb.append(emoji).append(" <b>").append(desc != null ? desc.substring(0, 1).toUpperCase() + desc.substring(1) : "N/A").append("</b>\n\n");
@@ -1017,15 +1017,15 @@ public String getCityInfoWithWeather(City city, String lang, String timeFormat, 
         // Получаем данные о погоде (нужны для восхода/заката даже если погода не показывается)
         Map<String, Object> weather = null;
         if (showWeather || showSunriseSunset) {
-            weather = weatherService.getWeather(city.getName());
+            weather = weatherService.getWeather(city.getName(), lang);
         }
         
         if (showWeather && weather != null) {
             String desc = (String) weather.get("description");
             String emoji = weatherService.getWeatherEmoji(desc);
-            Double temp = (Double) weather.get("temp");
-            Double feelsLike = (Double) weather.get("feelsLike");
-            Integer humidity = (Integer) weather.get("humidity");
+            Double temp = number(weather.get("temp"));
+            Double feelsLike = number(weather.get("feelsLike"));
+            Integer humidity = weather.get("humidity") instanceof Number nhumidity ? nhumidity.intValue() : null;
             
             if ("en".equals(lang)) {
                 baseInfo += "\n\n🌤️ <b>Weather:</b>\n" +
@@ -1042,8 +1042,8 @@ public String getCityInfoWithWeather(City city, String lang, String timeFormat, 
         
         // Показываем восход/закат независимо от настройки погоды
         if (showSunriseSunset && weather != null) {
-            Integer sunrise = (Integer) weather.get("sunrise");
-            Integer sunset = (Integer) weather.get("sunset");
+            Integer sunrise = weather.get("sunrise") instanceof Number nsunrise ? nsunrise.intValue() : null;
+            Integer sunset = weather.get("sunset") instanceof Number nsunset ? nsunset.intValue() : null;
             
             if (sunrise != null && sunset != null) {
                 java.time.Instant sunriseInstant = java.time.Instant.ofEpochSecond(sunrise);
@@ -1161,6 +1161,10 @@ public String getCityInfoWithWeather(City city, String lang, String timeFormat, 
                "📍 " + countryName + ", " + continentName + "\n" +
                "🕐 <b>" + timeStr + "</b> | 📅 " + dateStr + "\n" +
                "🌐 " + city.getTimezone() + " | ⏱️ " + diffLabel + ": " + diffStr;
+    }
+
+    private static Double number(Object value) {
+        return value instanceof Number n ? n.doubleValue() : null;
     }
 
     private String capitalizeFirst(String s) {

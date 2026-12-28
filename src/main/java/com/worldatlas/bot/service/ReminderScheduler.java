@@ -80,9 +80,7 @@ public class ReminderScheduler {
                 String reminderTime = reminder.getTime();
                 
                 if (currentTime.equals(reminderTime)) {
-                    System.out.println("✅ Время совпало!");
                     if (checkDays(reminder.getDays(), currentDay)) {
-                        System.out.println("✅ День совпал! Отправляем напоминание...");
                         try {
                             SendMessage msg = new SendMessage();
                             msg.setChatId(reminder.getChatId());
@@ -91,18 +89,13 @@ public class ReminderScheduler {
                             msg.setText((en ? "⏰ <b>Reminder!</b>\n\n" : "⏰ <b>Напоминание!</b>\n\n") + Html.escape(reminder.getText()));
                             msg.setParseMode("HTML");
                             bot.execute(msg);
-                            System.out.println("✅ Напоминание отправлено для " + reminder.getChatId());
                         } catch (Exception e) {
                             System.out.println("❌ Ошибка отправки: " + e.getMessage());
-                            e.printStackTrace();
                         }
-                    } else {
-                        System.out.println("❌ День не совпал");
                     }
                 }
             } catch (Exception e) {
                 System.out.println("❌ Ошибка обработки напоминания: " + e.getMessage());
-                e.printStackTrace();
             }
         }
     }

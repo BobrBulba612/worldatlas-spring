@@ -87,13 +87,13 @@ public class WeatherService {
         if (description == null) return "🌤️";
         description = description.toLowerCase();
         
-        if (description.contains("clear")) return "☀️";
-        if (description.contains("cloud")) return "☁️";
-        if (description.contains("rain")) return "🌧️";
-        if (description.contains("drizzle")) return "🌦️";
-        if (description.contains("thunderstorm")) return "⛈️";
-        if (description.contains("snow")) return "🌨️";
-        if (description.contains("mist") || description.contains("fog")) return "🌫️";
+        if (description.contains("clear") || description.contains("ясно")) return "☀️";
+        if (description.contains("пасмурно") || description.contains("cloud") || description.contains("облач")) return "☁️";
+        if (description.contains("rain") || description.contains("дожд")) return "🌧️";
+        if (description.contains("drizzle") || description.contains("морос")) return "🌦️";
+        if (description.contains("thunderstorm") || description.contains("гроз")) return "⛈️";
+        if (description.contains("snow") || description.contains("снег")) return "🌨️";
+        if (description.contains("mist") || description.contains("fog") || description.contains("туман")) return "🌫️";
         
         return "🌤️";
     }

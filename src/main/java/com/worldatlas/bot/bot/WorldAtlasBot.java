@@ -9,8 +9,6 @@ import lombok.extern.slf4j.Slf4j;
 import com.worldatlas.bot.entity.City;
 import com.worldatlas.bot.entity.User;
 import com.worldatlas.bot.service.CityService;
-import com.worldatlas.bot.service.LocalizationService;
-import com.worldatlas.bot.service.TimeService;
 import com.worldatlas.bot.service.CustomCityService;
 import com.worldatlas.bot.service.SupportService;
 import com.worldatlas.bot.service.LandmarkService;
@@ -51,7 +49,6 @@ import org.telegram.telegrambots.meta.api.methods.commands.SetMyCommands;
 import org.telegram.telegrambots.meta.api.objects.commands.BotCommand;
 import org.telegram.telegrambots.meta.api.objects.commands.scope.BotCommandScopeDefault;
 import org.telegram.telegrambots.meta.api.objects.commands.scope.BotCommandScopeAllPrivateChats;
-import com.worldatlas.bot.service.TelegramRetryService;
 import com.worldatlas.bot.service.RateLimitService;
 import org.springframework.beans.factory.annotation.Value;
 
@@ -63,13 +60,10 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     final ReminderService reminderService;
     final SupportService supportService;
     private final LandmarkService landmarkService;
-    private final TelegramRetryService retryService;
     final RateLimitService rateLimitService;
     private final com.worldatlas.bot.repository.CommandUsageRepository commandUsageRepository;
     private final com.worldatlas.bot.service.ErrorNotifier errorNotifier;
     private final com.worldatlas.bot.service.FeatureFlagService featureFlagService;
-    private final LocalizationService localization;
-    private final TimeService timeService;
     private final CustomCityService customCityService;
     private final String botUsername;
     final String botToken;
@@ -89,13 +83,10 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     private int lastUpdateId = 0;
     private static final String STATE_WAITING_CITY = "WAITING_CITY";
     private static final String STATE_WAITING_REMOVE = "WAITING_REMOVE";
-    private static final String STATE_WAITING_BROADCAST = "WAITING_BROADCAST";
     private static final String STATE_WAITING_CHANGE_UTC_CUSTOM = "WAITING_CHANGE_UTC_CUSTOM";
     private static final String STATE_WAITING_CHANGE_NAME_CUSTOM = "WAITING_CHANGE_NAME_CUSTOM";
     private static final String STATE_WAITING_HOME_CITY = "WAITING_HOME_CITY";
     private static final String STATE_WAITING_HOME_TZ = "WAITING_HOME_TZ";
-    private static final String STATE_SELECTING_LANGUAGE = "SELECTING_LANGUAGE";
-    private static final String STATE_WAITING_SUBSCRIPTION = "WAITING_SUBSCRIPTION";
     static final String STATE_WAITING_REMINDER_CITY = "WAITING_REMINDER_CITY";
     private static final String STATE_WAITING_REMINDER_TIME = "WAITING_REMINDER_TIME";
     static final String STATE_WAITING_SUPPORT = "WAITING_SUPPORT";
@@ -107,17 +98,14 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     @Value("${app.owner.secret:}")
     String ownerSecretKey;
 
-    public WorldAtlasBot(DefaultBotOptions options, UserService userService, CityService cityService, LocalizationService localization, TimeService timeService, CustomCityService customCityService, ReminderService reminderService, SupportService supportService, LandmarkService landmarkService, TelegramRetryService retryService, RateLimitService rateLimitService, com.worldatlas.bot.repository.CommandUsageRepository commandUsageRepository, com.worldatlas.bot.service.ErrorNotifier errorNotifier, com.worldatlas.bot.service.FeatureFlagService featureFlagService, com.worldatlas.bot.service.UserStates userStates, com.worldatlas.bot.service.DigestService digestService, com.worldatlas.bot.service.UserDataService userDataService, String botUsername, String botToken) {
+    public WorldAtlasBot(DefaultBotOptions options, UserService userService, CityService cityService, CustomCityService customCityService, ReminderService reminderService, SupportService supportService, LandmarkService landmarkService, RateLimitService rateLimitService, com.worldatlas.bot.repository.CommandUsageRepository commandUsageRepository, com.worldatlas.bot.service.ErrorNotifier errorNotifier, com.worldatlas.bot.service.FeatureFlagService featureFlagService, com.worldatlas.bot.service.UserStates userStates, com.worldatlas.bot.service.DigestService digestService, com.worldatlas.bot.service.UserDataService userDataService, String botUsername, String botToken) {
         super(options, botToken);
         this.userService = userService;
         this.cityService = cityService;
-        this.localization = localization;
-        this.timeService = timeService;
         this.customCityService = customCityService;
         this.reminderService = reminderService;
         this.supportService = supportService;
         this.landmarkService = landmarkService;
-        this.retryService = retryService;
         this.rateLimitService = rateLimitService;
         this.commandUsageRepository = commandUsageRepository;
         this.errorNotifier = errorNotifier;
@@ -135,7 +123,6 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         this.terms = new TermsGate(this);
         this.personalData = new DataCommands(this);
     }
-
 
     private void setCommands() {
         try {
@@ -155,11 +142,9 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 new BotCommand("create_custom", "Create custom city"),
                 new BotCommand("list_custom", "List custom cities"),
                 new BotCommand("delete_custom", "Delete custom city"),
-                new BotCommand("change_UTC_custom", "Change timezone"),
-                new BotCommand("change_name_custom", "Rename city"),
                 new BotCommand("lang", "Change language"),
                 new BotCommand("download", "Download the app"),
-                new BotCommand("donate", "Support with 50 stars"),
+                new BotCommand("donate", "Support with stars"),
                 new BotCommand("donate25", "Support with 25 stars"),
                 new BotCommand("paysupport", "Payment questions"),
                 new BotCommand("terms", "Terms of use"),
@@ -191,17 +176,16 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 new BotCommand("create_custom", "Создать пользовательский город"),
                 new BotCommand("list_custom", "Список пользовательских городов"),
                 new BotCommand("delete_custom", "Удалить пользовательский город"),
-                new BotCommand("change_UTC_custom", "Изменить часовой пояс"),
-                new BotCommand("change_name_custom", "Переименовать город"),
                 new BotCommand("lang", "Сменить язык"),
                 new BotCommand("download", "Скачать приложение"),
-                new BotCommand("donate", "Поддержать 50 звёздами"),
+                new BotCommand("donate", "Поддержать звёздами"),
                 new BotCommand("donate25", "Поддержать 25 звёздами"),
                 new BotCommand("paysupport", "Вопросы по оплате"),
                 new BotCommand("terms", "Пользовательское соглашение"),
                 new BotCommand("export", "Скачать мои данные"),
                 new BotCommand("delete_my_data", "Удалить мои данные"),
                 new BotCommand("help", "Помощь по боту"),
+                new BotCommand("support", "Написать в поддержку"),
                 new BotCommand("cancel", "Отменить текущее действие")
             );
 
@@ -218,9 +202,9 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         }
     }
 
-
     @Override
     public void onRegister() {
+        setCommands();
         try {
             SetChatMenuButton menuBtn = new SetChatMenuButton();
             MenuButtonWebApp webAppBtn = MenuButtonWebApp.builder()
@@ -264,7 +248,22 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             if (update.hasInlineQuery()) { handleInlineQuery(update.getInlineQuery()); return; }
             if (update.hasCallbackQuery()) { handleCallback(update); return; }
             if (update.hasMessage() && update.getMessage().hasText()) { handleMessage(update); }
-        } catch (Exception e) { log.error("Error: {}", e.getMessage()); }
+        } catch (Exception e) {
+            log.error("Update {} failed", update.getUpdateId(), e);
+            reportError(update, e);
+        }
+    }
+
+    private volatile long lastErrorReport;
+
+    private void reportError(Update update, Exception e) {
+        if (update.hasMessage()) {
+            sendMsg(update.getMessage().getChatId(), "⚠️ Что-то пошло не так, попробуйте ещё раз.\nSomething went wrong, please try again.");
+        }
+        // не чаще раза в 5 минут, чтобы поломка не завалила сообщениями
+        if (System.currentTimeMillis() - lastErrorReport < 5 * 60_000L) return;
+        lastErrorReport = System.currentTimeMillis();
+        errorNotifier.notify(e.getClass().getSimpleName(), com.worldatlas.bot.service.Html.escape(String.valueOf(e.getMessage())));
     }
 
     private void handleSuccessfulPayment(Message message) {
@@ -399,7 +398,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
 
         // 4. DONATE (прямой HTTP-запрос к Telegram API через Map, без проблем с экранированием)
         if (text.startsWith("/donate") || text.equals("⭐ Поддержать")) {
-            int amount = 5;
+            int amount = text.startsWith("/donate25") ? 25 : 50;
             String[] parts = text.trim().split("\\s+");
             if (parts.length > 1) {
                 try {
@@ -453,8 +452,10 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         // КОНЕЦ НОВЫХ КОМАНД
         // ==========================================
 
-
         if (support.handleReply(chatId, text, user, lang)) return;
+
+        // новая команда или кнопка меню отменяет незаконченный диалог
+        if (text.startsWith("/") || isMenuButton(text)) userStates.remove(chatId);
 
         // ========== ПРОВЕРКА ПОДПИСКИ НА КАНАЛ ==========
         if (subscribedUntil.getOrDefault(chatId, 0L) < System.currentTimeMillis()) try {
@@ -503,47 +504,12 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         }
 
         if (text.equals("/start")) {
-            // Проверяем, новый ли это пользователь
-            User newUser = userService.getUser(chatId);
-            boolean isNewUser = newUser == null || newUser.getLanguage() == null || newUser.getLanguage().isEmpty();
-
-            if (isNewUser) {
-                // Онбординг для новых пользователей
-                String onboarding = "en".equals(lang) ?
-                    "👋 <b>Welcome to World Time Map Bot!</b>\n\n" +
-                    "I'll help you track time anywhere in the world.\n\n" +
-                    "✨ <b>Quick start:</b>\n" +
-                    "1️⃣ Use /search_city to find any city\n" +
-                    "2️⃣ Add cities to ⭐ Favorites\n" +
-                    "3️⃣ Set ⏰ Reminders for important times\n" +
-                    "4️⃣ Create 🏙️ Custom cities with any timezone\n\n" +
-                    "💡 <b>Pro tips:</b>\n" +
-                    "• Use @WorldTimeMapBot in any chat for inline mode\n" +
-                    "• Check /mystats to see your activity\n" +
-                    "• Open 🌍 Mini App for full experience\n\n" +
-                    "🚀 Ready? Let's start with finding your city!" :
-                    "👋 <b>Добро пожаловать в World Time Map Bot!</b>\n\n" +
-                    "Я помогу вам отслеживать время в любой точке мира.\n\n" +
-                    "✨ <b>Быстрый старт:</b>\n" +
-                    "1️⃣ Используйте /search_city для поиска города\n" +
-                    "2️⃣ Добавляйте города в ⭐ Избранное\n" +
-                    "3️⃣ Устанавливайте ⏰ Напоминания на важное время\n" +
-                    "4️⃣ Создавайте 🏙️ Свои города с любым часовым поясом\n\n" +
-                    "💡 <b>Полезные советы:</b>\n" +
-                    "• Используйте @WorldTimeMapBot в любом чате для inline-режима\n" +
-                    "• Проверьте /mystats чтобы увидеть вашу активность\n" +
-                    "• Откройте 🌍 Mini App для полного опыта\n\n" +
-                    "🚀 Готовы? Начнём с поиска вашего города!";
-
-                sendMsg(chatId, onboarding, getMainMenuKeyboard(lang));
-                return;
-            }
             if (userService.isSubscribed(chatId)) {
                 sendWelcome(chatId, lang);
                 return;
             }
 
-            String text_msg = "🚀 <b>Старт!</b>\n\nДобро пожаловать в WorldTimeMap Bot!\n\nДля начала работы выберите язык:";
+            String text_msg = "🌍 <b>WorldTimeMap Bot</b>\n\nВыберите язык / Choose your language:";
 
             InlineKeyboardMarkup markup = new InlineKeyboardMarkup();
             List<List<InlineKeyboardButton>> rows = new ArrayList<>();
@@ -554,7 +520,6 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             markup.setKeyboard(rows);
 
             sendMsg(chatId, text_msg, markup);
-            userStates.put(chatId, STATE_SELECTING_LANGUAGE);
             return;
         }
 
@@ -597,9 +562,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                     java.time.ZonedDateTime cityTime = java.time.ZonedDateTime.now(java.time.ZoneId.of(city.getTimezone()));
                     String timePattern = "12".equals(user.getTimeFormat()) ? "hh:mm a" : "HH:mm";
                     String timeStr = cityTime.format(java.time.format.DateTimeFormatter.ofPattern(timePattern, "en".equals(lang) ? java.util.Locale.ENGLISH : new java.util.Locale("ru")));
-                    int offsetSeconds = cityTime.getOffset().getTotalSeconds();
-                    int offsetHours = offsetSeconds / 3600;
-                    String utcStr = String.format("UTC%s%02d", offsetHours >= 0 ? "+" : "-", Math.abs(offsetHours));
+                    String utcStr = utc(cityTime);
 
                     StringBuilder sb = new StringBuilder();
                     sb.append("🏠 <b>").append("en".equals(lang) ? "Your Home City" : "Ваш домашний город").append("</b>\n\n");
@@ -633,9 +596,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                     String timeStr = cityTime.format(java.time.format.DateTimeFormatter.ofPattern(timePattern, "en".equals(lang) ? java.util.Locale.ENGLISH : new java.util.Locale("ru")));
                     String displayName = cityService.getCityNameLocalized(city, lang);
 
-                    int offsetSeconds = cityTime.getOffset().getTotalSeconds();
-                    int offsetHours = offsetSeconds / 3600;
-                    String utcStr = String.format("UTC%s%02d", offsetHours >= 0 ? "+" : "-", Math.abs(offsetHours));
+                    String utcStr = utc(cityTime);
 
                     sb.append("🕐 <b>").append(displayName).append("</b>: ").append(timeStr).append(" (").append(utcStr).append(")\n");
                 }
@@ -728,7 +689,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             City city1 = null;
             City city2 = null;
 
-            for (int i = 1; i < args.length(); i++) {
+            // делим только по пробелам: «нью-йорк лондон», «new york london»
+            for (int i = args.indexOf(' '); i > 0; i = args.indexOf(' ', i + 1)) {
                 String part1 = args.substring(0, i).trim();
                 String part2 = args.substring(i).trim();
                 City c1 = cityService.findCity(part1);
@@ -817,9 +779,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                                 String timeStr = "12".equals(timeFormat) ?
                                     cityTime.format(java.time.format.DateTimeFormatter.ofPattern("hh:mm a")) :
                                     cityTime.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
-                                int offsetSeconds = cityTime.getOffset().getTotalSeconds();
-                                int offsetHours = offsetSeconds / 3600;
-                                String utcStr = String.format("UTC%s%02d", offsetHours >= 0 ? "+" : "-", Math.abs(offsetHours));
+                                String utcStr = utc(cityTime);
                                 sb.append("🌍 <b>").append(displayName).append("</b>\n")
                                   .append("   📍 ").append(countryName).append("\n")
                                   .append("   🕐 ").append(timeStr).append(" | 🌐 ").append(utcStr).append("\n\n");
@@ -1031,7 +991,6 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             return;
         }
 
-
         if (text.startsWith("/weather ")) {
             String currentUsername = user != null ? user.getUsername() : null;
             if (!featureFlagService.isNewVersion(chatId, currentUsername)) {
@@ -1071,7 +1030,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 return;
             }
             StringBuilder sb = new StringBuilder();
-            sb.append("📊 <b>").append("en".equals(lang) ? "COMPARISON" : "СРАВНЕНИЕ").append("</b>\\n\\n");
+            sb.append("📊 <b>").append("en".equals(lang) ? "COMPARISON" : "СРАВНЕНИЕ").append("</b>\n\n");
             java.time.ZoneId z1 = java.time.ZoneId.of(city1.getTimezone());
             java.time.ZoneId z2 = java.time.ZoneId.of(city2.getTimezone());
             java.time.ZonedDateTime t1 = java.time.ZonedDateTime.now(z1);
@@ -1081,8 +1040,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             String n2 = cityService.getCityNameLocalized(city2, lang);
             String tf = user.getTimeFormat();
             String tp = "12".equals(tf) ? "hh:mm a" : "HH:mm";
-            sb.append("🏙️ ").append(n1).append(": ").append(t1.format(java.time.format.DateTimeFormatter.ofPattern(tp))).append("\\n");
-            sb.append("🏙️ ").append(n2).append(": ").append(t2.format(java.time.format.DateTimeFormatter.ofPattern(tp))).append("\\n\\n");
+            sb.append("🏙️ ").append(n1).append(": ").append(t1.format(java.time.format.DateTimeFormatter.ofPattern(tp))).append("\n");
+            sb.append("🏙️ ").append(n2).append(": ").append(t2.format(java.time.format.DateTimeFormatter.ofPattern(tp))).append("\n\n");
             sb.append("⏱️ ").append("en".equals(lang) ? "Time difference: " : "Разница во времени: ");
             long hours = Math.abs(diffMinutes) / 60;
             long mins = Math.abs(diffMinutes) % 60;
@@ -1104,7 +1063,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         }
         if (text.equals("/beta_status") && chatId == 1319065617L) {
             String status = featureFlagService.isGlobalEnabled() ? "🟢 ВКЛЮЧЕНА ДЛЯ ВСЕХ" : "🔴 ТОЛЬКО БЕТА";
-            sendMsg(chatId, "📊 Статус версии:\\n" + status + "\\n👥 Бета-тестеров: " + featureFlagService.getBetaCount());
+            sendMsg(chatId, "📊 Статус версии:\n" + status + "\n👥 Бета-тестеров: " + featureFlagService.getBetaCount());
             return;
         }
         if (text.equals("/join_beta")) {
@@ -1121,7 +1080,6 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 "✅ Вы вышли из бета-тестирования.");
             return;
         }
-
 
         if (admin.handleStats(chatId, text, user, lang)) return;
 
@@ -1152,7 +1110,11 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         if (state != null) {
             if (state.equals(STATE_WAITING_CUSTOM_CITY_NAME)) {
                 userStates.remove(chatId);
-                String cityName = text.toLowerCase().trim();
+                String cityName = com.worldatlas.bot.service.CustomCityService.cleanName(text);
+                if (cityName.isEmpty()) {
+                    sendMsg(chatId, "en".equals(lang) ? "❌ Invalid name." : "❌ Недопустимое название.");
+                    return;
+                }
 
                 // Проверяем обычные города
                 City existingCity = cityService.findCity(cityName);
@@ -1321,8 +1283,13 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 String cityName = state.substring((STATE_WAITING_CHANGE_NAME_CUSTOM + ":").length());
                 CustomCity customCity = customCityService.findCustomCityByNameAndUserId(chatId, cityName);
                 if (customCity != null) {
-                    String newName = text.toLowerCase().trim();
+                    String newName = com.worldatlas.bot.service.CustomCityService.cleanName(text);
                     String oldName = customCity.getName();
+                    if (newName.isEmpty() || cityService.findCity(newName) != null || customCityService.isNameTakenByUser(chatId, newName)) {
+                        sendMsg(chatId, "en".equals(lang) ? "❌ This name is taken or invalid." : "❌ Название занято или недопустимо.");
+                        userStates.remove(chatId);
+                        return;
+                    }
                     customCity.setName(newName);
                     customCityService.updateCustomCity(customCity);
                     String displayName = newName.substring(0, 1).toUpperCase() + newName.substring(1);
@@ -1335,7 +1302,6 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             }
 
             if (reminders.handleState(chatId, text, state, user, lang)) return;
-
 
             if (state.equals(STATE_WAITING_CITY)) {
                 userStates.remove(chatId);
@@ -1379,61 +1345,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                         "❌ City not found in favorites." :
                         "❌ Город не найден в избранном.");
                 }
-            } else if (state.equals(STATE_WAITING_BROADCAST)) {
-                userStates.remove(chatId);
-                if (user.getRole() == User.Role.ADMIN || user.getRole() == User.Role.OWNER) sendBroadcast(text, lang);
             }
-            return;
-        }
-
-        // === /download ===
-        if (text.equals("/download") || text.equals("📥 Скачать")) {
-            String dlText = "en".equals(lang) ?
-                "📥 <b>Download WorldTimeMap</b>\n\n" +
-                "🤖 Android: https://worldatlas-spring.onrender.com/app/worldatlas.apk\n" +
-                "💻 Windows/Mac/Linux: https://worldatlas-spring.onrender.com/app/index.html\n\n" +
-                "💡 Or use Mini App directly in Telegram!" :
-                "📥 <b>Скачать WorldTimeMap</b>\n\n" +
-                "🤖 Android: https://worldatlas-spring.onrender.com/app/worldatlas.apk\n" +
-                "💻 Windows/Mac/Linux: https://worldatlas-spring.onrender.com/app/index.html\n\n" +
-                "💡 Или используйте Мини-приложение прямо в Telegram!";
-            sendMsg(chatId, dlText);
-            return;
-        }
-
-        // === /users (активные, только для админа) ===
-        if (text.equals("/users")) {
-            if (user.getRole() != User.Role.ADMIN && user.getRole() != User.Role.OWNER) {
-                sendMsg(chatId, "❌ Доступ запрещён.");
-                return;
-            }
-            List<User> allUsers = userService.getAllUsers();
-            StringBuilder sb = new StringBuilder("👥 <b>Активные пользователи:</b>\n\n");
-            int active = 0;
-            int blocked = 0;
-            for (User u : allUsers) {
-                boolean isActive = true;
-                try {
-                    org.telegram.telegrambots.meta.api.methods.send.SendChatAction act =
-                        new org.telegram.telegrambots.meta.api.methods.send.SendChatAction();
-                    act.setChatId(String.valueOf(u.getChatId()));
-                    act.setAction(org.telegram.telegrambots.meta.api.methods.ActionType.TYPING);
-                    execute(act);
-                } catch (Exception e) {
-                    if (e.getMessage() != null && e.getMessage().contains("403")) {
-                        isActive = false;
-                        blocked++;
-                    }
-                }
-                if (!isActive) continue;
-                String display = u.getUsername() != null && !u.getUsername().isEmpty() ? "@" + u.getUsername() :
-                    (u.getFirstName() != null && !u.getFirstName().isEmpty() ? u.getFirstName() : "ID:" + u.getChatId());
-                sb.append("• ").append(display).append("\n");
-                active++;
-                if (active >= 50) { sb.append("\n..."); break; }
-            }
-            sb.append("\n✅ Активных: ").append(active).append(" | ❌ Заблокировали: ").append(blocked);
-            sendMsg(chatId, sb.toString());
             return;
         }
 
@@ -1459,7 +1371,21 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             return;
         }
 
-        City city = cityService.findCity(text);
+        // команда из меню приходит без аргументов — показываем пример
+        String example = switch (text) {
+            case "/convert" -> "/convert Tokyo 15:00";
+            case "/diff" -> "/diff Moscow New York";
+            case "/change_UTC_custom" -> "/change_UTC_custom name";
+            case "/change_name_custom" -> "/change_name_custom name";
+            case "/meeting" -> "/meeting Moscow London";
+            default -> null;
+        };
+        if (example != null) {
+            sendMsg(chatId, ("en".equals(lang) ? "Example: " : "Пример: ") + "<code>" + example + "</code>");
+            return;
+        }
+
+        City city = text.startsWith("/") || text.length() > 60 ? null : cityService.findCity(text);
 
         if (city != null) {
             String baseMessage = cityService.getCityInfoWithWeather(city, lang, user.getTimeFormat(), user);
@@ -1477,7 +1403,10 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         if (personalData.handleButton(chatId, messageId, data, update.getCallbackQuery().getId(),
                 update.getCallbackQuery().getFrom().getLanguageCode())) return;
         User user = userService.getUser(chatId);
-        if (user == null) return;
+        if (user == null || user.isBanned()) {
+            answerCallback(update.getCallbackQuery().getId());
+            return;
+        }
         String lang = user.getLanguage();
         if (terms.handleButton(chatId, messageId, data, user, update.getCallbackQuery().getId())) return;
         // === RATE LIMITING: protect against spam/DDoS ===
@@ -1488,17 +1417,18 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             return;
         }
 
-
         answerCallback(update.getCallbackQuery().getId());
 
         if (data.equals("lang_ru") || data.equals("start_lang_ru")) {
             userStates.remove(chatId);
             userService.setLanguage(chatId, "ru");
+            if (data.startsWith("start_")) userService.setSubscribed(chatId, true);
             editMessageText(chatId, messageId, "✅ Язык изменён на Русский!");
             sendWelcome(chatId, "ru");
         } else if (data.equals("lang_en") || data.equals("start_lang_en")) {
             userStates.remove(chatId);
             userService.setLanguage(chatId, "en");
+            if (data.startsWith("start_")) userService.setSubscribed(chatId, true);
             editMessageText(chatId, messageId, "✅ Language changed to English!");
             sendWelcome(chatId, "en");
         } else if (data.equals("settings_lang")) {
@@ -1554,9 +1484,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                     java.time.ZonedDateTime cityTime = java.time.ZonedDateTime.now(java.time.ZoneId.of(city.getTimezone()));
                     String timePattern = "12".equals(user.getTimeFormat()) ? "hh:mm a" : "HH:mm";
                     String timeStr = cityTime.format(java.time.format.DateTimeFormatter.ofPattern(timePattern, "en".equals(lang) ? java.util.Locale.ENGLISH : new java.util.Locale("ru")));
-                    int offsetSeconds = cityTime.getOffset().getTotalSeconds();
-                    int offsetHours = offsetSeconds / 3600;
-                    String utcStr = String.format("UTC%s%02d", offsetHours >= 0 ? "+" : "-", Math.abs(offsetHours));
+                    String utcStr = utc(cityTime);
 
                     String text = "🏠 <b>" + ("en".equals(lang) ? "Your Home City" : "Ваш домашний город") + "</b>\n\n" +
                         "🌍 <b>" + displayName + "</b>\n" +
@@ -1789,26 +1717,6 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
 
     }
 
-    private void addCityToFavorites(long chatId, String cityName, String lang) {
-        if (cityName == null || cityName.isEmpty()) return;
-        City city = cityService.findCity(cityName);
-        if (city == null) {
-            sendMsg(chatId, "en".equals(lang) ? "❌ City not found." : "❌ Город не найден.");
-            return;
-        }
-        if (userService.hasFavorite(chatId, cityName)) {
-            sendMsg(chatId, "en".equals(lang) ? "⚠️ Already in favorites." : "⚠️ Этот город уже в вашем избранном.");
-        } else {
-            userService.addFavorite(chatId, cityName);
-            String displayName = cityService.getCityNameLocalized(city, lang);
-            String msg = "en".equals(lang) ?
-                "✅ City " + displayName + " successfully added to favorites!" :
-                "✅ Город " + displayName + " успешно добавлен в избранное!";
-            sendMsg(chatId, msg);
-        }
-    }
-
-
     private void showSettings(long chatId, String lang, User user) {
         String currentLang = "en".equals(user.getLanguage()) ? "English" : "Русский";
         String currentTimeFormat = "24".equals(user.getTimeFormat()) ?
@@ -1841,6 +1749,10 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         rowCard.add(createInlineButton("🎨 " + ("en".equals(lang) ? "Card Settings" : "Настройки карточки"), "settings_card"));
         rows.add(rowCard);
 
+        List<InlineKeyboardButton> rowHome = new ArrayList<>();
+        rowHome.add(createInlineButton("🏠 " + ("en".equals(lang) ? "Home city" : "Домашний город"), "settings_home"));
+        rows.add(rowHome);
+
         List<InlineKeyboardButton> row3 = new ArrayList<>();
         row3.add(createInlineButton("🔙 " + ("en".equals(lang) ? "Back" : "Назад"), "settings_close"));
         rows.add(row3);
@@ -1848,7 +1760,6 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         markup.setKeyboard(rows);
         sendMsg(chatId, text, markup);
     }
-
 
     private void showCardSettings(long chatId, int messageId, String lang, User user) {
         String homeStatus = user.isShowHomeComparison() ? "✅" : "❌";
@@ -1873,7 +1784,6 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         List<InlineKeyboardButton> row3 = new ArrayList<>();
         row3.add(createInlineButton("🌅 " + ("en".equals(lang) ? "Sunrise/Sunset" : "Восход/Закат") + " " + sunriseStatus, "toggle_sunrise"));
         rows.add(row3);
-
 
         List<InlineKeyboardButton> rowLandmark = new ArrayList<>();
         String landmarkStatus = (user.getShowLandmark() != null && user.getShowLandmark()) ? "✅" : "❌";
@@ -1916,46 +1826,6 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         sendMsg(chatId, text, markup);
     }
 
-    private void showWindowsInstructions(long chatId, String lang) {
-        String text = "en".equals(lang) ?
-            "💻 <b>Download for Windows</b>\n\n📥 <a href=\"\">Download file</a>\n\n<b>Instructions:</b>\n1. Click the link above\n2. Click the Download button\n3. Open the downloaded file\n4. Follow the installer instructions\n5. Launch the application" :
-            "💻 <b>Скачать для Windows</b>\n\n📥 <a href=\"\">Скачать файл</a>\n\n<b>Инструкция:</b>\n1. Нажмите на ссылку выше\n2. Нажмите кнопку Скачать\n3. Откройте скачанный файл\n4. Следуйте инструкциям установщика\n5. Запустите приложение";
-        sendMsg(chatId, text, getBackKeyboard(lang));
-    }
-
-    private void showAndroidInstructions(long chatId, String lang) {
-        String text = "en".equals(lang) ?
-            "📱 <b>Download for Android</b>\n\n📥 <a href=\"\">Download APK</a>\n\n<b>Instructions:</b>\n1. Click the link above\n2. Click Download\n3. Open phone settings\n4. Allow installation from unknown sources\n5. Open the downloaded APK file\n6. Tap Install" :
-            "📱 <b>Скачать для Android</b>\n\n📥 <a href=\"\">Скачать APK</a>\n\n<b>Инструкция:</b>\n1. Нажмите на ссылку выше\n2. Нажмите Скачать\n3. Откройте настройки телефона\n4. Разрешите установку из неизвестных источников\n5. Откройте скачанный APK файл\n6. Нажмите Установить";
-        sendMsg(chatId, text, getBackKeyboard(lang));
-    }
-
-    private void showLinuxInstructions(long chatId, String lang) {
-        String text = "en".equals(lang) ?
-            "🐧 <b>Download for Linux</b>\n\n📥 <a href=\"\">Download file</a>\n\n<b>Instructions:</b>\n1. Click the link above\n2. Click Download\n3. Open terminal in the folder with the file\n4. Make the file executable: <code>chmod +x worldatlas-linux</code>\n5. Run: <code>./worldatlas-linux</code>" :
-            "🐧 <b>Скачать для Linux</b>\n\n📥 <a href=\"\">Скачать файл</a>\n\n<b>Инструкция:</b>\n1. Нажмите на ссылку выше\n2. Нажмите Скачать\n3. Откройте терминал в папке с файлом\n4. Сделайте файл исполняемым: <code>chmod +x worldatlas-linux</code>\n5. Запустите: <code>./worldatlas-linux</code>";
-        sendMsg(chatId, text, getBackKeyboard(lang));
-    }
-
-    private void sendBroadcast(String text, String lang) {
-        List<User> users = userService.getAllUsers();
-        int successCount = 0;
-        for (User u : users) {
-            if (!u.isBanned() || u.getChatId().equals(UserService.MAIN_ADMIN_ID)) {
-                try {
-                    SendMessage msg = new SendMessage();
-                    msg.setChatId(u.getChatId());
-                    msg.setText("📢 <b>Объявление / Announcement</b>\n\n" + text);
-                    msg.setParseMode("HTML");
-                    execute(msg);
-                    successCount++;
-                    Thread.sleep(30);
-                } catch (Exception e) { log.error("Failed to send to {}", u.getChatId()); }
-            }
-        }
-        sendMsg(UserService.MAIN_ADMIN_ID, "✅ Рассылка завершена. Отправлено: " + successCount + " / " + users.size());
-    }
-
     void notifyAdmin(String message) {
         try {
             SendMessage msg = new SendMessage();
@@ -1977,7 +1847,6 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         return btn;
     }
 
-
     ReplyKeyboardMarkup getMainMenuKeyboard(String lang) {
         ReplyKeyboardMarkup markup = new ReplyKeyboardMarkup();
         markup.setResizeKeyboard(true);
@@ -1998,13 +1867,30 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         return markup;
     }
 
+    /** UTC+07 или UTC+05:30. */
+    private static String utc(ZonedDateTime time) {
+        String offset = time.getOffset().getId();
+        if (offset.equals("Z")) return "UTC+00";
+        return "UTC" + (offset.endsWith(":00") ? offset.substring(0, 3) : offset);
+    }
+
+    private boolean isMenuButton(String text) {
+        for (String language : new String[]{"ru", "en"}) {
+            for (KeyboardRow row : getMainMenuKeyboard(language).getKeyboard()) {
+                for (KeyboardButton button : row) {
+                    if (button.getText().equals(text)) return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private KeyboardRow createRow(String btn1, String btn2) {
         KeyboardRow row = new KeyboardRow();
         row.add(new KeyboardButton(btn1));
         row.add(new KeyboardButton(btn2));
         return row;
     }
-
 
     void handleDownloadCallback(Long chatId, String data, String lang) {
         boolean en = "en".equals(lang);
@@ -2025,7 +1911,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 ? "\ud83d\udc27 <b>Linux</b>\n\n\ud83d\udce5 <a href=\"" + linux + "\">Download AppImage / archive</a>\n\n1. Open the link and download\n2. Make it executable: <code>chmod +x file</code>\n3. Run it"
                 : "\ud83d\udc27 <b>Linux</b>\n\n\ud83d\udce5 <a href=\"" + linux + "\">\u0421\u043a\u0430\u0447\u0430\u0442\u044c AppImage / \u0430\u0440\u0445\u0438\u0432</a>\n\n1. \u041e\u0442\u043a\u0440\u043e\u0439\u0442\u0435 \u0441\u0441\u044b\u043b\u043a\u0443 \u0438 \u0441\u043a\u0430\u0447\u0430\u0439\u0442\u0435\n2. \u0421\u0434\u0435\u043b\u0430\u0439\u0442\u0435 \u0444\u0430\u0439\u043b \u0438\u0441\u043f\u043e\u043b\u043d\u044f\u0435\u043c\u044b\u043c: <code>chmod +x \u0444\u0430\u0439\u043b</code>\n3. \u0417\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435 \u0435\u0433\u043e";
         }
-        sendMsg(chatId, txt);
+        sendMsg(chatId, txt, getBackKeyboard(lang));
     }
 
     private InlineKeyboardMarkup getCityActionsKeyboard(String cityName, String lang) {
@@ -2050,7 +1936,6 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         markup.setKeyboard(rows);
         return markup;
     }
-
 
     /** Сообщение о городе: два фото в одной картинке, легенда и кнопка «В избранное». */
     private void sendCityCard(long chatId, String text, String cityName, String lang) {
@@ -2159,7 +2044,6 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         return urls;
     }
 
-
     void logCommandUsage(String command, Long chatId) {
         background.execute(() -> saveCommandUsage(command, chatId));
     }
@@ -2180,14 +2064,6 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         return s.length() > 4 ? "***" + s.substring(s.length() - 4) : "***";
     }
 
-    private String maskUsername(String username) {
-        if (username == null || username.isEmpty()) return "@***";
-        return "@" + (username.length() > 3 ? username.substring(0, 2) + "***" : "***");
-    }
-
-    private void logSecurityEvent(String event, Long chatId, String details) {
-        System.out.println("🔒 SECURITY | " + event + " | chatId=" + maskChatId(chatId) + " | " + details);
-    }
     void sendMsg(long chatId, String text) {
         try {
             SendMessage msg = new SendMessage();
@@ -2254,54 +2130,26 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         } catch (Exception ignored) {}
     }
 
-    private String capitalize(String s) {
-        if (s == null || s.isEmpty()) return s;
-        return s.substring(0, 1).toUpperCase() + s.substring(1);
-    }
-
     private void handleInlineQuery(InlineQuery inlineQuery) {
         String query = inlineQuery.getQuery().trim();
         if (query.length() < 2) return;
         List<City> cities = cityService.searchCities(query);
         List<InlineQueryResult> results = new ArrayList<>();
-        int limit = Math.min(cities.size(), 30);
+        int limit = Math.min(cities.size(), 20);
 
         for (int i = 0; i < limit; i++) {
             City city = cities.get(i);
             try {
                 String lang = "en"; // По умолчанию английский для inline
 
-                // Получаем информацию о городе с погодой
-                String cityInfo = cityService.getCityInfoWithWeather(city, lang, "24", null);
+                String cityInfo = cityService.getCityInfo(city, lang, "24");
 
                 // Форматируем для inline результата
                 String displayName = cityService.getCityNameLocalized(city, lang);
                 String countryName = cityService.getCountryLocalized(city, lang);
 
-                // Извлекаем время из cityInfo
-                String timeStr = "";
-                if (cityInfo.contains("🕐")) {
-                    int start = cityInfo.indexOf("🕐") + 2;
-                    int end = cityInfo.indexOf("|", start);
-                    if (end > start) {
-                        timeStr = cityInfo.substring(start, end).trim();
-                    }
-                }
-
-                // Извлекаем погоду если есть
-                String weatherInfo = "";
-                if (cityInfo.contains("🌤️")) {
-                    int start = cityInfo.indexOf("🌤️");
-                    int end = cityInfo.indexOf("\n\n", start);
-                    if (end > start) {
-                        weatherInfo = cityInfo.substring(start, end).replace("\n", " | ").trim();
-                    }
-                }
-
-                String description = countryName + " • " + (timeStr.isEmpty() ? "N/A" : timeStr);
-                if (!weatherInfo.isEmpty()) {
-                    description += " • " + weatherInfo;
-                }
+                String time = ZonedDateTime.now(ZoneId.of(city.getTimezone())).format(DateTimeFormatter.ofPattern("HH:mm"));
+                String description = countryName + " • " + time;
 
                 InlineQueryResultArticle article = new InlineQueryResultArticle();
                 article.setId(String.valueOf(i));
@@ -2327,67 +2175,6 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         } catch (TelegramApiException e) { log.error("Inline error: {}", e.getMessage()); }
     }
 
-
-
-
-    /**
-     * Безопасная отправка сообщения с автоматическим retry
-     */
-    private <T extends java.io.Serializable> T safeExecute(org.telegram.telegrambots.meta.api.methods.BotApiMethod<T> method) {
-        try {
-            return retryService.executeWithRetry(this, method);
-        } catch (Exception e) {
-            log.error("Failed to execute after retries: {}", e.getMessage());
-            return null;
-        }
-    }
-
-
-    private InlineKeyboardMarkup getSettingsKeyboard(String lang, User user) {
-        InlineKeyboardMarkup markup = new InlineKeyboardMarkup();
-        List<List<InlineKeyboardButton>> rows = new ArrayList<>();
-
-        List<InlineKeyboardButton> row1 = new ArrayList<>();
-        row1.add(createInlineButton("🌐 " + ("en".equals(lang) ? "Language" : "Язык"), "settings_lang"));
-        rows.add(row1);
-
-        List<InlineKeyboardButton> row2 = new ArrayList<>();
-        row2.add(createInlineButton("🕐 " + ("en".equals(lang) ? "Time format" : "Формат времени"), "settings_timeformat"));
-        rows.add(row2);
-
-        List<InlineKeyboardButton> rowCard = new ArrayList<>();
-        rowCard.add(createInlineButton("🎨 " + ("en".equals(lang) ? "Card Settings" : "Настройки карточки"), "settings_card"));
-        rows.add(rowCard);
-
-        List<InlineKeyboardButton> rowHome = new ArrayList<>();
-        rowHome.add(createInlineButton("🏠 " + ("en".equals(lang) ? "Home city" : "Домашний город"), "settings_home"));
-        rows.add(rowHome);
-
-        markup.setKeyboard(rows);
-        return markup;
-    }
-
-    private void editSettingsMessage(long chatId, int messageId, String lang, User user) {
-        String currentLang = "en".equals(user.getLanguage()) ? "English" : "Русский";
-        String currentTimeFormat = "24".equals(user.getTimeFormat()) ?
-            ("en".equals(lang) ? "24 hours" : "24 часа") :
-            ("en".equals(lang) ? "12 hours (AM/PM)" : "12 часов (AM/PM)");
-
-        String homeCity = user.getHomeCity() != null ? user.getHomeCity() : ("en".equals(lang) ? "Not set" : "Не установлен");
-        String text = "en".equals(lang) ?
-            "⚙️ <b>Settings</b>\n\n" +
-            "🌐 Language: " + currentLang + "\n" +
-            "🕐 Time format: " + currentTimeFormat + "\n" +
-            "🏠 Home city: " + homeCity :
-            "⚙️ <b>Настройки</b>\n\n" +
-            "🌐 Язык: " + currentLang + "\n" +
-            "🕐 Формат времени: " + currentTimeFormat + "\n" +
-            "🏠 Домашний город: " + homeCity;
-
-        editMessageText(chatId, messageId, text, getSettingsKeyboard(lang, user));
-    }
-
-
     public void onPreCheckoutQuery(org.telegram.telegrambots.meta.api.objects.payments.PreCheckoutQuery preCheckoutQuery) {
         try {
             // Always approve star payments
@@ -2401,7 +2188,6 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             System.out.println("❌ PreCheckout error: " + e.getMessage());
         }
     }
-
 
     /** /digest, /digest 08:00, /digest off */
     private void handleDigest(Long chatId, String arg, User user, String lang) {
