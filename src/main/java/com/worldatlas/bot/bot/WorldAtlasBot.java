@@ -1491,11 +1491,13 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
 
         answerCallback(update.getCallbackQuery().getId());
 
-        if (data.equals("lang_ru")) {
+        if (data.equals("lang_ru") || data.equals("start_lang_ru")) {
+            userStates.remove(chatId);
             userService.setLanguage(chatId, "ru");
             editMessageText(chatId, messageId, "✅ Язык изменён на Русский!");
             sendWelcome(chatId, "ru");
-        } else if (data.equals("lang_en")) {
+        } else if (data.equals("lang_en") || data.equals("start_lang_en")) {
+            userStates.remove(chatId);
             userService.setLanguage(chatId, "en");
             editMessageText(chatId, messageId, "✅ Language changed to English!");
             sendWelcome(chatId, "en");
@@ -1747,6 +1749,22 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 log.error("Check subscription error: " + e.getMessage());
                 editMessageText(chatId, messageId, "❌ Error checking subscription. Try again.");
             }
+        } else if (data.equals("settings_back")) {
+            deleteMessage(chatId, messageId);
+            showSettings(chatId, lang, user);
+        } else if (data.equals("settings_close")) {
+            deleteMessage(chatId, messageId);
+            sendMsg(chatId, "en".equals(lang) ? "🏠 Main menu:" : "🏠 Главное меню:", getMainMenuKeyboard(lang));
+        } else if (data.equals("show_download")) {
+            deleteMessage(chatId, messageId);
+            showDownloadMenu(chatId, lang);
+        } else if (data.equals("remove_fav:start")) {
+            userStates.put(chatId, STATE_WAITING_REMOVE);
+            sendMsg(chatId, "en".equals(lang) ?
+                "🗑 Enter the name of the city to remove:" :
+                "🗑 Введите название города, который нужно удалить:");
+        } else if (data.startsWith("ticket_reply_") && chatId == com.worldatlas.bot.service.UserService.MAIN_ADMIN_ID) {
+            sendMsg(chatId, "Напишите ответ так:\n<code>/reply " + data.substring("ticket_reply_".length()) + " текст ответа</code>");
         } else if (data.startsWith("add_fav:")) {
             String cityName = data.substring(8);
 
@@ -1824,7 +1842,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         rows.add(rowCard);
 
         List<InlineKeyboardButton> row3 = new ArrayList<>();
-        row3.add(createInlineButton("🔙 " + ("en".equals(lang) ? "Back" : "Назад"), "settings_back"));
+        row3.add(createInlineButton("🔙 " + ("en".equals(lang) ? "Back" : "Назад"), "settings_close"));
         rows.add(row3);
 
         markup.setKeyboard(rows);
@@ -1874,6 +1892,17 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             "🌍 <b>Welcome to WorldTimeMap Bot!</b>\n\n👋 Hello! I track time anywhere in the world.\n\n✨ <b>Features:</b>\n🕐 Exact time in any city\n📅 Current date and day\n🗺️ Country and continent\n🌐 Timezone and difference\n⭐ Favorite cities\n📥 Download app\n🌐 Change language\n🔍 Inline mode via @" + botUsername + "\n\n📋 <b>Commands:</b>\n• /search_city Moscow\n• /view_favorites\n• /download - Get the app\n• /lang - Change language\n• /help - Help\n\n🚀 <b>Ready?</b> Use menu below 👇" :
             "🌍 <b>Добро пожаловать в WorldTimeMap Bot!</b>\n\n👋 Привет! Я отслеживаю время в любой точке мира.\n\n✨ <b>Возможности:</b>\n🕐 Точное время в любом городе\n📅 Текущая дата и день\n🗺️ Страна и материк\n🌐 Часовой пояс и разница\n⭐ Избранные города\n📥 Скачать приложение\n🌐 Сменить язык\n🔍 Inline-режим через @" + botUsername + "\n\n📋 <b>Команды:</b>\n• /search_city Москва\n• /view_favorites\n• /worldclock - Мировые часы\n• /download - Скачать приложение\n• /lang - Сменить язык\n• /help - Помощь\n\n🚀 <b>Готовы?</b> Используйте меню ниже 👇";
         sendMsg(chatId, text, getMainMenuKeyboard(lang));
+    }
+
+    private void deleteMessage(long chatId, int messageId) {
+        try {
+            var del = new org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage();
+            del.setChatId(chatId);
+            del.setMessageId(messageId);
+            execute(del);
+        } catch (Exception e) {
+            log.warn("Delete message error: {}", e.getMessage());
+        }
     }
 
     private void showDownloadMenu(long chatId, String lang) {
