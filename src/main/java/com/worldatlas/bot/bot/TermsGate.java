@@ -29,6 +29,7 @@ class TermsGate extends BotModule {
         String code = message.getFrom().getLanguageCode();
         if (user.getTermsVersion() == null && code != null && !code.startsWith("ru")) {
             userService.setLanguage(chatId, "en");
+            bot.chatCommands(chatId, "en");
             show(chatId, true);
         } else {
             show(chatId, "en".equals(user.getLanguage()));
@@ -49,6 +50,7 @@ class TermsGate extends BotModule {
         if (data.startsWith("terms_lang_")) {
             String lang = data.endsWith("en") ? "en" : "ru";
             userService.setLanguage(chatId, lang);
+            bot.chatCommands(chatId, lang);
             answerCallback(callbackId);
             show(chatId, "en".equals(lang));
             return true;

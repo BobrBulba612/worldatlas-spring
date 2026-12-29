@@ -137,7 +137,7 @@ class ButtonCommands extends BotModule {
                 int count = 0;
                 for (int i = end - 1; i >= 0; i--, count++) {
                     User u = users.get(i);
-                    String name = u.getFirstName() != null ? u.getFirstName() : (u.getUsername() != null ? "@" + u.getUsername() : "ID:" + u.getChatId());
+                    String name = com.worldatlas.bot.service.Html.escape(u.getUsername() != null && !u.getUsername().isBlank() ? "@" + u.getUsername() : u.getFirstName() != null ? u.getFirstName() : "ID:" + u.getChatId());
                     String roleEmoji = switch (u.getRole()) {
                         case OWNER -> "💎";
                         case ADMIN -> "👑";
@@ -198,7 +198,12 @@ class ButtonCommands extends BotModule {
                 for (SupportMessage ticket : tickets) {
                     if (count >= 10) break;
                     count++;
-                    body.append(count).append(". From: <code>").append(ticket.getChatId()).append("</code>\n");
+                    User from = userService.getUser(ticket.getChatId());
+                    String sender = from == null ? String.valueOf(ticket.getChatId())
+                        : from.getUsername() != null && !from.getUsername().isBlank() ? "@" + from.getUsername()
+                        : String.valueOf(from.getFirstName());
+                    body.append(count).append(". From: ").append(com.worldatlas.bot.service.Html.escape(sender))
+                        .append(" (<code>").append(ticket.getChatId()).append("</code>)\n");
                     body.append("💬 ").append(ticket.getText() != null ? com.worldatlas.bot.service.Html.escape(ticket.getText().substring(0, Math.min(50, ticket.getText().length()))) : "N/A").append("...\n\n");
                 }
 
@@ -253,7 +258,7 @@ class ButtonCommands extends BotModule {
                 int count = 0;
                 for (int i = end - 1; i >= start; i--, count++) {
                     User u = users.get(i);
-                    String name = u.getFirstName() != null ? u.getFirstName() : (u.getUsername() != null ? "@" + u.getUsername() : "ID:" + u.getChatId());
+                    String name = com.worldatlas.bot.service.Html.escape(u.getUsername() != null && !u.getUsername().isBlank() ? "@" + u.getUsername() : u.getFirstName() != null ? u.getFirstName() : "ID:" + u.getChatId());
                     String roleEmoji = switch (u.getRole()) {
                         case OWNER -> "💎";
                         case ADMIN -> "👑";

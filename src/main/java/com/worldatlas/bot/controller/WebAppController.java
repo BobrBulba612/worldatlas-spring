@@ -222,6 +222,34 @@ public class WebAppController {
         return out;
     }
 
+    @GetMapping("/geo/search")
+    public List<Map<String, Object>> places(@RequestParam String q,
+                                            @RequestParam(required = false) String initData) {
+        Long chatId = resolveChatId(initData);
+        String query = q.trim();
+        if (chatId == null || query.length() < 2 || query.length() > 60) return List.of();
+        return geoService.suggest(query, langOf(chatId));
+    }
+
+    /** Погода для плиток на главной: не больше 24 городов за раз, ответы кэширует WeatherService. */
+    @GetMapping("/weather")
+    public Map<String, Object> weatherTiles(@RequestParam("key") List<String> keys,
+                                            @RequestParam(required = false) String initData) {
+        Long chatId = resolveChatId(initData);
+        Map<String, Object> out = new java.util.concurrent.ConcurrentHashMap<>();
+        if (chatId == null) return out;
+        String lang = langOf(chatId);
+        keys.stream().limit(24).parallel().forEach(key -> {
+            City c = cityService.findCity(key);
+            if (c == null) return;
+            Map<String, Object> w = weatherService.getWeather(c.getName(), lang);
+            if (w != null && w.get("temp") instanceof Number temp) {
+                out.put(key, Map.of("t", Math.round(temp.doubleValue()), "i", String.valueOf(w.get("icon"))));
+            }
+        });
+        return out;
+    }
+
     // ========== ИЗБРАННОЕ ==========
     @PostMapping("/favorites/toggle")
     public Map<String, Object> toggleFav(@RequestBody Map<String, Object> body) {
@@ -349,7 +377,7 @@ public class WebAppController {
         String name = (String) body.get("name");
         String timezone = (String) body.get("timezone");
         name = com.worldatlas.bot.service.CustomCityService.cleanName(name);
-        if (name.isEmpty() || timezone == null || !timezone.matches("[+-](0?\\d|1[0-2])")
+        if (name.isEmpty() || timezone == null || !timezone.matches("[+](0?\\d|1[0-4])|-(0?\\d|1[0-2])")
                 || !customCityService.canCreateMoreCities(chatId) || customCityService.isNameTakenByUser(chatId, name)) {
             out.put("ok", false); return out;
         }

@@ -121,7 +121,7 @@ land().then(function(path){v.path=path;v.image=texture(path);if(!setup())v.flatO
 function paint(){
 if(!v.w||!v.h)v.size();if(!v.w||!v.h)return;
 limits();
-var pr=Math.min(window.devicePixelRatio||1,2),w=Math.round(v.w*pr),h=Math.round(v.h*pr);
+var pr=Math.min(window.devicePixelRatio||1,1.5),w=Math.round(v.w*pr),h=Math.round(v.h*pr);
 if(v.ready){
 if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
 var s=opt.sun(),p=v.ppd(),gl=v.gl;

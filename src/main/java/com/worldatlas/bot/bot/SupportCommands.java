@@ -106,6 +106,12 @@ class SupportCommands extends BotModule {
         bot.execute(message);
     }
 
+    private static String who(User u, long chatId) {
+        if (u == null) return String.valueOf(chatId);
+        if (u.getUsername() != null && !u.getUsername().isBlank()) return "@" + u.getUsername();
+        return u.getFirstName() != null ? u.getFirstName() : String.valueOf(chatId);
+    }
+
     boolean handleDialog(long chatId, String text, User user, String lang) {
         // === Режим ожидания сообщения в поддержку ===
         // ПОДДЕРЖКА ПО ПЛАТЕЖАМ (Telegram требует это от ботов, принимающих звёзды)
@@ -132,7 +138,7 @@ class SupportCommands extends BotModule {
             }
             try {
                 User sender = userService.getUser(chatId);
-                String displayName = sender != null && sender.getFirstName() != null ? sender.getFirstName() : "@" + (sender != null && sender.getUsername() != null ? sender.getUsername() : String.valueOf(chatId));
+                String displayName = who(sender, chatId);
                 SupportMessage msg = supportService.createMessage(chatId, sender != null ? sender.getUsername() : null, question);
                 SendMessage adminMsg = new SendMessage();
                 adminMsg.setChatId(com.worldatlas.bot.service.UserService.MAIN_ADMIN_ID);
@@ -173,7 +179,7 @@ class SupportCommands extends BotModule {
             }
             try {
                 User sender = userService.getUser(chatId);
-                String displayName = sender != null && sender.getFirstName() != null ? sender.getFirstName() : "@" + (sender != null && sender.getUsername() != null ? sender.getUsername() : String.valueOf(chatId));
+                String displayName = who(sender, chatId);
                 SupportMessage msg = supportService.createMessage(chatId, sender != null ? sender.getUsername() : null, question);
 
                 SendMessage adminMsg = new SendMessage();

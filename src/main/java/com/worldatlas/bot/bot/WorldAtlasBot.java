@@ -74,6 +74,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     private final java.util.concurrent.ExecutorService[] lanes = java.util.stream.IntStream.range(0, 16)
         .mapToObj(i -> java.util.concurrent.Executors.newSingleThreadExecutor())
         .toArray(java.util.concurrent.ExecutorService[]::new);
+    private final java.util.concurrent.ExecutorService answers = java.util.concurrent.Executors.newFixedThreadPool(2);
     private final java.util.concurrent.ExecutorService background = java.util.concurrent.Executors.newSingleThreadExecutor();
     private final java.util.concurrent.ExecutorService photoWorkers = java.util.concurrent.Executors.newFixedThreadPool(4);
     /** chatId -> до какого времени не перепроверять подписку на канал. */
@@ -156,6 +157,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             );
 
             SetMyCommands requestEn = new SetMyCommands();
+            menuEn = englishCommands;
             requestEn.setCommands(englishCommands);
             requestEn.setScope(new BotCommandScopeAllPrivateChats());
             execute(requestEn);
@@ -190,6 +192,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             );
 
             SetMyCommands requestRu = new SetMyCommands();
+            menuRu = russianCommands;
             requestRu.setCommands(russianCommands);
             requestRu.setScope(new BotCommandScopeAllPrivateChats());
             requestRu.setLanguageCode("ru");
@@ -202,6 +205,27 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         }
     }
 
+    private volatile List<BotCommand> menuEn = List.of();
+    private volatile List<BotCommand> menuRu = List.of();
+    private final java.util.Set<Long> menuDone = ConcurrentHashMap.newKeySet();
+
+    /** Telegram выбирает меню по языку приложения, а человек мог выбрать в боте другой. */
+    void chatCommands(long chatId, String lang) {
+        menuDone.add(chatId);
+        List<BotCommand> list = "en".equals(lang) ? menuEn : menuRu;
+        if (list.isEmpty()) return;
+        background.execute(() -> {
+            try {
+                SetMyCommands set = new SetMyCommands();
+                set.setCommands(list);
+                set.setScope(org.telegram.telegrambots.meta.api.objects.commands.scope.BotCommandScopeChat.builder().chatId(String.valueOf(chatId)).build());
+                execute(set);
+            } catch (Exception e) {
+                log.warn("Chat commands failed: {}", e.getClass().getSimpleName());
+            }
+        });
+    }
+
     @Override
     public void onRegister() {
         setCommands();
@@ -209,7 +233,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             SetChatMenuButton menuBtn = new SetChatMenuButton();
             MenuButtonWebApp webAppBtn = MenuButtonWebApp.builder()
                 .text("WorldTimeMap")
-                .webAppInfo(new WebAppInfo("https://worldatlas-spring.onrender.com/app/index.html?v=16"))
+                .webAppInfo(new WebAppInfo("https://worldatlas-spring.onrender.com/app/index.html?v=17"))
                 .build();
             menuBtn.setMenuButton(webAppBtn);
             execute(menuBtn);
@@ -341,11 +365,10 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         }
 
         String lang = user.getLanguage();
+        if (!menuDone.contains(chatId)) chatCommands(chatId, lang);
         // === RATE LIMITING: protect against spam/DDoS ===
         if (!rateLimitService.checkGlobalRateLimit(chatId)) {
-            sendMsg(chatId, "en".equals(lang) ?
-                "en".equals(lang) ? "⏳ Too many requests. Please wait a minute." : "⏳ Слишком много запросов. Подождите минуту." :
-                "⏳ Слишком много запросов. Подождите минуту.");
+            sendMsg(chatId, "en".equals(lang) ? "⏳ Too many requests. Please wait a minute." : "⏳ Слишком много запросов. Подождите минуту.");
             return;
         }
 
@@ -826,7 +849,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 }
             } catch (Exception e) {
                 log.error("Favorites error: {}", e.getMessage(), e);
-                sendMsg(chatId, "❌ Error loading favorites: " + e.getMessage());
+                sendMsg(chatId, "en".equals(lang) ? "❌ Could not load favorites." : "❌ Не удалось загрузить избранное.");
             }
             return;
         }
@@ -1175,10 +1198,10 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
 
                 int hours = Integer.parseInt(timezone.replace("+", "").replace("-", ""));
                 if (timezone.startsWith("-")) hours = -hours;
-                if (hours > 12 || hours < -12) {
+                if (hours > 14 || hours < -12) {
                     sendMsg(chatId, "en".equals(lang) ?
-                        "❌ Timezone must be between -12 and +12" :
-                        "❌ Часовой пояс должен быть между -12 и +12");
+                        "❌ Timezone must be between -12 and +14" :
+                        "❌ Часовой пояс должен быть между -12 и +14");
                     return;
                 }
 
@@ -1230,10 +1253,10 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
 
                     int hours = Integer.parseInt(newTz.replace("+", "").replace("-", ""));
                     if (newTz.startsWith("-")) hours = -hours;
-                    if (hours > 12 || hours < -12) {
+                    if (hours > 14 || hours < -12) {
                         sendMsg(chatId, "en".equals(lang) ?
-                            "❌ Timezone must be between -12 and +12" :
-                            "❌ Часовой пояс должен быть между -12 и +12");
+                            "❌ Timezone must be between -12 and +14" :
+                            "❌ Часовой пояс должен быть между -12 и +14");
                         userStates.remove(chatId);
                         return;
                     }
@@ -1344,6 +1367,10 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 String cityToRemove = text.toLowerCase().trim();
 
                 // Проверяем обычные города
+                if (!userService.hasFavorite(chatId, cityToRemove)) {
+                    City found = cityService.findCity(cityToRemove);
+                    if (found != null && userService.hasFavorite(chatId, found.getName())) cityToRemove = found.getName();
+                }
                 if (userService.hasFavorite(chatId, cityToRemove)) {
                     userService.removeFavorite(chatId, cityToRemove);
                     sendMsg(chatId, "en".equals(lang) ? "✅ City removed from favorites." : "✅ Город удален из избранных.");
@@ -1376,11 +1403,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         }
 
         // === /stats (статистика для админа) ===
-        if (text.equals("/stats")) {
-            if (user.getRole() != User.Role.ADMIN && user.getRole() != User.Role.OWNER) {
-                sendMsg(chatId, "❌ Доступ запрещён.");
-                return;
-            }
+        if (text.equals("/stats") && isStaff) {
             List<User> allUsers = userService.getAllUsers();
             long withHome = allUsers.stream().filter(u -> u.getHomeCity() != null).count();
             long withFavs = allUsers.stream().filter(u -> u.getFavorites() != null && !u.getFavorites().isEmpty()).count();
@@ -1404,6 +1427,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             case "/change_UTC_custom" -> "/change_UTC_custom name";
             case "/change_name_custom" -> "/change_name_custom name";
             case "/meeting" -> "/meeting Moscow London";
+            case "/compare" -> "/compare Moscow Tokyo";
+            case "/weather" -> "/weather Moscow";
             default -> null;
         };
         if (example != null) {
@@ -1423,6 +1448,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     }
 
     private void handleCallback(Update update) {
+        // сначала гасим «часики» на кнопке, потом всё остальное
+        answerCallback(update.getCallbackQuery().getId());
         long chatId = update.getCallbackQuery().getMessage().getChatId();
         int messageId = update.getCallbackQuery().getMessage().getMessageId();
         String data = update.getCallbackQuery().getData();
@@ -1437,23 +1464,25 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         if (terms.handleButton(chatId, messageId, data, user, update.getCallbackQuery().getId())) return;
         // === RATE LIMITING: protect against spam/DDoS ===
         if (!rateLimitService.checkGlobalRateLimit(chatId)) {
-            sendMsg(chatId, "en".equals(lang) ?
-                "en".equals(lang) ? "⏳ Too many requests. Please wait a minute." : "⏳ Слишком много запросов. Подождите минуту." :
-                "⏳ Слишком много запросов. Подождите минуту.");
+            sendMsg(chatId, "en".equals(lang) ? "⏳ Too many requests. Please wait a minute." : "⏳ Слишком много запросов. Подождите минуту.");
             return;
         }
 
-        answerCallback(update.getCallbackQuery().getId());
+        // имя могли сменить в Telegram: обновляем при любом нажатии
+        var from = update.getCallbackQuery().getFrom();
+        userService.findOrCreate(chatId, from.getUserName(), from.getFirstName(), from.getLastName());
 
         if (data.equals("lang_ru") || data.equals("start_lang_ru")) {
             userStates.remove(chatId);
             userService.setLanguage(chatId, "ru");
+            chatCommands(chatId, "ru");
             if (data.startsWith("start_")) userService.setSubscribed(chatId, true);
             editMessageText(chatId, messageId, "✅ Язык изменён на Русский!");
             sendWelcome(chatId, "ru");
         } else if (data.equals("lang_en") || data.equals("start_lang_en")) {
             userStates.remove(chatId);
             userService.setLanguage(chatId, "en");
+            chatCommands(chatId, "en");
             if (data.startsWith("start_")) userService.setSubscribed(chatId, true);
             editMessageText(chatId, messageId, "✅ Language changed to English!");
             sendWelcome(chatId, "en");
@@ -1471,6 +1500,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             editMessageText(chatId, messageId, "en".equals(lang) ? "🌐 Choose language:" : "🌐 Выберите язык:", markup);
         } else if (data.equals("settings_lang_ru")) {
             userService.setLanguage(chatId, "ru");
+            chatCommands(chatId, "ru");
             editMessageText(chatId, messageId, "✅ Язык успешно изменен на русский.");
             User updatedUser = userService.getUser(chatId);
             showSettings(chatId, "ru", updatedUser);
@@ -1485,6 +1515,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             }
         } else if (data.equals("settings_lang_en")) {
             userService.setLanguage(chatId, "en");
+            chatCommands(chatId, "en");
             editMessageText(chatId, messageId, "✅ Language successfully changed to English.");
             User updatedUser = userService.getUser(chatId);
             showSettings(chatId, "en", updatedUser);
@@ -1728,6 +1759,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                     "⚠️ This city is already in your favorites." :
                     "⚠️ Этот город уже есть в вашем избранном.";
                 sendMsg(chatId, msg);
+            } else if (userService.getFavorites(chatId).size() >= 50) {
+                sendMsg(chatId, "en".equals(lang) ? "⚠️ No more than 50 favorites." : "⚠️ Не больше 50 городов в избранном.");
             } else {
                 userService.addFavorite(chatId, cityName);
                 String displayName = cityName.substring(0, 1).toUpperCase() + cityName.substring(1);
@@ -1944,8 +1977,11 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         InlineKeyboardMarkup markup = new InlineKeyboardMarkup();
         List<List<InlineKeyboardButton>> rows = new ArrayList<>();
         List<InlineKeyboardButton> row = new ArrayList<>();
-        row.add(createInlineButton("en".equals(lang) ? "⭐ Add to Favorites" : "⭐ В избранное", "add_fav:" + cityName));
-        rows.add(row);
+        // Telegram не принимает данные кнопки длиннее 64 байт и отклоняет всё сообщение
+        if (("add_fav:" + cityName).getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 64) {
+            row.add(createInlineButton("en".equals(lang) ? "⭐ Add to Favorites" : "⭐ В избранное", "add_fav:" + cityName));
+            rows.add(row);
+        }
         markup.setKeyboard(rows);
         return markup;
     }
@@ -2152,7 +2188,9 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery answer = new org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery();
             answer.setCallbackQueryId(callbackId);
             answer.setShowAlert(false);
-            execute(answer);
+            answers.execute(() -> {
+                try { execute(answer); } catch (Exception ignored) {}
+            });
         } catch (Exception ignored) {}
     }
 
@@ -2166,7 +2204,9 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         for (int i = 0; i < limit; i++) {
             City city = cities.get(i);
             try {
-                String lang = "en"; // По умолчанию английский для inline
+                User asker = userService.getUser(inlineQuery.getFrom().getId());
+                String lang = asker != null ? asker.getLanguage()
+                    : String.valueOf(inlineQuery.getFrom().getLanguageCode()).startsWith("ru") ? "ru" : "en";
 
                 String cityInfo = cityService.getCityInfo(city, lang, "24");
 

@@ -192,6 +192,34 @@ public class GeoService {
         }
     }
     
+    /** Подсказки мест по началу названия: Open-Meteo, без ключа, сразу с координатами и поясом. */
+    @Cacheable(value = "geoSearch", key = "'sug:' + #query.toLowerCase() + ':' + #lang", unless = "#result.isEmpty()")
+    public List<Map<String, Object>> suggest(String query, String lang) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("https://geocoding-api.open-meteo.com/v1/search?count=8&format=json&language="
+                    + ("en".equals(lang) ? "en" : "ru") + "&name=" + URLEncoder.encode(query, StandardCharsets.UTF_8)))
+                .timeout(Duration.ofSeconds(4))
+                .GET().build();
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) return out;
+            for (com.fasterxml.jackson.databind.JsonNode p :
+                    new com.fasterxml.jackson.databind.ObjectMapper().readTree(response.body()).path("results")) {
+                String name = p.path("name").asText("");
+                String zone = p.path("timezone").asText("");
+                if (name.isEmpty() || zone.isEmpty()) continue;
+                out.add(Map.of("name", name, "region", p.path("admin1").asText(""), "country", p.path("country").asText(""),
+                    "lat", p.path("latitude").asDouble(), "lon", p.path("longitude").asDouble(), "timezone", zone));
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Exception e) {
+            log.warn("Place suggestions failed: {}", e.getClass().getSimpleName());
+        }
+        return out;
+    }
+
     public boolean isApiAvailable() {
         try {
             HttpRequest request = HttpRequest.newBuilder()

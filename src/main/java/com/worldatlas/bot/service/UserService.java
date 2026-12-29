@@ -17,7 +17,7 @@ public class UserService {
 
     /** Пользователи в памяти, чтобы не ходить в базу на каждое сообщение. */
     private final Cache<Long, User> cache = Caffeine.newBuilder()
-        .expireAfterWrite(10, TimeUnit.MINUTES)
+        .expireAfterAccess(12, TimeUnit.HOURS)
         .maximumSize(10_000)
         .build();
 
@@ -32,8 +32,15 @@ public class UserService {
 
     /** Любая запись идёт через этот метод, чтобы кэш не устаревал. */
     private User store(User user) {
-        User saved = userRepository.save(user);
-        cache.invalidate(user.getChatId());
+        User saved;
+        try {
+            saved = userRepository.save(user);
+        } catch (RuntimeException e) {
+            cache.invalidate(user.getChatId());
+            throw e;
+        }
+        // сразу кладём новую версию, чтобы следующее нажатие не ждало базу
+        cache.put(user.getChatId(), saved != null ? saved : user);
         return saved;
     }
 

@@ -187,9 +187,9 @@ class AdminCommands extends BotModule {
             // ник можно сменить или занять чужой освободившийся, поэтому проверяем ID
             if (chatId == UserService.MAIN_ADMIN_ID.longValue()) {
                 userService.setRole(chatId, User.Role.OWNER);
-                sendMsg(chatId, "💎 Вы назначены ВЛАДЕЛЬЦЕМ бота!");
+                sendMsg(chatId, "en".equals(lang) ? "💎 You are now the OWNER of the bot!" : "💎 Вы назначены ВЛАДЕЛЬЦЕМ бота!");
             } else {
-                sendMsg(chatId, "❌ Эта команда только для создателя бота.");
+                sendMsg(chatId, "en".equals(lang) ? "❌ This command is for the bot creator only." : "❌ Эта команда только для создателя бота.");
             }
             return true;
         }
@@ -197,7 +197,7 @@ class AdminCommands extends BotModule {
         if (text.startsWith("/refund ") && chatId == UserService.MAIN_ADMIN_ID.longValue()) {
             String[] parts = text.split("\\s+");
             if (parts.length != 3 || !parts[1].matches("\\d+")) {
-                sendMsg(chatId, "❌ /refund ID_пользователя номер_платежа");
+                sendMsg(chatId, "en".equals(lang) ? "❌ /refund USER_ID payment_id" : "❌ /refund ID_пользователя номер_платежа");
                 return true;
             }
             try {
@@ -206,23 +206,23 @@ class AdminCommands extends BotModule {
                 payload.put("telegram_payment_charge_id", parts[2]);
                 new org.springframework.web.client.RestTemplate().postForEntity(
                     "https://api.telegram.org/bot" + botToken + "/refundStarPayment", payload, String.class);
-                sendMsg(chatId, "✅ Звёзды возвращены.");
+                sendMsg(chatId, "en".equals(lang) ? "✅ Stars refunded." : "✅ Звёзды возвращены.");
             } catch (Exception e) {
                 // в тексте исключения может быть адрес с токеном, поэтому его не показываем и не пишем в лог
-                sendMsg(chatId, "❌ Telegram отклонил возврат: проверьте ID и номер платежа.");
+                sendMsg(chatId, "en".equals(lang) ? "❌ Telegram rejected the refund: check the ID and payment number." : "❌ Telegram отклонил возврат: проверьте ID и номер платежа.");
             }
             return true;
         }
 
         if (text.startsWith("/makeowner ")) {
             if (user.getRole() != User.Role.OWNER) {
-                sendMsg(chatId, "❌ Только владелец может выдавать эту роль");
+                sendMsg(chatId, "en".equals(lang) ? "❌ Only the owner can grant this role" : "❌ Только владелец может выдавать эту роль");
                 notifyAdmin("⚠️ ПОПЫТКА /makeowner\nBy: @" + user.getUsername() + " (ID: " + chatId + ")");
                 return true;
             }
             String[] parts = text.split(" ", 3);
             if (parts.length < 3 || !parts[2].equals(bot.ownerSecretKey)) {
-                sendMsg(chatId, "❌ Неверный секретный ключ");
+                sendMsg(chatId, "en".equals(lang) ? "❌ Wrong secret key" : "❌ Неверный секретный ключ");
                 notifyAdmin("🚨 НЕВЕРНЫЙ КЛЮЧ OWNER\nBy: @" + user.getUsername());
                 return true;
             }
@@ -230,55 +230,55 @@ class AdminCommands extends BotModule {
             User target = userService.findByUsername(targetUsername);
             if (target != null) {
                 userService.setRole(target.getChatId(), User.Role.OWNER);
-                sendMsg(chatId, "💎 @" + targetUsername + " теперь ВЛАДЕЛЕЦ!");
+                sendMsg(chatId, "💎 @" + targetUsername + ("en".equals(lang) ? " is now an OWNER!" : " теперь ВЛАДЕЛЕЦ!"));
                 notifyAdmin("💎 MAKE OWNER\nBy: @" + user.getUsername() + "\nTarget: @" + targetUsername);
             } else {
-                sendMsg(chatId, "❌ Пользователь не найден");
+                sendMsg(chatId, "en".equals(lang) ? "❌ User not found" : "❌ Пользователь не найден");
             }
             return true;
         }
 
         if (text.startsWith("/demoteowner ")) {
             if (user.getRole() != User.Role.OWNER) {
-                sendMsg(chatId, "❌ Только владелец может использовать эту команду");
+                sendMsg(chatId, "en".equals(lang) ? "❌ Only the owner can use this command" : "❌ Только владелец может использовать эту команду");
                 return true;
             }
             String targetUsername = text.substring(13).trim().replace("@", "");
             User target = userService.findByUsername(targetUsername);
-            if (target == null) { sendMsg(chatId, "❌ Пользователь не найден"); return true; }
-            if (target.getChatId().equals(chatId)) { sendMsg(chatId, "❌ Нельзя снять самого себя"); return true; }
-            if (target.getRole() != User.Role.OWNER) { sendMsg(chatId, "❌ Этот пользователь не владелец"); return true; }
+            if (target == null) { sendMsg(chatId, "en".equals(lang) ? "❌ User not found" : "❌ Пользователь не найден"); return true; }
+            if (target.getChatId().equals(chatId)) { sendMsg(chatId, "en".equals(lang) ? "❌ You cannot demote yourself" : "❌ Нельзя снять самого себя"); return true; }
+            if (target.getRole() != User.Role.OWNER) { sendMsg(chatId, "en".equals(lang) ? "❌ This user is not an owner" : "❌ Этот пользователь не владелец"); return true; }
             userService.setRole(target.getChatId(), User.Role.ADMIN);
-            sendMsg(chatId, "✅ @" + targetUsername + " понижен до администратора");
+            sendMsg(chatId, "✅ @" + targetUsername + ("en".equals(lang) ? " is demoted to admin" : " понижен до администратора"));
             notifyAdmin("⬇️ DEMOTE OWNER\nBy: @" + user.getUsername() + "\nTarget: @" + targetUsername);
             return true;
         }
 
         if (text.startsWith("/kick mod ")) {
             if (user.getRole() != User.Role.ADMIN && user.getRole() != User.Role.OWNER) {
-                sendMsg(chatId, "❌ Только для админов и владельца");
+                sendMsg(chatId, "en".equals(lang) ? "❌ Admins and owner only" : "❌ Только для админов и владельца");
                 return true;
             }
             String afterCmd = text.substring("/kick mod ".length()).trim();
             String[] parts = afterCmd.split("\\s+", 2);
             String targetUsername = parts[0].replace("@", "");
-            String reason = parts.length > 1 ? parts[1] : "не указана";
+            String reason = parts.length > 1 ? parts[1] : "—";
 
             User target = userService.findByUsername(targetUsername);
             if (target == null) {
-                sendMsg(chatId, "❌ Пользователь не найден");
+                sendMsg(chatId, "en".equals(lang) ? "❌ User not found" : "❌ Пользователь не найден");
                 return true;
             }
             if (target.getRole() != User.Role.MODERATOR) {
-                sendMsg(chatId, "❌ Этот пользователь не является модератором");
+                sendMsg(chatId, "en".equals(lang) ? "❌ This user is not a moderator" : "❌ Этот пользователь не является модератором");
                 return true;
             }
             userService.setRole(target.getChatId(), User.Role.USER);
-            sendMsg(chatId, "✅ @" + targetUsername + " лишен прав модератора");
+            sendMsg(chatId, "✅ @" + targetUsername + ("en".equals(lang) ? " is no longer a moderator" : " лишен прав модератора"));
 
-            String demoteMsg = "⚠️ <b>Вы были сняты с должности МОДЕРАТОР</b>\n\n" +
-                "👤 Снял: @" + user.getUsername() + "\n" +
-                "📝 Причина: " + reason;
+            String demoteMsg = "en".equals(target.getLanguage())
+                ? "⚠️ <b>You are no longer MODERATOR</b>\n\n👤 By: @" + user.getUsername() + "\n📝 Reason: " + reason
+                : "⚠️ <b>Вы были сняты с должности МОДЕРАТОР</b>\n\n👤 Снял: @" + user.getUsername() + "\n📝 Причина: " + reason;
             sendMsg(target.getChatId(), demoteMsg);
 
             notifyAdmin("🛡️ KICK MOD\nBy: @" + user.getUsername() + "\nTarget: @" + targetUsername + "\nReason: " + reason);
@@ -287,29 +287,29 @@ class AdminCommands extends BotModule {
 
         if (text.startsWith("/kick admin ")) {
             if (user.getRole() != User.Role.OWNER) {
-                sendMsg(chatId, "❌ Только владелец может снимать админов");
+                sendMsg(chatId, "en".equals(lang) ? "❌ Only the owner can demote admins" : "❌ Только владелец может снимать админов");
                 return true;
             }
             String afterCmd = text.substring("/kick admin ".length()).trim();
             String[] parts = afterCmd.split("\\s+", 2);
             String targetUsername = parts[0].replace("@", "");
-            String reason = parts.length > 1 ? parts[1] : "не указана";
+            String reason = parts.length > 1 ? parts[1] : "—";
 
             User target = userService.findByUsername(targetUsername);
             if (target == null) {
-                sendMsg(chatId, "❌ Пользователь не найден");
+                sendMsg(chatId, "en".equals(lang) ? "❌ User not found" : "❌ Пользователь не найден");
                 return true;
             }
             if (target.getRole() != User.Role.ADMIN) {
-                sendMsg(chatId, "❌ Этот пользователь не является администратором");
+                sendMsg(chatId, "en".equals(lang) ? "❌ This user is not an admin" : "❌ Этот пользователь не является администратором");
                 return true;
             }
             userService.setRole(target.getChatId(), User.Role.USER);
-            sendMsg(chatId, "✅ @" + targetUsername + " лишен прав админа");
+            sendMsg(chatId, "✅ @" + targetUsername + ("en".equals(lang) ? " is no longer an admin" : " лишен прав админа"));
 
-            String demoteMsg = "⚠️ <b>Вы были сняты с должности АДМИНИСТРАТОР</b>\n\n" +
-                "👤 Снял: @" + user.getUsername() + "\n" +
-                "📝 Причина: " + reason;
+            String demoteMsg = "en".equals(target.getLanguage())
+                ? "⚠️ <b>You are no longer ADMIN</b>\n\n👤 By: @" + user.getUsername() + "\n📝 Reason: " + reason
+                : "⚠️ <b>Вы были сняты с должности АДМИНИСТРАТОР</b>\n\n👤 Снял: @" + user.getUsername() + "\n📝 Причина: " + reason;
             sendMsg(target.getChatId(), demoteMsg);
 
             notifyAdmin("👢 KICK ADMIN\nBy: @" + user.getUsername() + "\nTarget: @" + targetUsername + "\nReason: " + reason);
@@ -318,14 +318,14 @@ class AdminCommands extends BotModule {
 
         if (text.startsWith("/makeadmin ")) {
             if (user.getRole() != User.Role.ADMIN && user.getRole() != User.Role.OWNER) {
-                sendMsg(chatId, "❌ Только для администраторов и владельца");
+                sendMsg(chatId, "en".equals(lang) ? "❌ Admins and owner only" : "❌ Только для администраторов и владельца");
                 return true;
             }
             String targetUsername = text.substring(11).trim().replace("@", "");
             User target = userService.findByUsername(targetUsername);
-            if (target == null) { sendMsg(chatId, "❌ Пользователь не найден"); return true; }
+            if (target == null) { sendMsg(chatId, "en".equals(lang) ? "❌ User not found" : "❌ Пользователь не найден"); return true; }
             if (target.getRole() == User.Role.OWNER || target.getRole() == User.Role.ADMIN) {
-                sendMsg(chatId, "❌ Этот пользователь уже имеет высокий ранг");
+                sendMsg(chatId, "en".equals(lang) ? "❌ This user already has a high rank" : "❌ Этот пользователь уже имеет высокий ранг");
                 return true;
             }
             String code = String.format("%04d", new Random().nextInt(10000));
@@ -343,10 +343,10 @@ class AdminCommands extends BotModule {
                     userService.setRole(targetChatId, User.Role.ADMIN);
                     User target = userService.getUser(targetChatId);
                     userStates.remove(chatId);
-                    sendMsg(chatId, "✅ @" + target.getUsername() + " теперь АДМИНИСТРАТОР");
+                    sendMsg(chatId, "✅ @" + target.getUsername() + ("en".equals(lang) ? " is now an ADMIN" : " теперь АДМИНИСТРАТОР"));
                     notifyAdmin("👑 MAKE ADMIN\nBy: @" + user.getUsername() + "\nTarget: @" + target.getUsername());
                 } else {
-                    sendMsg(chatId, "❌ Неверный код подтверждения");
+                    sendMsg(chatId, "en".equals(lang) ? "❌ Wrong confirmation code" : "❌ Неверный код подтверждения");
                 }
                 return true;
             }
@@ -354,17 +354,17 @@ class AdminCommands extends BotModule {
 
         if (text.startsWith("/makemod ")) {
             if (user.getRole() != User.Role.ADMIN && user.getRole() != User.Role.OWNER) {
-                sendMsg(chatId, "❌ Только для администраторов и владельца");
+                sendMsg(chatId, "en".equals(lang) ? "❌ Admins and owner only" : "❌ Только для администраторов и владельца");
                 return true;
             }
             String targetUsername = text.substring(9).trim().replace("@", "");
             User target = userService.findByUsername(targetUsername);
             if (target != null) {
                 userService.setRole(target.getChatId(), User.Role.MODERATOR);
-                sendMsg(chatId, "✅ @" + targetUsername + " теперь МОДЕРАТОР");
+                sendMsg(chatId, "✅ @" + targetUsername + ("en".equals(lang) ? " is now a MODERATOR" : " теперь МОДЕРАТОР"));
                 notifyAdmin("🛡️ MAKE MOD\nBy: @" + user.getUsername() + "\nTarget: @" + targetUsername);
             } else {
-                sendMsg(chatId, "❌ Пользователь не найден");
+                sendMsg(chatId, "en".equals(lang) ? "❌ User not found" : "❌ Пользователь не найден");
             }
             return true;
         }
@@ -395,13 +395,13 @@ class AdminCommands extends BotModule {
             }
             String targetUsername = text.substring(5).trim().replace("@", "");
             User target = userService.findByUsername(targetUsername);
-            if (target == null) { sendMsg(chatId, "❌ Пользователь не найден"); return true; }
+            if (target == null) { sendMsg(chatId, "en".equals(lang) ? "❌ User not found" : "❌ Пользователь не найден"); return true; }
             if (target.getRole() == User.Role.OWNER || (user.getRole() != User.Role.OWNER && target.getRole() == User.Role.ADMIN)) {
-                sendMsg(chatId, "❌ Нельзя заблокировать пользователя с равным или высшим рангом");
+                sendMsg(chatId, "en".equals(lang) ? "❌ You cannot block a user of equal or higher rank" : "❌ Нельзя заблокировать пользователя с равным или высшим рангом");
                 return true;
             }
             userService.setBanned(target.getChatId(), true);
-            sendMsg(chatId, "✅ Пользователь @" + targetUsername + " заблокирован");
+            sendMsg(chatId, ("en".equals(lang) ? "✅ User @" : "✅ Пользователь @") + targetUsername + ("en".equals(lang) ? " is blocked" : " заблокирован"));
             notifyAdmin("🔨 BAN\nBy: @" + user.getUsername() + "\nTarget: @" + targetUsername);
             return true;
         }
@@ -413,9 +413,9 @@ class AdminCommands extends BotModule {
             }
             String targetUsername = text.substring(7).trim().replace("@", "");
             User target = userService.findByUsername(targetUsername);
-            if (target == null) { sendMsg(chatId, "❌ Пользователь не найден"); return true; }
+            if (target == null) { sendMsg(chatId, "en".equals(lang) ? "❌ User not found" : "❌ Пользователь не найден"); return true; }
             userService.setBanned(target.getChatId(), false);
-            sendMsg(chatId, "✅ Пользователь @" + targetUsername + " разблокирован");
+            sendMsg(chatId, ("en".equals(lang) ? "✅ User @" : "✅ Пользователь @") + targetUsername + ("en".equals(lang) ? " is unblocked" : " разблокирован"));
             notifyAdmin("🔓 UNBAN\nBy: @" + user.getUsername() + "\nTarget: @" + targetUsername);
             return true;
         }
