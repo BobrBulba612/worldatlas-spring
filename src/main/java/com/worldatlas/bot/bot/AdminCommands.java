@@ -217,7 +217,7 @@ class AdminCommands extends BotModule {
         if (text.startsWith("/makeowner ")) {
             if (user.getRole() != User.Role.OWNER) {
                 sendMsg(chatId, "en".equals(lang) ? "❌ Only the owner can grant this role" : "❌ Только владелец может выдавать эту роль");
-                notifyAdmin("⚠️ ПОПЫТКА /makeowner\nBy: @" + user.getUsername() + " (ID: " + chatId + ")");
+                notifyAdmin("⚠️ ПОПЫТКА /makeowner\nBy: @" + user.getUsername());
                 return true;
             }
             String[] parts = text.split(" ", 3);
@@ -380,7 +380,7 @@ class AdminCommands extends BotModule {
                 String displayName = (u.getUsername() != null && !u.getUsername().isEmpty()) ? "@" + u.getUsername() : u.getFirstName();
                 String roleIcon = u.getRole() == User.Role.OWNER ? "💎" : (u.getRole() == User.Role.ADMIN ? "👑" : (u.getRole() == User.Role.MODERATOR ? "🛡️" : "👤"));
                 String line = "• <a href=\"tg://user?id=" + u.getChatId() + "\">" + com.worldatlas.bot.service.Html.escape(String.valueOf(displayName))
-                    + "</a> (ID: " + u.getChatId() + ") " + roleIcon + (u.isBanned() ? " 🚫" : "") + "\n";
+                    + "</a> " + roleIcon + (u.isBanned() ? " 🚫" : "") + "\n";
                 if (sb.length() + line.length() > 4000) { sb.append("…"); break; }
                 sb.append(line);
             }

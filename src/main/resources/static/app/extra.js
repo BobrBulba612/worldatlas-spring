@@ -94,7 +94,12 @@ var baseScene=drawScene;
 drawScene=function(){if(noMap)return;return baseScene.apply(this,arguments);};
 $("t_simpleMode").parentNode.insertAdjacentHTML("afterend",'<div class="row"><span id="l_map"></span><button type="button" class="tg" id="t_map" role="switch"></button></div>');
 function mapUi(){root.classList.toggle("nomap",noMap);$("t_map").classList.toggle("on",!noMap);$("t_map").setAttribute("aria-checked",!noMap);}
-$("t_map").onclick=function(){noMap=!noMap;put("wa_nomap",noMap?"1":"0");mapUi();if(!noMap)setTimeout(drawMap,50);};
+function toggleMap(){noMap=!noMap;put("wa_nomap",noMap?"1":"0");mapUi();if(!noMap)setTimeout(drawMap,50);}
+$("t_map").onclick=toggleMap;
+/* убрать карту можно и прямо с главного экрана */
+var off=document.createElement("button");off.type="button";off.className="maphide";off.textContent="\u00d7";$("wm").appendChild(off);
+off.onclick=function(e){e.stopPropagation();toggleMap();toast(tr("Карта убрана. Вернуть можно в настройках.","Map hidden. Turn it back on in Settings."));};
+["pointerdown","pointerup","click"].forEach(function(t){off.addEventListener(t,function(e){e.stopPropagation();});});
 
 /* ---------- кнопка «Сохранить» ---------- */
 var save=document.createElement("button"),saved=false;
@@ -131,6 +136,14 @@ var row=c.closest("[data-city]"),key=row&&row.dataset.city;if(!key)return;
 var baseMeet=renderMeet;
 renderMeet=function(){baseMeet.apply(this,arguments);paintUi();};
 
+/* ---------- соглашение внизу настроек ---------- */
+var terms=document.createElement("button");terms.type="button";terms.className="btn w gy";terms.id="b_terms";terms.style.marginTop="14px";$("p3").appendChild(terms);
+terms.onclick=async function(){
+try{var d=await (await fetch("/api/terms?lang="+(en()?"en":"ru"))).json();
+admModal('<div class="ct">'+esc(d.title)+'</div><div class="terms-read">'+d.sections.map(function(s){return "<h4>"+esc(s.heading)+"</h4><p>"+esc(s.body)+"</p>";}).join("")+
+'</div><button class="btn w gy" id="tr_close" style="margin-top:14px">'+T("close")+"</button>");
+$("tr_close").onclick=admClose;}catch(e){toast(T("err"));}};
+
 /* чтобы было видно, какая версия загрузилась */
 $("p3").insertAdjacentHTML("beforeend",'<div class="ver" id="ver"></div>');
 
@@ -139,7 +152,9 @@ function labels(){
 $("l_map").textContent=tr("Карта на главной","Map on the home page");
 pk[0].placeholder=tr("Поиск места","Search for a place");
 $("mt_q").placeholder=tr("Добавить город","Add a city");
-saveUi();mapUi();$("ver").textContent=tr("Версия 29","Version 29");}
+saveUi();mapUi();$("ver").textContent=tr("Версия 30","Version 30");
+terms.textContent=tr("Пользовательское соглашение","Terms of use");
+off.setAttribute("aria-label",tr("Убрать карту","Hide the map"));}
 var baseLang=applyLang;
 applyLang=function(){var r=baseLang.apply(this,arguments);labels();return r;};
 labels();pages();renderHome();

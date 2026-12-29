@@ -80,10 +80,10 @@ public class ChatController {
 
     private String nameOf(Long chatId) {
         User u = userService.getUser(chatId);
-        if (u == null) return String.valueOf(chatId);
+        if (u == null) return "Пользователь";
         if (u.getUsername() != null && !u.getUsername().isBlank()) return "@" + u.getUsername();
         String name = u.getFirstName() == null ? "" : u.getFirstName().trim();
-        return name.isEmpty() ? String.valueOf(chatId) : name;
+        return name.isEmpty() ? "Пользователь" : name;
     }
 
     /** Список всех диалогов — только для owner и support. */

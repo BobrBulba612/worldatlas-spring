@@ -107,9 +107,9 @@ class SupportCommands extends BotModule {
     }
 
     private static String who(User u, long chatId) {
-        if (u == null) return String.valueOf(chatId);
-        if (u.getUsername() != null && !u.getUsername().isBlank()) return "@" + u.getUsername();
-        return u.getFirstName() != null ? u.getFirstName() : String.valueOf(chatId);
+        if (u != null && u.getUsername() != null && !u.getUsername().isBlank()) return "@" + u.getUsername();
+        String name = u == null ? null : u.getFirstName();
+        return (name == null || name.isBlank() ? "Пользователь" : name) + " (без юзернейма)";
     }
 
     boolean handleDialog(long chatId, String text, User user, String lang) {
@@ -143,7 +143,7 @@ class SupportCommands extends BotModule {
                 SendMessage adminMsg = new SendMessage();
                 adminMsg.setChatId(com.worldatlas.bot.service.UserService.MAIN_ADMIN_ID);
                 adminMsg.setText("\ud83c\udd98 <b>\u041e\u0431\u0440\u0430\u0449\u0435\u043d\u0438\u0435 \u0432 \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u043a\u0443 #" + msg.getId() + "</b>\n\n" +
-                    "\ud83d\udc64 " + com.worldatlas.bot.service.Html.escape(displayName) + " (<code>" + chatId + "</code>)\n" +
+                    "\ud83d\udc64 " + com.worldatlas.bot.service.Html.escape(displayName) + "\n" +
                     "\ud83d\udcac " + com.worldatlas.bot.service.Html.escape(question) + "\n\n" +
                     "\u041e\u0442\u0432\u0435\u0442\u0438\u0442\u044c:\n<code>/reply " + msg.getId() + " \u0432\u0430\u0448 \u043e\u0442\u0432\u0435\u0442</code>");
                 adminMsg.setParseMode("HTML");
@@ -185,9 +185,9 @@ class SupportCommands extends BotModule {
                 SendMessage adminMsg = new SendMessage();
                 adminMsg.setChatId(com.worldatlas.bot.service.UserService.MAIN_ADMIN_ID);
                 adminMsg.setText("🆘 <b>Обращение в поддержку #" + msg.getId() + "</b>\n\n" +
-                    "👤 " + com.worldatlas.bot.service.Html.escape(displayName) + " (<code>" + chatId + "</code>)\n" +
+                    "👤 " + com.worldatlas.bot.service.Html.escape(displayName) + "\n" +
                     "💬 " + com.worldatlas.bot.service.Html.escape(question) + "\n\n" +
-                    "Ответить:\n<code>/reply " + msg.getId() + " ваш ответ</code>\nили напрямую:\n<code>/reply " + chatId + " ваш ответ</code>");
+                    "Ответить:\n<code>/reply " + msg.getId() + " ваш ответ</code>");
                 adminMsg.setParseMode("HTML");
                 bot.execute(adminMsg);
 
