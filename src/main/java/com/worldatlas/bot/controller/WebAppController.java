@@ -222,13 +222,12 @@ public class WebAppController {
         return out;
     }
 
-    @GetMapping("/geo/search")
-    public List<Map<String, Object>> places(@RequestParam String q,
-                                            @RequestParam(required = false) String initData) {
-        Long chatId = resolveChatId(initData);
-        String query = q.trim();
-        if (chatId == null || query.length() < 2 || query.length() > 60) return List.of();
-        return geoService.suggest(query, langOf(chatId));
+    @GetMapping("/geo/coords")
+    public Map<String, Object> coords(@RequestParam String key,
+                                      @RequestParam(required = false) String initData) {
+        if (resolveChatId(initData) == null) return Map.of();
+        City c = cityService.findCity(key);
+        return c == null ? Map.of() : geoService.coords(c.getName());
     }
 
     /** Погода для плиток на главной: не больше 24 городов за раз, ответы кэширует WeatherService. */

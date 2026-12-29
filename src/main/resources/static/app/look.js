@@ -5,7 +5,7 @@ var KEY="wa_look",IMG="wa_bg_img",root=document.documentElement;
 function $(id){return document.getElementById(id);}
 function get(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function put(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v);return true;}catch(e){return false;}}
-var P={bg:"none",veil:55,btn:"color",hue:null,sat:0};
+var P={bg:"none",veil:55,btn:"color",hue:null,sat:0,blur:0};
 try{Object.assign(P,JSON.parse(get(KEY)||"{}"));}catch(e){}
 var image=get(IMG),lang="ru";
 if(P.bg==="photo"&&!image)P.bg="none";
@@ -68,6 +68,7 @@ var on=P.bg!=="none"&&(P.bg!=="photo"||image),layer=$("bglayer"),css=P.bg==="pho
 root.classList.toggle("hasbg",!!on);
 layer.style.backgroundImage=css;
 root.style.setProperty("--veil",P.veil+"%");
+blurUi();
 /* оформление (панели и поля) в цветах картинки */
 var st=document.body.style,dk=/\bdark/.test(document.body.className);
 if(on&&P.ui==="bg"){var uh=Math.round(P.bg==="photo"?P.hue:PRESETS[P.bg].hue),us=Math.round(100*(P.bg==="photo"?P.sat:PRESETS[P.bg].sat)*.5);
@@ -79,6 +80,7 @@ if(tint&&hue!=null)document.body.style.setProperty("--ac",accent(hue,sat,/\bdark
 else document.body.style.removeProperty("--ac");
 root.classList.toggle("picbtn",!!pic);
 if(pic)root.style.setProperty("--btnimg",css);else root.style.removeProperty("--btnimg");}
+function blurUi(){root.style.setProperty("--blur",(P.blur||0)+"px");root.classList.toggle("hasblur",P.bg!=="none"&&P.blur>0);}
 function save(){put(KEY,JSON.stringify(P));apply();sync(lang);}
 function say(k){if(window.toast)window.toast(TEXT[lang][k]);}
 
@@ -95,6 +97,10 @@ if(!$("lk_ui")){$("lk_more").insertAdjacentHTML("beforeend",'<div class="row"><s
 $("lk_ui").addEventListener("click",function(e){var b=e.target.closest("[data-v]");if(!b)return;P.ui=b.dataset.v;save();});}
 $("lk_ui_l").textContent=lang==="en"?"Design colors":"Цвета оформления";
 $("lk_ui").querySelectorAll("button").forEach(function(b){b.textContent=b.dataset.v==="theme"?(lang==="en"?"Theme":"Тема"):(lang==="en"?"Picture":"Картинка");b.classList.toggle("on",(P.ui==="bg")===(b.dataset.v==="bg"));});
+if(!$("lk_blur")){$("lk_veil").insertAdjacentHTML("afterend",'<div class="cs" id="lk_blur_l"></div><input type="range" id="lk_blur" min="0" max="24" step="1">');
+$("lk_blur").oninput=function(){P.blur=+this.value;blurUi();$("lk_blur_l").textContent=(lang==="en"?"Panel blur: ":"Размытие панелей: ")+P.blur;};
+$("lk_blur").onchange=function(){put(KEY,JSON.stringify(P));};}
+$("lk_blur").value=P.blur||0;$("lk_blur_l").textContent=(lang==="en"?"Panel blur: ":"Размытие панелей: ")+(P.blur||0);
 $("lk_veil").value=P.veil;$("lk_veil").setAttribute("aria-label",t.veil);
 $("lk_btn").querySelectorAll("button").forEach(function(b){b.textContent=t[b.dataset.v];b.classList.toggle("on",b.dataset.v===P.btn);b.setAttribute("aria-pressed",b.dataset.v===P.btn);});}
 

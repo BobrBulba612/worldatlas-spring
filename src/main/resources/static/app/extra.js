@@ -39,11 +39,12 @@ function clear(){box.innerHTML="";box.hidden=true;}
 input.addEventListener("input",function(){
 var q=input.value.trim(),my=++seq;clearTimeout(timer);if(q.length<2){clear();return;}
 timer=setTimeout(async function(){
-try{var p=P();p.set("q",q);var list=await (await fetch("/api/geo/search?"+p)).json();
+try{var p=P();p.set("q",q);var list=await (await fetch("/api/cities/search?"+p)).json();
+list=list.filter(function(x){return x.timezone;}).slice(0,8);
 if(my!==seq)return;box.innerHTML="";box.hidden=false;
 if(!list.length){var d=document.createElement("div");d.className="cs";d.textContent=tr("Ничего не найдено","Nothing found");box.appendChild(d);return;}
-list.forEach(function(x){var b=document.createElement("button"),s=document.createElement("small");b.type="button";b.textContent=x.name;
-s.textContent=[x.region,x.country].filter(Boolean).join(", ");b.appendChild(s);
+list.forEach(function(x){var b=document.createElement("button"),s=document.createElement("small");b.type="button";b.textContent=pick(x,"name");
+s.textContent=pick(x,"country")||"";b.appendChild(s);
 b.onclick=function(){clear();input.value="";onPick(x);};box.appendChild(b);});}catch(e){clear();}},300);});
 return clear;}
 function field(before,id){
@@ -51,11 +52,14 @@ var i=document.createElement("input"),b=document.createElement("div");
 i.className="inp";i.id=id;i.autocomplete="off";b.className="sug";b.hidden=true;
 before.parentNode.insertBefore(i,before);before.parentNode.insertBefore(b,before);return [i,b];}
 var pk=field($("pk_map"),"pk_q");
-var pkClear=suggest(pk[0],pk[1],function(x){pkFly(x.lat,x.lon,6);});
+var pkClear=suggest(pk[0],pk[1],async function(x){
+try{var p=P();p.set("key",x.key);var c=await (await fetch("/api/geo/coords?"+p)).json();
+var at=c.lat!=null?[c.lat,c.lon]:window.ZONES&&ZONES[x.timezone];
+if(at)pkFly(at[0],at[1],6);else toast(T("nf"));}catch(e){toast(T("err"));}});
 $("mt_q").insertAdjacentHTML("afterend",'<div class="sug" id="mt_sug" hidden></div>');
 var mtClear=suggest($("mt_q"),$("mt_sug"),function(x){
-var key="geo:"+x.lat+","+x.lon;
-M.extra=M.extra.filter(function(c){return c.key!==key;});M.extra.push({key:key,name:x.name,tz:x.timezone});
+var key=x.key;
+M.extra=M.extra.filter(function(c){return c.key!==key;});M.extra.push({key:key,name:pick(x,"name"),tz:x.timezone});
 if(M.cities.indexOf(key)<0){if(M.cities.length>=5){toast(T("mt_max"));return;}M.cities.push(key);}
 M.hour=null;renderMeet();});
 new MutationObserver(function(){if(!$("ov_pick").classList.contains("show")){pkClear();pk[0].value="";}}).observe($("ov_pick"),{attributes:true,attributeFilter:["class"]});
@@ -108,12 +112,34 @@ var baseGo=go;
 go=function(p){document.querySelectorAll(".page").forEach(function(el){el.classList.remove("off");});
 var r=baseGo.apply(this,arguments);clearTimeout(sleep);sleep=setTimeout(pages,450);return r;};
 
+/* ---------- свои часы работы, утра-вечера и ночи ---------- */
+var paint="";
+var KINDS=[["",""],["work","#2f9e60"],["free","#e2b33c"],["sleep","#6f7686"],["auto",""]];
+var NAMES={"":["Выбор часа","Pick hour"],work:["Работа","Work"],free:["Утро и вечер","Morning, evening"],sleep:["Ночь","Night"],auto:["Вернуть авто","Back to auto"]};
+$("mt_grid").insertAdjacentHTML("beforebegin",'<div class="mt-paint" id="mt_paint"></div>');
+function paintUi(){$("mt_paint").innerHTML=KINDS.map(function(k){
+return '<button type="button" data-k="'+k[0]+'"'+(paint===k[0]?' class="on"':"")+">"+(k[1]?'<i style="background:'+k[1]+'"></i>':"")+NAMES[k[0]][en()?1:0]+"</button>";}).join("");
+$("mt_legend").textContent=tr("Чтобы изменить часы, выберите цвет и нажимайте на квадратики. Изменения сохраняются для каждого города.","To change hours, choose a color and tap the squares. Changes are kept for each city.");}
+function keep(){put("wa_hours",JSON.stringify(HOURS));}
+$("mt_paint").onclick=function(e){var b=e.target.closest("[data-k]");if(!b)return;
+if(b.dataset.k==="auto"){M.cities.forEach(function(k){delete HOURS[k];});keep();paint="";renderMeet();}else paint=b.dataset.k;
+paintUi();};
+/* в режиме раскраски нажатие меняет цвет, а не выбранный час */
+$("mt_grid").addEventListener("click",function(e){var c=e.target.closest("[data-h]");if(!c||!paint)return;e.stopPropagation();
+var row=c.closest("[data-city]"),key=row&&row.dataset.city;if(!key)return;
+(HOURS[key]=HOURS[key]||{})[+c.dataset.local]=paint;keep();renderMeet();},true);
+var baseMeet=renderMeet;
+renderMeet=function(){baseMeet.apply(this,arguments);paintUi();};
+
+/* чтобы было видно, какая версия загрузилась */
+$("p3").insertAdjacentHTML("beforeend",'<div class="ver" id="ver"></div>');
+
 /* ---------- подписи ---------- */
 function labels(){
 $("l_map").textContent=tr("Карта на главной","Map on the home page");
 pk[0].placeholder=tr("Поиск места","Search for a place");
 $("mt_q").placeholder=tr("Добавить город","Add a city");
-saveUi();mapUi();}
+saveUi();mapUi();$("ver").textContent=tr("Версия 29","Version 29");}
 var baseLang=applyLang;
 applyLang=function(){var r=baseLang.apply(this,arguments);labels();return r;};
 labels();pages();renderHome();

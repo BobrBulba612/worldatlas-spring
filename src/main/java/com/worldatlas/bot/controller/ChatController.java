@@ -81,9 +81,9 @@ public class ChatController {
     private String nameOf(Long chatId) {
         User u = userService.getUser(chatId);
         if (u == null) return String.valueOf(chatId);
-        String name = u.getFirstName() == null ? "" : u.getFirstName();
-        if (u.getUsername() != null && !u.getUsername().isBlank()) name += " @" + u.getUsername();
-        return name.isBlank() ? String.valueOf(chatId) : name.trim();
+        if (u.getUsername() != null && !u.getUsername().isBlank()) return "@" + u.getUsername();
+        String name = u.getFirstName() == null ? "" : u.getFirstName().trim();
+        return name.isEmpty() ? String.valueOf(chatId) : name;
     }
 
     /** Список всех диалогов — только для owner и support. */

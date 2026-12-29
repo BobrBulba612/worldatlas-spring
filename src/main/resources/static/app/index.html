@@ -435,6 +435,21 @@ html.nomap #mc_show{display:none!important}
 #splash img{width:84px;height:84px;animation:spin360 1.4s linear infinite}
 #splash.out{opacity:0;pointer-events:none}
 @keyframes spin360{to{transform:rotate(360deg)}}
+/* регулируемое размытие панелей */
+html.hasblur :is(.nav,.sec,.em,.card,.inp,.btn.gy,.btn.dg,#list .em){-webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur))}
+html.hasblur :is(.sec,.em,.card,.inp,.btn.gy,.btn.dg,#list .em){background-color:color-mix(in srgb,var(--card) 55%,transparent)!important}
+.mt-cells i{background:#6f7686!important}.mt-cells i.work{background:#2f9e60!important}.mt-cells i.free{background:#e2b33c!important}
+.mt-paint{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.mt-paint button{display:flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:10px;background:none;color:var(--tx);font:inherit;font-size:13px;padding:6px 10px;cursor:pointer}
+.mt-paint button.on{border-color:var(--tx);background:color-mix(in srgb,var(--tx) 14%,transparent)}
+.mt-paint i{width:12px;height:12px;border-radius:3px}
+.atabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+@media(min-width:720px){.tiles{grid-template-columns:repeat(4,1fr)}}
+.tiles .card{margin:0}.tiles b{display:block;font-size:28px;font-variant-numeric:tabular-nums}
+.arow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd);cursor:pointer}
+.arow small{display:block;color:var(--hint)}
+.ver{text-align:center;color:var(--hint);font-size:12px;margin:18px 0}
 </style>
 <script src="zones.js?v=2"></script>
 <script src="map.js?v=28"></script>
@@ -1079,7 +1094,7 @@ if(r.ok){await loadState();E("ov_cus").classList.remove("show");toast(T("ok"));}
 function renderProfile(){
 var u=tg.initDataUnsafe&&tg.initDataUnsafe.user;
 E("pname").textContent=u?((u.first_name||"")+" "+(u.last_name||"")).trim():"User";
-E("pid").textContent=u?(u.username?"@"+u.username+", ":"")+"ID "+u.id:"";
+E("pid").textContent=u?(u.username?"@"+u.username:"ID "+u.id):"";
 E("pava").textContent=(E("pname").textContent||"?").charAt(0).toUpperCase();
 E("phome").textContent=S.homeCity?S.homeCity.name:T("notset");
 renderReminder();}
@@ -1247,7 +1262,8 @@ list=list.concat(favCities(),(S.customCities||[]).map(function(c){return {key:"c
 var used={};return list.filter(function(c){if(used[c.key])return false;used[c.key]=1;return true;});}
 function meetDate(){var d=wall(meetBase(),new Date());return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+M.day);}
 function meetInstant(h){var g=meetDate()+h*3600000,tz=meetBase(),t=g-(wall(tz,new Date(g))-g);return new Date(g-(wall(tz,new Date(t))-t));}
-function meetKind(d){var h=d.getUTCHours();return h>=9&&h<18?"work":(h>=7&&h<23?"free":"sleep");}
+function meetKind(d,key){var h=d.getUTCHours(),own=HOURS[key]&&HOURS[key][h];if(own)return own;return h>=9&&h<18?"work":(h>=7&&h<23?"free":"sleep");}
+var HOURS={};try{HOURS=JSON.parse(localStorage.getItem("wa_hours"))||{};}catch(e){}
 function dayName(d,opts){return d.toLocaleDateString(S.lang==="en"?"en-GB":"ru-RU",Object.assign({timeZone:"UTC"},opts));}
 function renderMeet(){
 var pool=meetPool(),sel=pool.filter(function(c){return M.cities.indexOf(c.key)>=0;});
@@ -1260,7 +1276,7 @@ var enough=sel.length>=2;
 ["mt_h","mt_share","mt_copy","mt_legend"].forEach(function(id){E(id).style.display=enough?"":"none";});
 if(!enough){E("mt_best").textContent=T("mt_two");E("mt_grid").innerHTML="";E("mt_sum").textContent="";return;}
 var hours=[],best=[],top=-1e9;
-for(var h=0;h<24;h++){var inst=meetInstant(h),kinds=sel.map(function(c){return meetKind(wall(c.tz,inst));});
+for(var h=0;h<24;h++){var inst=meetInstant(h),kinds=sel.map(function(c){return meetKind(wall(c.tz,inst),c.key);});
 var score=kinds.reduce(function(a,k){return a+(k==="work"?3:(k==="free"?1:-6));},0);
 hours.push({inst:inst,kinds:kinds,all:kinds.every(function(k){return k==="work";})});
 if(score>top){top=score;best=[h];}else if(score===top)best.push(h);}
@@ -1271,8 +1287,8 @@ var spans=[];show.forEach(function(h){var last=spans[spans.length-1];if(last&&la
 var span=spans.map(function(p){return fmt(two(p[0])+":00")+"–"+fmt(two(p[1]%24)+":00");}).join(", ");
 E("mt_best").textContent=T(all.length?"mt_all":"mt_near")+": "+span+" "+T("mt_yours");
 E("mt_grid").innerHTML=sel.map(function(c,n){var at=wall(c.tz,hours[M.hour].inst);
-return '<div class="mt-row"><div class="mt-name"><span>'+esc(c.name)+"</span><b>"+dayName(at,{weekday:"short"})+" "+hm(at)+'</b></div><div class="mt-cells" aria-hidden="true">'+
-hours.map(function(x,h){return '<i class="'+x.kinds[n]+(h===M.hour?" sel":"")+'" data-h="'+h+'"></i>';}).join("")+"</div></div>";}).join("");
+return '<div class="mt-row" data-city="'+esc(c.key)+'"><div class="mt-name"><span>'+esc(c.name)+"</span><b>"+dayName(at,{weekday:"short"})+" "+hm(at)+'</b></div><div class="mt-cells" aria-hidden="true">'+
+hours.map(function(x,h){return '<i class="'+x.kinds[n]+(h===M.hour?" sel":"")+'" data-h="'+h+'" data-local="'+wall(c.tz,meetInstant(h)).getUTCHours()+'"></i>';}).join("")+"</div></div>";}).join("");
 E("mt_h").value=M.hour;
 E("mt_sum").textContent=meetText(sel,hours[M.hour].inst);}
 function meetText(sel,inst){
@@ -1445,41 +1461,6 @@ ov.addEventListener("click",function(e){if(e.target===ov)ov.classList.remove("sh
 E("adm_mo").innerHTML=html;ov.classList.add("show");}
 function admClose(){var o=E("ov_adm");if(o)o.classList.remove("show");}
 
-async function openUser(chatId,name,role,banned){
-var r=await GET("/api/admin/roles");
-if(!r.ok){toast(T("noacc"));return;}
-var opts="";for(var i=0;i<r.roles.length;i++){
-opts+='<option value="'+r.roles[i]+'"'+(r.roles[i]===role?" selected":"")+'>'+r.roles[i]+"</option>";}
-var h='<div class="ct">'+esc(name)+'</div><div class="cs">ID: '+chatId+'</div>'
-+'<label class="lbl" style="margin-top:12px">'+T("rank")+'</label>'
-+'<select class="inp" id="au_role">'+opts+'</select>'
-+'<button class="btn w" id="au_save">'+T("save")+'</button>'
-+'<button class="btn w '+(banned?"gy":"dg")+'" id="au_ban" style="margin-top:8px">'+(banned?T("unban"):T("ban"))+'</button>'
-+'<button class="btn w gy" id="au_close" style="margin-top:8px">'+T("close")+'</button>';
-admModal(h);
-E("au_close").onclick=admClose;
-E("au_save").onclick=async function(){
-var nr=E("au_role").value;
-var res=await POST("/api/admin/role",{chatId:chatId,role:nr});
-toast(res.ok?T("ok"):(res.error||T("fail")));
-if(res.ok){admClose();renderAdmin();}};
-E("au_ban").onclick=async function(){
-var res=await POST("/api/admin/ban",{chatId:chatId,banned:!banned});
-toast(res.ok?T("ok"):(res.error||T("fail")));
-if(res.ok){admClose();renderAdmin();}};}
-
-async function openReply(id,text){
-var h='<div class="ct">'+T("sup_reply")+'</div><div class="cs">'+esc(text)+'</div>'
-+'<textarea class="inp" id="ar_text" rows="4" style="margin-top:12px"></textarea>'
-+'<button class="btn w" id="ar_send">'+T("sup_send")+'</button>'
-+'<button class="btn w gy" id="ar_close" style="margin-top:8px">'+T("close")+'</button>';
-admModal(h);
-E("ar_close").onclick=admClose;
-E("ar_send").onclick=async function(){
-var t=E("ar_text").value.trim();if(!t){toast(T("fill"));return;}
-var res=await POST("/api/admin/support/reply",{id:id,text:t});
-toast(res.ok?T("ok"):T("fail"));if(res.ok){admClose();renderAdmin();}};}
-
 function chart(series){
 if(!series||!series.length)return '<div class="em">'+T("nodata")+'</div>';
 var W=560,H=260,pl=44,pr=70,pt=16,pb=54;
@@ -1509,37 +1490,6 @@ return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;color:var(-
 +'<text x="'+(W-pr+6)+'" y="'+(Y(series[series.length-1].uniq)+4)+'" font-size="10" fill="#e8703a">'+T("uniq")+'</text>'
 +'</svg>';}
 
-async function renderAdmin(){
-var el=E("admbox"),role=S.role||"USER";
-if(rk(role)<1){el.innerHTML='<div class="em">'+T("noacc")+"</div>";return;}
-var h='<div class="card"><div class="ct">'+T("rank")+'<span class="bd '+role.toLowerCase()+'">'+role+"</span></div></div>";
-h+='<div class="sec">'+T("stats")+'</div><div class="card" id="a_st">'+T("load")+"</div>";
-h+='<div class="sec">'+T("chart")+'</div><div class="card" id="a_ch">'+T("load")+"</div>";
-if(rk(role)>=2)h+='<div class="sec">'+T("s_sup")+'</div><div class="card" id="a_su">'+T("load")+"</div>";
-if(rk(role)>=3)h+='<div class="sec">'+T("users")+'</div><div class="card" id="a_us">'+T("load")+"</div>";
-el.innerHTML=h;
-try{var d=await GET("/api/admin/stats");
-E("a_st").innerHTML=d.ok?('<div class="st"><span>'+T("tot")+"</span><b>"+d.total+'</b></div><div class="st"><span>'+T("wh")+"</span><b>"+d.withHome+'</b></div><div class="st"><span>'+T("ban")+"</span><b>"+d.banned+"</b></div>"):T("noacc");}catch(e){E("a_st").textContent=T("err");}
-try{var c=await GET("/api/admin/stats/daily?days=60");
-E("a_ch").innerHTML=c.ok?chart(c.series):T("noacc");}catch(e){E("a_ch").textContent=T("err");}
-if(rk(role)>=2){try{var s=await GET("/api/admin/support");
-if(s.ok&&s.messages.length){
-var sh="";for(var i=0;i<s.messages.length;i++){var m=s.messages[i];
-sh+='<div class="msg" data-rep="'+m.id+'" data-txt="'+encodeURIComponent(m.text||"")+'" style="cursor:pointer">#'+m.id+" "+esc(m.text)+(m.answered?' <span class="bd moderator">OK</span>':"")+"</div>";}
-E("a_su").innerHTML=sh;
-E("a_su").onclick=function(e){var t=e.target.closest("[data-rep]");
-if(t)openReply(+t.dataset.rep,decodeURIComponent(t.dataset.txt));};
-}else E("a_su").innerHTML=T("sup_nomsg");}catch(e){E("a_su").textContent=T("err");}}
-if(rk(role)>=3){try{var u=await GET("/api/admin/users");
-if(u.ok){var uh="";for(var n=0;n<u.users.length;n++){var x=u.users[n];
-var nm=x.username?"@"+x.username:(x.firstName||String(x.chatId));
-uh+='<div class="st" data-uid="'+x.chatId+'" data-uname="'+encodeURIComponent(nm)+'" data-urole="'+x.role+'" data-uban="'+(x.banned?1:0)+'" style="cursor:pointer"><span>'+esc(nm)+(x.banned?' \ud83d\udeab':"")+'</span><span class="bd '+(x.role||"user").toLowerCase()+'">'+x.role+"</span></div>";}
-E("a_us").innerHTML=uh;
-E("a_us").onclick=function(e){var t=e.target.closest("[data-uid]");
-if(t)openUser(+t.dataset.uid,decodeURIComponent(t.dataset.uname),t.dataset.urole,t.dataset.uban==="1");};
-}else E("a_us").innerHTML=T("noacc");}catch(e){E("a_us").textContent=T("err");}}}
-
-
 var SWC={light:"#ffffff",dark:"#1c1c1e",red:"#e53935",orange:"#ef6c00",yellow:"#f9a825",green:"#2e7d32",blue:"#1565c0",indigo:"#3949ab",violet:"#8e24aa"};
 var HUES=[["neutral",""],["red","red"],["orange","orange"],["yellow","yellow"],["green","green"],["blue","blue"],["indigo","indigo"],["violet","violet"]];
 function hueOf(t){if(t==="light"||t==="dark")return "neutral";return t.replace(/^dark/,"");}
@@ -1565,8 +1515,9 @@ E("b_theme").textContent=themeName();admClose();};};
 
 
 </script>
-<script src="look.js?v=3"></script>
-<script src="extra.js?v=1"></script>
+<script src="look.js?v=4"></script>
+<script src="extra.js?v=2"></script>
+<script src="admin.js?v=1"></script>
 
 </body>
 </html>

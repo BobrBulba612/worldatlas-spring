@@ -52,16 +52,23 @@ public class AdminController {
         out.put("withHome", withHome);
         out.put("banned", banned);
         out.put("role", u.getRole().name());
+        out.put("unanswered", supportService.getUnanswered().size());
         return out;
     }
 
     @GetMapping("/users")
     public Map<String, Object> users(@RequestParam(required=false) String initData,
-                                     @RequestParam(required=false) String devChatId) {
+                                     @RequestParam(required=false) String devChatId,
+                                     @RequestParam(defaultValue="") String q) {
         Map<String, Object> out = new HashMap<>();
         User u = auth(initData, devChatId);
         if (u == null || rank(u.getRole().name()) < 3) { out.put("ok", false); return out; }
-        List<User> list = em.createQuery("SELECT x FROM User x ORDER BY x.chatId DESC", User.class).setMaxResults(50).getResultList();
+        String find = q.trim().replace("@", "").toLowerCase();
+        List<User> list = find.isEmpty()
+            ? em.createQuery("SELECT x FROM User x ORDER BY x.chatId DESC", User.class).setMaxResults(100).getResultList()
+            : em.createQuery("SELECT x FROM User x WHERE LOWER(x.username) LIKE :q OR LOWER(x.firstName) LIKE :q "
+                    + "OR CAST(x.chatId AS string) LIKE :q ORDER BY x.chatId DESC", User.class)
+                .setParameter("q", "%" + find + "%").setMaxResults(100).getResultList();
         List<Map<String, Object>> arr = new ArrayList<>();
         for (User x : list) {
             Map<String, Object> m = new HashMap<>();
@@ -90,6 +97,10 @@ public class AdminController {
             com.worldatlas.bot.entity.SupportMessage m = (com.worldatlas.bot.entity.SupportMessage) o;
             Map<String, Object> mm = new HashMap<>();
             mm.put("id", m.getId());
+            User author = userService.getUser(m.getChatId());
+            mm.put("chatId", m.getChatId());
+            mm.put("username", author != null ? author.getUsername() : null);
+            mm.put("firstName", author != null ? author.getFirstName() : null);
             mm.put("text", m.getText());
             mm.put("answered", m.isAnswered());
             mm.put("date", String.valueOf(m.getCreatedAt()));

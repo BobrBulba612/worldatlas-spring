@@ -192,32 +192,28 @@ public class GeoService {
         }
     }
     
-    /** Подсказки мест по началу названия: Open-Meteo, без ключа, сразу с координатами и поясом. */
-    @Cacheable(value = "geoSearch", key = "'sug:' + #query.toLowerCase() + ':' + #lang", unless = "#result.isEmpty()")
-    public List<Map<String, Object>> suggest(String query, String lang) {
-        List<Map<String, Object>> out = new ArrayList<>();
+    /** Координаты города для выбора дома на карте: в таблице городов их нет. */
+    @Cacheable(value = "geoSearch", key = "'xy:' + #name.toLowerCase()", unless = "#result.isEmpty()")
+    public Map<String, Object> coords(String name) {
+        if (apiKey == null || apiKey.isEmpty()) return Map.of();
         try {
             HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create("https://geocoding-api.open-meteo.com/v1/search?count=8&format=json&language="
-                    + ("en".equals(lang) ? "en" : "ru") + "&name=" + URLEncoder.encode(query, StandardCharsets.UTF_8)))
+                .uri(URI.create("https://api.openweathermap.org/geo/1.0/direct?limit=1&q="
+                    + URLEncoder.encode(name, StandardCharsets.UTF_8) + "&appid=" + apiKey))
                 .timeout(Duration.ofSeconds(4))
                 .GET().build();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() != 200) return out;
-            for (com.fasterxml.jackson.databind.JsonNode p :
-                    new com.fasterxml.jackson.databind.ObjectMapper().readTree(response.body()).path("results")) {
-                String name = p.path("name").asText("");
-                String zone = p.path("timezone").asText("");
-                if (name.isEmpty() || zone.isEmpty()) continue;
-                out.add(Map.of("name", name, "region", p.path("admin1").asText(""), "country", p.path("country").asText(""),
-                    "lat", p.path("latitude").asDouble(), "lon", p.path("longitude").asDouble(), "timezone", zone));
-            }
+            if (response.statusCode() != 200) return Map.of();
+            com.fasterxml.jackson.databind.JsonNode p =
+                new com.fasterxml.jackson.databind.ObjectMapper().readTree(response.body()).path(0);
+            if (!p.has("lat") || !p.has("lon")) return Map.of();
+            return Map.of("lat", p.path("lat").asDouble(), "lon", p.path("lon").asDouble());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (Exception e) {
-            log.warn("Place suggestions failed: {}", e.getClass().getSimpleName());
+            log.warn("Coordinates lookup failed: {}", e.getClass().getSimpleName());
         }
-        return out;
+        return Map.of();
     }
 
     public boolean isApiAvailable() {
