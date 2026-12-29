@@ -30,7 +30,7 @@ public class KeepAliveScheduler {
         }
         try {
             HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(appUrl + "/actuator/health"))
+                .uri(URI.create(appUrl + "/health"))
                 .timeout(Duration.ofSeconds(10))
                 .GET()
                 .build();

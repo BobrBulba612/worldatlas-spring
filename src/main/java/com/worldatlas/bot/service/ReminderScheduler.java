@@ -63,7 +63,8 @@ public class ReminderScheduler {
         
         for (Reminder reminder : reminders) {
             try {
-                ZoneId zone = zones.get(reminder.getCityName());
+                ZoneId zone = reminder.getTimeZone() != null
+                    ? ZoneId.of(reminder.getTimeZone()) : zones.get(reminder.getCityName());
                 if (zone == null) {
                     City city = cityService.findCity(reminder.getCityName());
                     if (city == null) {

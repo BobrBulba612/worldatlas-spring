@@ -64,7 +64,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     private final com.worldatlas.bot.repository.CommandUsageRepository commandUsageRepository;
     private final com.worldatlas.bot.service.ErrorNotifier errorNotifier;
     private final com.worldatlas.bot.service.FeatureFlagService featureFlagService;
-    private final CustomCityService customCityService;
+    final CustomCityService customCityService;
     private final String botUsername;
     final String botToken;
 
@@ -675,7 +675,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             int hours = Integer.parseInt(timeParts[0]);
             int minutes = Integer.parseInt(timeParts[1]);
 
-            java.time.ZonedDateTime timeInCity1 = java.time.ZonedDateTime.of(java.time.LocalDate.now(), java.time.LocalTime.of(hours, minutes), zone1);
+            java.time.ZonedDateTime timeInCity1 = java.time.ZonedDateTime.of(java.time.LocalDate.now(zone1), java.time.LocalTime.of(hours, minutes), zone1);
             java.time.ZonedDateTime timeInCity2 = timeInCity1.withZoneSameInstant(zone2);
 
             String timePattern = "12".equals(user.getTimeFormat()) ? "hh:mm a" : "HH:mm";
@@ -778,6 +778,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                     if (favs != null && !favs.isEmpty()) {
                         sb.append("en".equals(lang) ? "⭐ <b>Your Favorites:</b>\n\n" : "⭐ <b>Ваше избранное:</b>\n\n");
                         for (String cityName : favs) {
+                            // свои города показаны ниже отдельным списком
+                            if (customCities.stream().anyMatch(cc -> cc.getName().equalsIgnoreCase(cityName))) continue;
                             City city = cityService.findCity(cityName);
                             if (city != null) {
                                 String displayName = cityService.getCityNameLocalized(city, lang);
@@ -986,8 +988,10 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
 
                 int count = 0;
                 for (String city : favorites) {
-                    if (cityService.findCity(city) != null) {
-                        userService.addFavorite(chatId, city);
+                    if (userService.getFavorites(chatId).size() >= 50) break;
+                    City found = city == null || city.length() > 100 ? null : cityService.findCity(city);
+                    if (found != null) {
+                        userService.addFavorite(chatId, found.getName());
                         count++;
                     }
                 }
@@ -1236,6 +1240,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
 
                     customCity.setTimezone(newTz);
                     customCityService.updateCustomCity(customCity);
+                    reminderService.retarget(chatId, cityName, customCity.getName(),
+                        com.worldatlas.bot.service.TimeZones.parse(newTz).getId());
                     String displayName = customCity.getName().substring(0, 1).toUpperCase() + customCity.getName().substring(1);
                     sendMsg(chatId, "en".equals(lang) ?
                         "✅ Timezone for <b>" + displayName + "</b> updated to UTC" + newTz :
@@ -1310,6 +1316,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                     }
                     customCity.setName(newName);
                     customCityService.updateCustomCity(customCity);
+                    reminderService.retarget(chatId, oldName, newName,
+                        com.worldatlas.bot.service.TimeZones.parse(customCity.getTimezone()).getId());
                     String displayName = newName.substring(0, 1).toUpperCase() + newName.substring(1);
                     sendMsg(chatId, "en".equals(lang) ?
                         "✅ City renamed from <b>" + oldName + "</b> to <b>" + displayName + "</b>" :

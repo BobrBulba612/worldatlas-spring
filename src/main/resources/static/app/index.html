@@ -299,8 +299,22 @@ html.simple .full{display:none!important}
 .pkpin circle{fill:#fff}
 .pkzoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
 .pkzoom button{width:38px;height:38px;border:none;border-radius:10px;background:rgba(9,18,40,.82);color:#fff;font:inherit;font-size:22px;cursor:pointer}
+/* шар */
+#wm_globe{display:none}
+.wm.globe{background:#0a1836}
+.wm.globe>svg{display:none}
+.hero .wm.globe{aspect-ratio:1/1;max-height:66vh}
+.wm.globe #wm_globe{display:block;position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none;cursor:grab}
+@media(min-width:720px){.hero .wm.globe{aspect-ratio:auto;height:460px;max-height:none}}
+#wm_mode{position:absolute;left:8px;top:8px;width:36px;height:36px;border:none;border-radius:10px;background:rgba(9,18,40,.82);font-size:18px;cursor:pointer;z-index:2}
+.wm.nolabels .pin span{display:none}
+.wm.notimes .pin b{display:none}
+.scrub.off{display:none}
+#ov_adv .card{margin-bottom:8px}
+#ov_adv .card .btn{background:transparent;color:var(--ac);border-color:var(--bd)}
+button.tg{border:none;padding:0;display:block}
 </style>
-<script src="zones.js"></script>
+<script src="zones.js?v=2"></script>
 </head>
 <body class="light">
 <div id="viewport"><div id="track">
@@ -309,7 +323,7 @@ html.simple .full{display:none!important}
 <div class="brand mhead"><img src="planet.png" alt="" width="35" height="35"><span>WorldTimeMap</span></div>
 <div class="hero full"><div class="wmwrap" id="wmwrap"><div class="wm" id="wm">
 <svg viewBox="0 7 360 141" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="360" height="180" fill="#12639f"/><image href="land.svg" x="0" y="0" width="360" height="180" preserveAspectRatio="none"/><defs><filter id="soft" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="3"/></filter></defs><path id="wm_night" fill="rgba(5,12,34,.62)" filter="url(#soft)"/></svg>
-<i class="sun" id="wm_sun"></i><div id="wm_pins"></div></div></div>
+<canvas id="wm_globe" tabindex="0"></canvas><i class="sun" id="wm_sun"></i><div id="wm_pins"></div><button type="button" id="wm_mode"></button></div></div>
 <div class="clock"><div class="now" id="ck_time">--:--</div><div><div class="ct" id="ck_place"></div><div class="cs" id="ck_date"></div></div></div>
 <div class="scrub" id="scrub"><input type="range" id="sh" min="0" max="1440" step="15" value="0"><div class="scrub-row"><span id="sh_text"></span><button id="sh_now" type="button" hidden></button></div></div></div>
 <button class="btn w gy full" id="b_meet" type="button"></button>
@@ -342,16 +356,9 @@ html.simple .full{display:none!important}
 <div class="card">
 <div class="row"><span id="l_lang"></span><div class="seg" id="b_lang"><button data-v="ru">Русский</button><button data-v="en">English</button></div></div>
 <div class="row"><span id="l_fmt"></span><div class="seg" id="b_fmt"><button data-v="24">24h</button><button data-v="12">12h</button></div></div>
-<div class="row"><span id="l_theme"></span><button class="btn sm" id="b_theme"></button></div>
 <div class="row"><div><span id="l_sm"></span><div class="cs" id="sm_hint"></div></div><div class="tg" id="t_simpleMode"></div></div>
 </div>
-<div class="sec full" id="s_card"></div>
-<div class="card full">
-<div class="row"><span id="l_hc"></span><div class="tg" id="t_showHomeComparison"></div></div>
-<div class="row"><span id="l_wt"></span><div class="tg" id="t_showWeather"></div></div>
-<div class="row"><span id="l_sr"></span><div class="tg" id="t_showSunriseSunset"></div></div>
-<div class="row"><span id="l_lm"></span><div class="tg" id="t_showLandmark"></div></div>
-</div>
+<button class="btn w gy" id="b_adv" type="button"></button>
 <div class="sec full" id="s_home2"></div>
 <div class="card tap full" id="homecard2"><div class="ct" id="phome2">-</div><div class="cs" id="hhint2"></div></div>
 <div class="sec full" id="s_cus2"></div>
@@ -408,6 +415,36 @@ html.simple .full{display:none!important}
 <button class="btn w" id="mh_save"></button>
 <button class="btn w dg" id="mh_del" style="margin-top:8px"></button>
 <button class="btn w gy" id="mh_close" style="margin-top:8px"></button>
+</div></div>
+
+<div class="ov" id="ov_adv"><div class="mo" role="dialog" aria-labelledby="adv_title">
+<div class="ct" id="adv_title"></div>
+<div class="sec" id="adv_map"></div>
+<div class="card">
+<div class="row"><span id="l_view"></span><div class="seg" id="b_view"><button data-v="flat" id="v_flat"></button><button data-v="globe" id="v_globe"></button></div></div>
+<div class="row"><span id="l_m_home"></span><button type="button" class="tg" id="m_home" role="switch"></button></div>
+<div class="row"><span id="l_m_fav"></span><button type="button" class="tg" id="m_fav" role="switch"></button></div>
+<div class="row"><span id="l_m_world"></span><button type="button" class="tg" id="m_world" role="switch"></button></div>
+<div class="row"><span id="l_m_names"></span><button type="button" class="tg" id="m_names" role="switch"></button></div>
+<div class="row"><span id="l_m_times"></span><button type="button" class="tg" id="m_times" role="switch"></button></div>
+<div class="row"><span id="l_m_night"></span><button type="button" class="tg" id="m_night" role="switch"></button></div>
+<div class="row"><span id="l_m_sun"></span><button type="button" class="tg" id="m_sun" role="switch"></button></div>
+<div class="row"><span id="l_m_scrub"></span><button type="button" class="tg" id="m_scrub" role="switch"></button></div>
+<div class="row"><span id="l_m_spin"></span><button type="button" class="tg" id="m_spin" role="switch"></button></div>
+</div>
+<div class="cs" id="adv_hint"></div>
+<div class="sec" id="adv_look"></div>
+<div class="card">
+<div class="row"><span id="l_theme"></span><button class="btn sm" id="b_theme"></button></div>
+</div>
+<div class="sec full" id="s_card"></div>
+<div class="card full">
+<div class="row"><span id="l_hc"></span><div class="tg" id="t_showHomeComparison"></div></div>
+<div class="row"><span id="l_wt"></span><div class="tg" id="t_showWeather"></div></div>
+<div class="row"><span id="l_sr"></span><div class="tg" id="t_showSunriseSunset"></div></div>
+<div class="row"><span id="l_lm"></span><div class="tg" id="t_showLandmark"></div></div>
+</div>
+<button class="btn w gy" id="adv_close" type="button" style="margin-top:8px"></button>
 </div></div>
 
 <div class="ov" id="ov_pick"><div class="mo" role="dialog" aria-labelledby="pk_title">
@@ -513,6 +550,8 @@ ok:"\u2705 Done",fail:"\u274c Failed",fill:"Fill the fields",fromhome:"from home
 Object.assign(L.ru,{rem_set:"Добавить напоминание",meet:"Подобрать время встречи",mt_hint:"Выберите от 2 до 5 городов и день",mt_q:"Добавить другой город",mt_two:"Выберите хотя бы два города",mt_all:"У всех рабочее время",mt_near:"Общих рабочих часов нет, удобнее всего",mt_yours:"по вашему времени",mt_legend:"Зелёный — 9–18, жёлтый — утро и вечер, серый — ночь. Нажмите на час, чтобы выбрать.",mt_word:"Встреча",mt_share:"Отправить в Telegram",mt_copy:"Скопировать",mt_max:"Не больше 5 городов",copied:"Скопировано",mr4:"Дни",noday:"Выберите хотя бы один день",remlimit:"Уже 10 напоминаний, удалите лишнее",sm:"Простой режим",sm_hint:"Только поиск городов",accept:"Принимаю",s_rem:"Напоминалки"});
 Object.assign(L.ru,{pk_open:"Выбрать на карте",pk_title:"Где ваш дом?",pk_hint:"Двигайте карту под меткой или коснитесь нужного места. Приближение — щипком или кнопками.",pk_ok:"Поставить здесь",pk_zone:"Пояс в этой точке",pk_use:"подставить",pk_fail:"Точка выбрана, но название и пояс определить не удалось: впишите их сами"});
 Object.assign(L.en,{pk_open:"Pick on the map",pk_title:"Where is your home?",pk_hint:"Drag the map under the pin or tap a place. Zoom with two fingers or the buttons.",pk_ok:"Set here",pk_zone:"Timezone here",pk_use:"use it",pk_fail:"Point selected, but the name and timezone are unknown: type them yourself"});
+Object.assign(L.ru,{adv_title:"Расширенные настройки",adv_map:"Карта",adv_look:"Оформление",adv_hint:"Настройки карты сохраняются на этом устройстве.",l_view:"Вид карты",v_flat:"Плоская",v_globe:"Шар",m_home:"Метка дома",m_fav:"Избранные города",m_world:"Города мира",m_names:"Подписи городов",m_times:"Время в подписях",m_night:"День и ночь",m_sun:"Солнце",m_scrub:"Ползунок времени",m_spin:"Вращать шар"});
+Object.assign(L.en,{adv_title:"Advanced settings",adv_map:"Map",adv_look:"Appearance",adv_hint:"Map settings are saved on this device.",l_view:"Map view",v_flat:"Flat",v_globe:"Globe",m_home:"Home pin",m_fav:"Favorite cities",m_world:"World cities",m_names:"City labels",m_times:"Time in labels",m_night:"Day and night",m_sun:"Sun",m_scrub:"Time slider",m_spin:"Spin the globe"});
 Object.assign(L.en,{rem_set:"Add a reminder",meet:"Find a meeting time",mt_hint:"Pick 2 to 5 cities and a day",mt_q:"Add another city",mt_two:"Pick at least two cities",mt_all:"Working hours for everyone",mt_near:"No shared working hours, the best is",mt_yours:"your time",mt_legend:"Green is 9–18, yellow is morning and evening, grey is night. Tap an hour to choose it.",mt_word:"Meeting",mt_share:"Send in Telegram",mt_copy:"Copy",mt_max:"Up to 5 cities",copied:"Copied",mr4:"Days",noday:"Pick at least one day",remlimit:"You have 10 reminders, delete one first",sm:"Simple mode",sm_hint:"City search only",accept:"I accept",s_rem:"Reminders"});
 function T(k){var l=S.lang||"ru";return String((L[l]&&L[l][k])||L.ru[k]||k).replace(/^(?:\p{Extended_Pictographic}|\uFE0F|\u200D)+\s*/u,"");}
 function E(id){return document.getElementById(id);}
@@ -555,7 +594,7 @@ E("b_theme").textContent=themeName();
 E("hhint").textContent=T("tapset");E("hhint2").textContent=T("tapset");
 E("mc_close").textContent=T("close");E("mc_home").textContent=T("sethome");
 E("mh_title").textContent=T("mh_t");E("mh_l1").textContent=T("mh1");E("mh_l2").textContent=T("mh2");
-E("mh_map").textContent="\ud83d\uddfa "+T("pk_open");pickLabels();E("mh_save").textContent=T("save");E("mh_del").textContent=T("del");E("mh_close").textContent=T("close");
+if(typeof MAP_KEYS!=="undefined")syncAdv();E("mh_map").textContent="\ud83d\uddfa "+T("pk_open");pickLabels();E("mh_save").textContent=T("save");E("mh_del").textContent=T("del");E("mh_close").textContent=T("close");
 E("mcu_title").textContent=T("mcu_t");E("mcu_l1").textContent=T("mh1");E("mcu_l2").textContent=T("mh2");
 E("mcu_save").textContent=T("save");E("mcu_close").textContent=T("close");
 E("mr_title").textContent=T("mr_t");E("mr_l1").textContent=T("mr1");E("mr_l2").textContent=T("mr2");E("mr_l3").textContent=T("mr3");
@@ -588,7 +627,7 @@ pending++;chain=chain.then(function(){return POST("/api/settings",o);}).catch(fu
 
 var ORDER=[0,1,2,3,5,4];
 function step(d){var i=ORDER.indexOf(page)+d;if(S.simpleMode&&ORDER[i]===1)i+=d;var n=ORDER[i];if(n!==undefined)go(n);}
-function go(p){if(p===4&&rk(S.role)<1)return;page=p;E("track").style.transform="translateX(-"+(ORDER.indexOf(p)*100/6)+"%)";
+function go(p){if(p===4&&rk(S.role)<1)return;page=p;if(p===0&&typeof MAP_KEYS!=="undefined")setTimeout(drawMap,0);E("track").style.transform="translateX(-"+(ORDER.indexOf(p)*100/6)+"%)";
 document.querySelectorAll(".ni").forEach(function(n){n.classList.toggle("on",+n.dataset.p===p);});
 if(p===1){renderFavs();renderCustom();}
 if(p===2)renderProfile();
@@ -687,35 +726,131 @@ var dec=Math.asin(Math.sin(e)*Math.sin(l))/R,ra=Math.atan2(Math.cos(e)*Math.sin(
 var lon=ra-(280.46061837+360.98564736629*n);lon=((lon+180)%360+360)%360-180;
 return [dec,lon];}
 function mapY(lat){return Math.max(2,Math.min(98,(90-lat-7)/141*100));}
-function drawMap(){
-var now=shifted(),R=Math.PI/180,s=sunPoint(now),dec=Math.abs(s[0])<0.1?0.1:s[0],d="";
-for(var lon=-198;lon<=198;lon+=3){var lat=Math.atan(-Math.cos((lon-s[1])*R)/Math.tan(dec*R))/R;d+=(d?"L":"M")+(lon+180)+" "+(90-lat).toFixed(1);}
-E("wm_night").setAttribute("d",d+(dec>0?"L378 200L-18 200Z":"L378 -20L-18 -20Z"));
-scrubText(now);
-var sun=E("wm_sun");sun.style.left=((s[1]+180)/3.6)+"%";sun.style.top=mapY(s[0])+"%";
-var home=S.homeCity,en=S.lang==="en",t=home?wall(home.timezone,now):new Date(now.getTime()-now.getTimezoneOffset()*60000);
-E("ck_time").textContent=hm(t);
-E("ck_place").textContent=home?home.name:(en?"Your time":"Ваше время");
-E("ck_date").textContent=t.toLocaleDateString(en?"en-GB":"ru-RU",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"});
-var list=favCities().concat(worldCities()),used={},h="";
-var hz=home&&window.ZONES&&(ZONES[home.timezone]?home.timezone:homeZones[home.key]);
-var spot=home&&home.lat!=null?[home.lat,home.lon]:null;
-if(spot||(hz&&ZONES[hz]))list=[{key:home.key,name:home.name,tz:home.timezone,at:hz,spot:spot,home:true}].concat(list);
-list.forEach(function(c){if(home&&c.key===home.key)c.home=true;});
-list.forEach(function(c){var at=c.spot?"home":c.at||c.tz,z=c.spot||(window.ZONES&&ZONES[at]);if(!z||used[at])return;used[at]=1;
-h+='<button class="pin'+(c.home?" home":"")+'" style="left:'+(z[1]+180)/3.6+"%;top:"+mapY(z[0])+'%" data-key="'+esc(c.key)+'"><span>'+esc(c.name)+" <b>"+hm(wall(c.tz,now))+"</b></span></button>";});
+/* что и как показывать на карте: хранится на этом устройстве */
+var MP={view:"flat",m_home:true,m_fav:true,m_world:true,m_names:true,m_times:true,m_night:true,m_sun:true,m_scrub:true,m_spin:false};
+try{Object.assign(MP,JSON.parse(localStorage.getItem("wa_map")||"{}"));}catch(e){}
+function saveMap(){try{localStorage.setItem("wa_map",JSON.stringify(MP));}catch(e){}}
+
+/* ---------- шар: суша из land.svg натягивается на сферу по точкам ---------- */
+var GL={lon:0,lat:25,mask:null,loading:false,failed:false,centered:false,size:"",tilt:null,t:null,R:1,cx:0,cy:0,drag:null};
+function loadLand(){
+if(GL.mask||GL.loading||GL.failed)return;GL.loading=true;
+fetch("land.svg").then(function(r){return r.text();}).then(function(svg){
+var c=document.createElement("canvas");c.width=1440;c.height=720;var g=c.getContext("2d");
+g.scale(4,4);g.fill(new Path2D(/ d="([^"]+)"/.exec(svg)[1]),"evenodd");
+var d=g.getImageData(0,0,1440,720).data,m=new Uint8Array(1440*720);
+for(var i=0;i<m.length;i++)m[i]=d[i*4+3];
+GL.mask=m;GL.loading=false;drawMap();}).catch(function(){GL.loading=false;GL.failed=true;MP.view="flat";drawMap();});}
+/* для каждой точки круга заранее считаем широту и сдвиг по долготе: при вращении они не меняются */
+function globeTables(w,h){
+var R=Math.max(10,Math.min(w,h)/2-8),cx=w/2,cy=h/2,P=Math.PI/180,s0=Math.sin(GL.lat*P),c0=Math.cos(GL.lat*P),
+n=w*h,t={i:new Int32Array(n),row:new Int32Array(n),dl:new Float32Array(n),sl:new Float32Array(n),cl:new Float32Array(n),
+cd:new Float32Array(n),sd:new Float32Array(n),limb:new Float32Array(n),a:new Uint8Array(n),n:0},k=0;
+for(var py=0;py<h;py++){var y=(cy-py-0.5)/R;if(y>1||y<-1)continue;
+for(var px=0;px<w;px++){var x=(px+0.5-cx)/R,r2=x*x+y*y;if(r2>1)continue;
+var cc=Math.sqrt(1-r2),sl=cc*s0+y*c0,cl=Math.sqrt(Math.max(0,1-sl*sl)),dl=Math.atan2(x,cc*c0-y*s0);
+t.i[k]=py*w+px;t.row[k]=Math.min(719,Math.max(0,((90-Math.asin(Math.max(-1,Math.min(1,sl)))/P)*4)|0))*1440;
+t.dl[k]=dl/P*4;t.sl[k]=sl;t.cl[k]=cl;t.cd[k]=Math.cos(dl);t.sd[k]=Math.sin(dl);t.limb[k]=0.72+0.28*cc;
+t.a[k]=Math.min(255,(1-Math.sqrt(r2))*R*255);k++;}}
+t.n=k;GL.t=t;GL.R=R;GL.cx=cx;GL.cy=cy;}
+function drawGlobe(sun){
+var cv=E("wm_globe"),r=cv.getBoundingClientRect();if(!r.width||!GL.mask)return;
+var scale=Math.min(window.devicePixelRatio||1,1.5,800/Math.max(r.width,r.height)),w=Math.round(r.width*scale),h=Math.round(r.height*scale),size=w+"x"+h;
+if(size!==GL.size||GL.tilt!==GL.lat){if(size!==GL.size){cv.width=w;cv.height=h;}globeTables(w,h);GL.size=size;GL.tilt=GL.lat;}
+var g=cv.getContext("2d"),img=g.createImageData(w,h),out=img.data,t=GL.t,m=GL.mask,P=Math.PI/180,
+base=((GL.lon+180)*4)%1440,sd=Math.sin(sun[0]*P),cd=Math.cos(sun[0]*P),a=(GL.lon-sun[1])*P,ca=Math.cos(a),sa=Math.sin(a),night=MP.m_night;
+for(var k=0;k<t.n;k++){
+var col=(base+t.dl[k]+2880)%1440|0,land=m[t.row[k]+col]/255,f=t.limb[k];
+if(night){var z=t.sl[k]*sd+t.cl[k]*cd*(t.cd[k]*ca-t.sd[k]*sa),q=(z+0.1)*5;f*=0.45+0.55*(q<0?0:q>1?1:q);}
+var o=t.i[k]*4;
+out[o]=(18+107*land)*f;out[o+1]=(99+82*land)*f;out[o+2]=(159-87*land)*f;out[o+3]=t.a[k];}
+g.putImageData(img,0,0);}
+/* место на экране в процентах от карты; null — сейчас не видно */
+function place(lat,lon){
+if(MP.view!=="globe")return [(lon+180)/3.6,mapY(lat)];
+var P=Math.PI/180,f=lat*P,f0=GL.lat*P,d=(lon-GL.lon)*P,cosc=Math.sin(f0)*Math.sin(f)+Math.cos(f0)*Math.cos(f)*Math.cos(d);
+if(cosc<0.12)return null;
+var box=E("wm_globe").getBoundingClientRect(),R=Math.max(10,Math.min(box.width,box.height)/2-8);
+if(!box.width)return null;
+return [50+R*Math.cos(f)*Math.sin(d)/box.width*100,50-R*(Math.cos(f0)*Math.sin(f)-Math.sin(f0)*Math.cos(f)*Math.cos(d))/box.height*100];}
+function homeSpot(){
+var h=S.homeCity;if(!h)return null;if(h.lat!=null)return [h.lat,h.lon];
+var z=window.ZONES&&(ZONES[h.timezone]||ZONES[homeZones[h.key]]);return z||null;}
+function centerGlobe(){
+var z=homeSpot();GL.centered=!!S.homeCity;
+if(z){GL.lon=z[1];GL.lat=Math.max(-50,Math.min(50,z[0]));}else{GL.lon=-new Date().getTimezoneOffset()/4;GL.lat=25;}}
+function drawScene(now,s){
+var globe=MP.view==="globe",wm=E("wm");
+wm.classList.toggle("globe",globe);wm.classList.toggle("nolabels",!MP.m_names);wm.classList.toggle("notimes",!MP.m_times);
+E("wm_mode").textContent=globe?"\ud83d\uddfa":"\ud83c\udf10";
+E("wm_mode").setAttribute("aria-label",T(globe?"v_flat":"v_globe"));
+E("scrub").classList.toggle("off",!MP.m_scrub);
+if(globe){if(!GL.mask){loadLand();}else{if(!GL.centered&&S.homeCity)centerGlobe();drawGlobe(s);}}
+var sun=E("wm_sun"),at=MP.m_sun?place(s[0],s[1]):null;
+sun.style.display=at?"":"none";if(at){sun.style.left=at[0]+"%";sun.style.top=at[1]+"%";}
+drawPins(now);}
+function drawPins(now){
+var home=S.homeCity,used={},h="",list=(MP.m_fav?favCities():[]).concat(MP.m_world?worldCities():[]);
+var spot=home&&homeSpot();
+if(spot&&MP.m_home)list=[{key:home.key,name:home.name,tz:home.timezone,spot:spot,home:true}].concat(list);
+list.forEach(function(c){if(home&&c.key===home.key)c.home=true;if(c.home&&!MP.m_home&&c.spot)c.skip=true;});
+list.forEach(function(c){var at=c.spot?"home":c.tz,z=c.spot||(window.ZONES&&ZONES[at]);if(!z||used[at]||c.skip)return;used[at]=1;
+var p=place(z[0],z[1]);if(!p)return;
+h+='<button class="pin'+(c.home&&MP.m_home?" home":"")+'" style="left:'+p[0]+"%;top:"+p[1]+'%" data-key="'+esc(c.key)+'"><span>'+esc(c.name)+" <b>"+hm(wall(c.tz,now))+"</b></span></button>";});
 E("wm_pins").innerHTML=h;
+if(!MP.m_names)return;
 /* подпись пробуем справа, слева, сверху и снизу; если места нет, остаётся точка */
 var box=E("wm").getBoundingClientRect(),taken=[],pins=Array.prototype.slice.call(E("wm_pins").children);
 pins.forEach(function(p){var r=p.getBoundingClientRect();taken.push({left:r.left+7,right:r.right-7,top:r.top+7,bottom:r.bottom-7});});
+/* кнопку смены вида подписи не закрывают */
+taken.push(E("wm_mode").getBoundingClientRect());
 pins.forEach(function(p){var sp=p.firstChild;
 var ok=["r","l","t","b"].some(function(side){
 sp.className=side;var r=sp.getBoundingClientRect();
 if(r.left<box.left||r.right>box.right||r.top<box.top||r.bottom>box.bottom)return false;
 if(taken.some(function(q){return r.left<q.right&&r.right>q.left&&r.top<q.bottom&&r.bottom>q.top;}))return false;
 taken.push(r);return true;});
-if(!ok)sp.style.display="none";});
+if(!ok)sp.style.display="none";});}
+function drawMap(){
+var now=shifted(),R=Math.PI/180,s=sunPoint(now),dec=Math.abs(s[0])<0.1?0.1:s[0],d="";
+for(var lon=-198;lon<=198;lon+=3){var lat=Math.atan(-Math.cos((lon-s[1])*R)/Math.tan(dec*R))/R;d+=(d?"L":"M")+(lon+180)+" "+(90-lat).toFixed(1);}
+E("wm_night").setAttribute("d",MP.m_night?d+(dec>0?"L378 200L-18 200Z":"L378 -20L-18 -20Z"):"");
+scrubText(now);
+var home=S.homeCity,en=S.lang==="en",t=home?wall(home.timezone,now):new Date(now.getTime()-now.getTimezoneOffset()*60000);
+E("ck_time").textContent=hm(t);
+E("ck_place").textContent=home?home.name:(en?"Your time":"Ваше время");
+E("ck_date").textContent=t.toLocaleDateString(en?"en-GB":"ru-RU",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"});
+drawScene(now,s);
 paintRows();}
+/* во время вращения перерисовываем только карту */
+function turn(){if(GL.frame)return;GL.frame=requestAnimationFrame(function(){GL.frame=0;var now=shifted();drawScene(now,sunPoint(now));});}
+(function(){var c=E("wm_globe");
+c.addEventListener("pointerdown",function(e){GL.drag={x:e.clientX,y:e.clientY,id:e.pointerId};c.setPointerCapture(e.pointerId);});
+c.addEventListener("pointermove",function(e){var p=GL.drag;if(!p||p.id!==e.pointerId)return;
+var box=c.getBoundingClientRect(),k=57.3/Math.max(10,Math.min(box.width,box.height)/2-8);
+rotate(-(e.clientX-p.x)*k,(e.clientY-p.y)*k);p.x=e.clientX;p.y=e.clientY;});
+function up(){GL.drag=null;}
+c.addEventListener("pointerup",up);c.addEventListener("pointercancel",up);
+c.addEventListener("keydown",function(e){
+var step={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,8],ArrowDown:[0,-8]}[e.key];
+if(step){e.preventDefault();e.stopPropagation();rotate(step[0],step[1]);}});
+/* поворот шара не должен листать вкладки */
+["touchstart","touchend"].forEach(function(n){c.addEventListener(n,function(e){e.stopPropagation();},{passive:true});});})();
+function rotate(dlon,dlat){GL.lon=((GL.lon+dlon+540)%360+360)%360-180;GL.lat=Math.max(-75,Math.min(75,GL.lat+dlat));turn();}
+setInterval(function(){if(MP.m_spin&&MP.view==="globe"&&page===0&&!document.hidden&&!GL.drag&&!document.querySelector(".ov.show"))rotate(0.8,0);},100);
+E("wm_mode").onclick=function(){MP.view=MP.view==="globe"?"flat":"globe";GL.failed=false;saveMap();syncAdv();drawMap();};
+
+/* ---------- расширенные настройки ---------- */
+var MAP_KEYS=["m_home","m_fav","m_world","m_names","m_times","m_night","m_sun","m_scrub","m_spin"];
+function syncAdv(){
+["adv_title","adv_map","adv_look","adv_hint","v_flat","v_globe","l_view"].forEach(function(id){E(id).textContent=T(id);});
+MAP_KEYS.forEach(function(k){E("l_"+k).textContent=T(k);E(k).classList.toggle("on",!!MP[k]);E(k).setAttribute("aria-checked",!!MP[k]);E(k).setAttribute("aria-label",T(k));});
+E("m_spin").closest(".row").style.display=MP.view==="globe"?"":"none";
+setSeg("b_view",MP.view);E("b_adv").textContent=T("adv_title");E("adv_close").textContent=T("close");}
+MAP_KEYS.forEach(function(k){E(k).onclick=function(){MP[k]=!MP[k];saveMap();syncAdv();drawMap();};});
+E("b_view").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;MP.view=b.dataset.v;GL.failed=false;saveMap();syncAdv();drawMap();});
+E("b_adv").onclick=function(){syncAdv();E("ov_adv").classList.add("show");};
+E("adv_close").onclick=function(){E("ov_adv").classList.remove("show");drawMap();};
 function renderHome(){
 var favs=S.simpleMode?[]:favCities(),have={};favs.forEach(function(c){have[c.key]=1;});
 var world=worldCities().filter(function(c){return !have[c.key];}),en=S.lang==="en",n=0;
@@ -850,7 +985,9 @@ var k=b.w/PK.w,vh=b.h/k,x=PK.lon+180-PK.w/2,y=90-PK.lat-vh/2;
 E("pk_svg").setAttribute("viewBox",x+" "+y+" "+PK.w+" "+vh);
 /* города для ориентира: сначала крупные, дальше любые, что не налезают друг на друга */
 var en=S.lang==="en",named={},list=[],taken=[],h="";
-WORLD.forEach(function(w){named[w[3]]=en?w[2]:w[1];list.push(w[3]);});
+WORLD.forEach(function(w){list.push(w[3]);});
+if(!en&&window.ZONES_RU)named=Object.assign({},ZONES_RU);
+WORLD.forEach(function(w){named[w[3]]=en?w[2]:w[1];});
 if(window.ZONES){list=list.concat(Object.keys(ZONES).filter(function(z){return z.indexOf("/")>0&&z.indexOf("Etc/")!==0;}));}
 for(var i=0;i<list.length&&taken.length<16;i++){var z=window.ZONES&&ZONES[list[i]];if(!z)continue;
 var px=(z[1]+180-x)*k,py=(90-z[0]-y)*k;

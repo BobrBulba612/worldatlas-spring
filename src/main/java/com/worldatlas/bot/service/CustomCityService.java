@@ -84,6 +84,27 @@ public class CustomCityService {
         return null;
     }
 
+    /**
+     * Пояс города по названию, как его понимает этот человек: свой город, дом с карты,
+     * общий список, дом с поясом, введённым вручную. null — такого города нет.
+     */
+    public String zoneFor(Long chatId, String name, com.worldatlas.bot.entity.User user) {
+        if (name == null || name.isBlank()) return null;
+        CustomCity own = findCustomCityByNameAndUserId(chatId, name.trim());
+        if (own != null) return zoneId(own.getTimezone());
+        boolean home = user != null && name.trim().equalsIgnoreCase(user.getHomeCity())
+            && TimeZones.parse(user.getHomeTimezone()) != null;
+        if (home && user.getHomeLat() != null) return zoneId(user.getHomeTimezone());
+        com.worldatlas.bot.entity.City city = cityService.findCity(name);
+        if (city != null) return city.getTimezone();
+        return home ? zoneId(user.getHomeTimezone()) : null;
+    }
+
+    private static String zoneId(String timezone) {
+        java.time.ZoneId zone = TimeZones.parse(timezone);
+        return zone == null ? null : zone.getId();
+    }
+
     public void updateCustomCity(CustomCity city) {
         customCityRepository.save(city);
     }

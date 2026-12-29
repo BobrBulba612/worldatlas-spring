@@ -57,6 +57,7 @@ abstract class BotModule {
     protected final WorldAtlasBot bot;
     protected final UserService userService;
     protected final CityService cityService;
+    protected final CustomCityService customCityService;
     protected final ReminderService reminderService;
     protected final SupportService supportService;
     protected final RateLimitService rateLimitService;
@@ -67,6 +68,7 @@ abstract class BotModule {
         this.bot = bot;
         this.userService = bot.userService;
         this.cityService = bot.cityService;
+        this.customCityService = bot.customCityService;
         this.reminderService = bot.reminderService;
         this.supportService = bot.supportService;
         this.rateLimitService = bot.rateLimitService;

@@ -30,15 +30,18 @@ public class DigestService {
     private final UserService userService;
     private final CityService cityService;
     private final WeatherService weatherService;
+    private final CustomCityService customCityService;
     // подписки держим в памяти, чтобы не будить базу каждые полминуты
     private final Map<Long, Digest> digests = new ConcurrentHashMap<>();
 
     public DigestService(DigestRepository repository, UserService userService,
-                         CityService cityService, WeatherService weatherService) {
+                         CityService cityService, WeatherService weatherService,
+                         CustomCityService customCityService) {
         this.repository = repository;
         this.userService = userService;
         this.cityService = cityService;
         this.weatherService = weatherService;
+        this.customCityService = customCityService;
     }
 
     @PostConstruct
@@ -117,12 +120,17 @@ public class DigestService {
         for (String key : keys) {
             if (count == MAX_CITIES) break;
             // у дома может быть своё название с карты и свой пояс: поиском по базе его не найти
-            City city = key.equalsIgnoreCase(user.getHomeCity()) ? cityService.homeCity(user) : cityService.findCity(key);
+            com.worldatlas.bot.entity.CustomCity own =
+                customCityService.findCustomCityByNameAndUserId(user.getChatId(), key);
+            City city = own != null
+                ? new City(own.getName(), com.worldatlas.bot.service.TimeZones.parse(own.getTimezone()).getId(), "", "")
+                : key.equalsIgnoreCase(user.getHomeCity()) ? cityService.homeCity(user) : cityService.findCity(key);
             if (city == null) continue;
             count++;
             out.append("\n<b>").append(escape(cityService.getCityNameLocalized(city, user.getLanguage())))
                .append("</b>  ").append(ZonedDateTime.now(ZoneId.of(city.getTimezone())).format(format));
-            Map<String, Object> weather = weatherService.getWeather(city.getName(), user.getLanguage());
+            Map<String, Object> weather = own != null ? null
+                : weatherService.getWeather(city.getName(), user.getLanguage());
             if (weather != null && weather.get("temp") instanceof Number temp) {
                 out.append("\n").append(Math.round(temp.doubleValue())).append("°C, ")
                    .append(escape(String.valueOf(weather.get("description"))));

@@ -131,8 +131,10 @@ public class WebAppController {
     private Map<String, Object> reminderJson(Reminder r, String lang) {
         Map<String, Object> m = new HashMap<>();
         m.put("id", r.getId());
-        City c = cityService.findCity(r.getCityName());
-        m.put("city", c != null ? cityService.getCityNameLocalized(c, lang) : r.getCityName());
+        // с запомненным поясом искать в интернете незачем: свои названия там значат другое
+        City c = r.getTimeZone() == null ? cityService.findCity(r.getCityName()) : null;
+        m.put("city", cityService.getCityNameLocalized(
+            c != null ? c : new City(r.getCityName(), "UTC", "", ""), lang));
         m.put("time", r.getTime());
         m.put("text", r.getText());
         m.put("days", r.getDays());
@@ -263,7 +265,9 @@ public class WebAppController {
             out.put("error", "bad_timezone");
             return out;
         }
-        String home = key.trim().toLowerCase().replace('|', ' ');
+        // без символов разметки: название потом попадает в сообщения бота
+        String home = key.replaceAll("[<>&|\\p{Cntrl}]", " ").trim().toLowerCase();
+        if (home.isEmpty()) { out.put("ok", false); return out; }
         if (home.length() > 100) { out.put("ok", false); return out; }
         Double lat = null;
         Double lon = null;
@@ -312,11 +316,12 @@ public class WebAppController {
         String days = (String) body.get("days");
         if (time == null || !time.matches("([01]?\\d|2[0-3]):[0-5]\\d")) { out.put("ok", false); out.put("error", "bad_time"); return out; }
         if (time.length() == 4) time = "0" + time;
-        if (cityService.findCity(key) == null) { out.put("ok", false); out.put("error", "city_not_found"); return out; }
+        String zone = customCityService.zoneFor(chatId, key, userService.getUser(chatId));
+        if (zone == null) { out.put("ok", false); out.put("error", "city_not_found"); return out; }
         if ("all".equals(days)) days = "mon,tue,wed,thu,fri,sat,sun";
         if (!ReminderScheduler.validateDays(days)) { out.put("ok", false); out.put("error", "bad_days"); return out; }
         if (text != null && text.length() > 500) text = text.substring(0, 500);
-        if (!reminderService.createReminder(chatId, key, time, text == null ? "" : text, days)) {
+        if (!reminderService.createReminder(chatId, key.trim().toLowerCase(), time, text == null ? "" : text, days, zone)) {
             out.put("ok", false);
             out.put("error", "limit");
             return out;
@@ -484,8 +489,14 @@ public class WebAppController {
             boolean showWeather = Boolean.TRUE.equals(user.getShowWeather());
             boolean showSun = Boolean.TRUE.equals(user.getShowSunriseSunset());
             if (showWeather || showSun) {
-                Map<String, Object> w = weatherService.getWeather(c.getName(), lang);
-                if (w == null) {
+                boolean custom = customAsCity(chatId, key) != null;
+                boolean point = user.getHomeLat() != null && user.getHomeLon() != null
+                    && c.getName().equalsIgnoreCase(user.getHomeCity());
+                Map<String, Object> w = point ? weatherService.getWeatherAt(user.getHomeLat(), user.getHomeLon(), lang)
+                    : custom ? null : weatherService.getWeather(c.getName(), lang);
+                if (custom && !point) {
+                    // у своего города нет места на карте, погоды у него быть не может
+                } else if (w == null) {
                     out.put("weatherError", true);
                 } else {
                     if (showWeather) out.put("weather", w);

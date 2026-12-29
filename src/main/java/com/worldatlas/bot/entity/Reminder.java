@@ -22,6 +22,9 @@ public class Reminder {
     private String time;
     private String text;
     private String days;
+    /** Пояс города на момент создания; null у старых напоминалок. */
+    @Column(name = "time_zone", length = 64)
+    private String timeZone;
     @Column(name = "repeat_interval")
     private Integer repeatInterval; // в часах, null = одноразовое
 

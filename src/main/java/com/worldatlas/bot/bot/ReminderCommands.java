@@ -1,6 +1,5 @@
 package com.worldatlas.bot.bot;
 
-import com.worldatlas.bot.entity.City;
 import com.worldatlas.bot.entity.Reminder;
 import com.worldatlas.bot.service.Html;
 import com.worldatlas.bot.service.ReminderScheduler;
@@ -72,8 +71,7 @@ class ReminderCommands extends BotModule {
         boolean en = "en".equals(lang);
         if (state.equals(STATE_WAITING_REMINDER_CITY)) {
             String cityName = text.toLowerCase().trim();
-            City city = cityService.findCity(cityName);
-            if (city != null) {
+            if (customCityService.zoneFor(chatId, cityName, user) != null) {
                 userStates.put(chatId, "REMINDER_WAIT_TIME:" + cityName);
                 sendMsg(chatId, en ? "⏰ Step 2: Enter the time (e.g., 15:00):" : "⏰ Шаг 2: Введите время (например, 15:00):");
             } else {
@@ -138,7 +136,8 @@ class ReminderCommands extends BotModule {
     /** Создаёт напоминалку из накопленных шагов и возвращает ответ пользователю. */
     private String create(long chatId, String state, String days, boolean en) {
         String[] parts = state.substring("REMINDER_WAIT_DAYS:".length()).split(";;", 3);
-        boolean created = reminderService.createReminder(chatId, parts[0], parts[1], parts[2], days);
+        String zone = customCityService.zoneFor(chatId, parts[0], userService.getUser(chatId));
+        boolean created = reminderService.createReminder(chatId, parts[0], parts[1], parts[2], days, zone);
         userStates.remove(chatId);
         if (!created) return limitText(en);
         String daysText = ReminderScheduler.daysText(days, en);

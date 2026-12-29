@@ -31,7 +31,7 @@ public class ReminderService {
     }
 
     /** false — достигнут предел напоминалок. */
-    public synchronized boolean createReminder(Long chatId, String cityName, String time, String text, String days) {
+    public synchronized boolean createReminder(Long chatId, String cityName, String time, String text, String days, String zone) {
         if (!canAdd(chatId)) return false;
         Reminder reminder = new Reminder();
         reminder.setChatId(chatId);
@@ -39,9 +39,22 @@ public class ReminderService {
         reminder.setTime(time);
         reminder.setText(text);
         reminder.setDays(days);
+        reminder.setTimeZone(zone);
         reminderRepository.save(reminder);
         cache = null;
         return true;
+    }
+
+    /** Свой город переименовали или сменили ему пояс: напоминалки идут за ним. */
+    public synchronized void retarget(Long chatId, String oldName, String newName, String zone) {
+        for (Reminder reminder : list(chatId)) {
+            if (reminder.getCityName().equalsIgnoreCase(oldName)) {
+                reminder.setCityName(newName);
+                reminder.setTimeZone(zone);
+                reminderRepository.save(reminder);
+                cache = null;
+            }
+        }
     }
 
     /** Удаляет только напоминалку самого пользователя. */

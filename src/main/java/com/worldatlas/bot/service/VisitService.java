@@ -20,8 +20,9 @@ public class VisitService {
         DailyStat s = em.find(DailyStat.class, d);
         if (s == null) { s = new DailyStat(); s.setDay(d); s.setVisits(0); s.setUniq(0); }
         s.setVisits(s.getVisits() + 1);
+        today.keySet().removeIf(day -> !day.equals(d));
         Set<Long> set = today.computeIfAbsent(d, k -> Collections.synchronizedSet(new HashSet<>()));
-        if (chatId != null && set.add(chatId)) s.setUniq(set.size());
+        if (chatId != null && set.add(chatId)) s.setUniq(s.getUniq() + 1);
         em.merge(s);
     }
 

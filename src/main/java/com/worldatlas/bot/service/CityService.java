@@ -1069,7 +1069,8 @@ public String getCityInfoWithWeather(City city, String lang, String timeFormat, 
             if (country != null && !country.isEmpty()) {
                 String countryCode = getCountryCode(country);
                 if (countryCode != null) {
-                    List<Map<String, Object>> todayHolidays = holidayService.getTodayHolidays(countryCode);
+                    List<Map<String, Object>> todayHolidays = holidayService.getTodayHolidays(countryCode,
+                        java.time.LocalDate.now(java.time.ZoneId.of(city.getTimezone())));
                     
                     if (todayHolidays != null && !todayHolidays.isEmpty()) {
                         baseInfo += "\n\n🎉 <b>" + ("en".equals(lang) ? "Today's holidays:" : "Сегодня праздники:") + "</b>";

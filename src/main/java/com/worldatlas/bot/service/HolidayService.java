@@ -43,15 +43,16 @@ public class HolidayService {
      * Получает праздники для страны на текущий день
      * Использует бесплатный API: https://www.nager.at/api/v3/PublicHolidays
      */
-    public List<Map<String, Object>> getTodayHolidays(String countryCode) {
+    public List<Map<String, Object>> getTodayHolidays(String countryCode, LocalDate date) {
         try {
-            int year = LocalDate.now().getYear();
+            // дата — та, что сейчас в городе, а не на сервере
+            int year = date.getYear();
             List<Map<String, Object>> holidays = yearHolidays(year, countryCode);
             
             if (holidays == null) return List.of();
             
             // Фильтруем праздники на сегодня
-            String today = LocalDate.now().toString();
+            String today = date.toString();
             return holidays.stream()
                 .filter(h -> today.equals(h.get("date")))
                 .toList();

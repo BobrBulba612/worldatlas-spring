@@ -34,19 +34,29 @@ public class WeatherService {
     }
 
     public Map<String, Object> getWeather(String cityName, String lang) {
+        return fetch(cityName.toLowerCase(), "q=" + cityName, lang);
+    }
+
+    /** Погода в точке карты: у такого места может не быть названия, известного сервису. */
+    public Map<String, Object> getWeatherAt(double lat, double lon, String lang) {
+        String at = String.format(java.util.Locale.US, "lat=%.2f&lon=%.2f", lat, lon);
+        return fetch(at, at, lang);
+    }
+
+    private Map<String, Object> fetch(String id, String query, String lang) {
         if (apiKey == null || apiKey.isEmpty() || apiKey.equals("YOUR_API_KEY_HERE")) {
             log.debug("OpenWeatherMap API key not configured, skipping weather");
             return null;
         }
         
-        String key = cityName.toLowerCase() + "|" + lang;
+        String key = id + "|" + lang;
         Cached cached = cache.get(key);
         if (cached != null && cached.until() > System.currentTimeMillis()) return cached.weather();
         
         try {
             String url = String.format(
-                "https://api.openweathermap.org/data/2.5/weather?q=%s&appid=%s&units=metric&lang=%s",
-                cityName, apiKey, "en".equals(lang) ? "en" : "ru"
+                "https://api.openweathermap.org/data/2.5/weather?%s&appid=%s&units=metric&lang=%s",
+                query, apiKey, "en".equals(lang) ? "en" : "ru"
             );
             
             Map<String, Object> response = restTemplate.getForObject(url, Map.class);
@@ -77,7 +87,7 @@ public class WeatherService {
             if (e.getMessage() != null && e.getMessage().contains("401")) {
                 log.error("Invalid OpenWeatherMap API key. Get one at https://openweathermap.org/api");
             } else {
-                log.debug("Weather unavailable for {}: {}", cityName, e.getMessage());
+                log.debug("Weather unavailable for {}: {}", id, e.getClass().getSimpleName());
             }
             return null;
         }
