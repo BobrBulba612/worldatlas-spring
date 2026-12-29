@@ -398,11 +398,31 @@ body,.sec,.ct,.brand,.bd{font-family:"Golos",-apple-system,"Segoe UI",Roboto,san
 }
 html.simple .hero{padding-bottom:22px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* свой фон */
+#bglayer{position:fixed;inset:0;z-index:-1;background-position:center;background-size:cover;pointer-events:none;display:none}
+#bglayer::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:var(--veil,55%)}
+html{background:var(--space)}
+html.hasbg body{background:transparent;isolation:isolate}
+html.hasbg #bglayer{display:block}
+html.hasbg .below{background:transparent;margin-top:-4px;border-radius:0}
+html.hasbg .hero{padding-bottom:8px}
+html.hasbg :is(.card,.inp,.cbar textarea,.btn.gy,.btn.dg,#list .city:not([class*="sky-"])){background-color:color-mix(in srgb,var(--card) 82%,transparent)}
+html.hasbg .nav{background:color-mix(in srgb,var(--card) 80%,transparent)}
+html.hasbg :is(.sec,.em,#list .em){text-shadow:0 0 8px var(--bg),0 0 3px var(--bg)}
+html.picbtn :is(.btn:not(.gy):not(.dg),.seg button.on,.chip.on,.tg.on){background-image:linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.38)),var(--btnimg);background-size:auto,cover;background-position:center;background-attachment:scroll,fixed;border-color:rgba(255,255,255,.35);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+#lk_grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;margin:2px 0 10px}
+#lk_grid button{border:none;background:none;color:var(--tx);font:inherit;font-size:12px;cursor:pointer;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+#lk_grid i{display:block;width:100%;aspect-ratio:1;border-radius:14px;box-shadow:inset 0 0 0 1px var(--bd)}
+#lk_grid .on i{outline:3px solid var(--ac);outline-offset:-3px}
+#lk_grid .on{font-weight:700}
+#lk_veil{width:100%;accent-color:var(--ac)}
+#ov_adv .card #lk_upload{background:var(--ac);color:#fff;border-color:var(--ac)}
 </style>
 <script src="zones.js?v=2"></script>
 <script src="map.js?v=1"></script>
 </head>
 <body class="light">
+<div id="bglayer" aria-hidden="true"></div>
 <div id="viewport"><div id="track">
 
 <div class="page" id="p0">
@@ -531,6 +551,18 @@ html.simple .hero{padding-bottom:22px}
 <div class="card">
 <div class="row"><span id="l_theme"></span><button class="btn sm" id="b_theme"></button></div>
 </div>
+<div class="sec" id="lk_title"></div>
+<div class="card">
+<div id="lk_grid"></div>
+<button class="btn w" id="lk_upload" type="button"></button>
+<button class="btn w gy" id="lk_remove" type="button" style="margin-top:8px" hidden></button>
+<input type="file" id="lk_file" accept="image/*" hidden>
+<div id="lk_more" style="margin-top:14px">
+<div class="cs" id="lk_veil_l"></div><input type="range" id="lk_veil" min="15" max="90" step="5">
+<div class="row"><span id="lk_btn_l"></span><div class="seg" id="lk_btn"><button type="button" data-v="theme"></button><button type="button" data-v="color"></button><button type="button" data-v="pic"></button></div></div>
+</div>
+</div>
+<div class="cs" id="lk_note"></div>
 <div class="sec full" id="s_card"></div>
 <div class="card full">
 <div class="row"><span id="l_hc"></span><div class="tg" id="t_showHomeComparison"></div></div>
@@ -827,7 +859,7 @@ try{Object.assign(MP,JSON.parse(localStorage.getItem("wa_map")||"{}"));}catch(e)
 function saveMap(){try{localStorage.setItem("wa_map",JSON.stringify(MP));}catch(e){}}
 
 /* ---------- живая карта: рисует map.js, здесь метки и кнопки ---------- */
-var view=null,PINS=new Map(),pinOrder=[],sunNow=[0,0],flownHome=false;
+var view=null,mapSeen=true,PINS=new Map(),pinOrder=[],sunNow=[0,0],flownHome=false;
 function homeSpot(){
 var h=S.homeCity;if(!h)return null;if(h.lat!=null)return [h.lat,h.lon];
 var z=window.ZONES&&(ZONES[h.timezone]||ZONES[homeZones[h.key]]);return z||null;}
@@ -884,7 +916,8 @@ var q=p.rect,d=q&&x>=q[0]&&x<=q[2]&&y>=q[1]&&y<=q[3]?0:Math.hypot(x-p.x,y-p.y);
 if(d<dist){dist=d;best=p;}});
 if(best)openCity(best.el.dataset.key);}
 view=new WorldMap.View({canvas:E("wm_gl"),sun:function(){return sunNow;},onFrame:placePins,onTap:tapMap,
-enabled:function(){return page===0&&!document.hidden&&!document.querySelector(".ov.show");}});
+enabled:function(){return page===0&&mapSeen&&!S.simpleMode&&!document.hidden&&!document.querySelector(".ov.show");}});
+if(window.IntersectionObserver)new IntersectionObserver(function(x){mapSeen=x[x.length-1].isIntersecting;if(mapSeen)view.redraw();},{threshold:.05}).observe(E("wm_gl"));
 E("wm_pins").addEventListener("click",function(e){var b=e.target.closest(".pin");if(b)openCity(b.dataset.key);});
 function syncMapUi(){
 var globe=view.mode==="globe";E("wm").classList.toggle("globe",globe);E("wm").classList.toggle("notimes",!MP.m_times);
@@ -929,7 +962,7 @@ function syncAdv(){
 ["adv_title","adv_map","adv_look","adv_hint","v_flat","v_globe","l_view"].forEach(function(id){E(id).textContent=T(id);});
 MAP_KEYS.forEach(function(k){E("l_"+k).textContent=T(k);E(k).classList.toggle("on",!!MP[k]);E(k).setAttribute("aria-checked",!!MP[k]);E(k).setAttribute("aria-label",T(k));});
 E("m_spin").closest(".row").style.display=MP.view==="globe"?"":"none";
-setSeg("b_view",MP.view);E("b_adv").textContent=T("adv_title");E("adv_close").textContent=T("close");}
+setSeg("b_view",MP.view);if(window.Look)Look.sync(S.lang);E("b_adv").textContent=T("adv_title");E("adv_close").textContent=T("close");}
 MAP_KEYS.forEach(function(k){E(k).onclick=function(){MP[k]=!MP[k];saveMap();syncAdv();drawMap();};});
 E("b_view").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;setView(b.dataset.v);});
 E("b_adv").onclick=function(){syncAdv();E("ov_adv").classList.add("show");};
@@ -948,24 +981,13 @@ E("list").addEventListener("click",function(e){
 var c=e.target.closest("[data-city]");if(c)openCity(decodeURIComponent(c.dataset.city));});
 
 async function openCity(key){
-curCity=key;var cityTz="";
+curCity=key;var cityTz="",cityEn="";
 E("mc_name").textContent=key;E("mc_sub").textContent="";setSky(E("mc_head"),"night");E("mc_time").textContent="--:--";
 E("mc_date").textContent="";E("mc_diff").style.display="none";E("mc_wx").innerHTML="";E("mc_pics").innerHTML="";E("mc_view").classList.add("nopics");
 var isFav=(S.favorites||[]).some(function(f){return f.key===key;});
 E("mc_fav").textContent=isFav?T("fav_del"):T("fav_add");
 E("ov_city").classList.add("show");
-try{var p=P();p.set("key",key);p.set("details","true");var r=await fetch("/api/city/info?"+p);var d=await r.json();
-if(curCity!==key)return;
-var c=d.city||{};cityTz=c.timezone||"";
-if(c.name)E("mc_name").textContent=c.name;
-E("mc_sub").textContent=[d.country,c.timezone].filter(Boolean).join(", ");
-if(d.currentTime)E("mc_time").innerHTML=timeHtml(fmt(d.currentTime));
-if(c.timezone)setSky(E("mc_head"),phase(c.timezone,new Date()));
-if(d.currentDate)E("mc_date").textContent=new Date(d.currentDate+"T00:00:00Z").toLocaleDateString(S.lang==="en"?"en-GB":"ru-RU",{day:"numeric",month:"long",timeZone:"UTC"});
-var txt=S.simpleMode?"":diffText(d);if(txt){E("mc_diff").textContent=txt;E("mc_diff").style.display="block";}
-E("mc_wx").innerHTML=weatherHtml(d);
-}catch(e){}
-if(S.showLandmark!==false&&!S.simpleMode)loadPhotos(key);
+E("mc_show").hidden=true;
 E("mc_close").onclick=function(){E("ov_city").classList.remove("show");};
 E("mc_fav").onclick=async function(){
 var isFav=(S.favorites||[]).some(function(f){return f.key===curCity;});
@@ -974,11 +996,23 @@ await loadState();
 E("mc_fav").textContent=!isFav?T("fav_del"):T("fav_add");};
 E("mc_home").onclick=function(){
 E("ov_city").classList.remove("show");homeForm(E("mc_name").textContent,null);};
-var spot=null;E("mc_show").hidden=true;
-if(cityTz&&window.ZONES&&ZONES[cityTz]){spot=ZONES[cityTz];if(S.homeCity&&S.homeCity.key===key)spot=homeSpot()||spot;
-E("mc_show").hidden=false;E("mc_show").textContent=S.lang==="en"?"Show on map":"Показать на карте";}
-E("mc_show").onclick=function(){E("ov_city").classList.remove("show");go(0);E("p0").scrollTo({top:0,behavior:"smooth"});view.flyTo(view.mode==="globe"?Math.max(-60,Math.min(60,spot[0])):spot[0],spot[1],view.mode==="globe"?1.5:4);};
 E("mc_pics").onclick=function(e){if(e.target.tagName==="IMG"){E("c_full").src=e.target.src;E("ov_img").classList.add("show");}};
+try{var p=P();p.set("key",key);p.set("details","true");var r=await fetch("/api/city/info?"+p);var d=await r.json();
+if(curCity!==key)return;
+var c=d.city||{};cityTz=c.timezone||"";cityEn=c.nameEn||"";
+if(c.name)E("mc_name").textContent=c.name;
+E("mc_sub").textContent=[d.country,c.timezone].filter(Boolean).join(", ");
+if(d.currentTime)E("mc_time").innerHTML=timeHtml(fmt(d.currentTime));
+if(c.timezone)setSky(E("mc_head"),phase(c.timezone,new Date()));
+if(d.currentDate)E("mc_date").textContent=new Date(d.currentDate+"T00:00:00Z").toLocaleDateString(S.lang==="en"?"en-GB":"ru-RU",{day:"numeric",month:"long",timeZone:"UTC"});
+var txt=S.simpleMode?"":diffText(d);if(txt){E("mc_diff").textContent=txt;E("mc_diff").style.display="block";}
+E("mc_wx").innerHTML=weatherHtml(d);
+var spot=null,pin=PINS.get(key),named=cityTz&&cityTz.split("/").pop()===String(cityEn).replace(/ /g,"_");
+if(S.homeCity&&S.homeCity.key===key)spot=homeSpot();else if(pin)spot=pin.z;else if(named&&window.ZONES)spot=ZONES[cityTz];
+if(spot){E("mc_show").hidden=false;E("mc_show").textContent=S.lang==="en"?"Show on map":"Показать на карте";}
+E("mc_show").onclick=function(){E("ov_city").classList.remove("show");go(0);E("p0").scrollTo({top:0,behavior:"smooth"});view.flyTo(view.mode==="globe"?Math.max(-60,Math.min(60,spot[0])):spot[0],spot[1],view.mode==="globe"?1.5:4);};
+}catch(e){}
+if(S.showLandmark!==false&&!S.simpleMode)loadPhotos(key);
 }
 
 async function loadPhotos(key){
@@ -1521,6 +1555,7 @@ E("b_theme").textContent=themeName();admClose();};};
 
 
 </script>
+<script src="look.js?v=1"></script>
 
 </body>
 </html>

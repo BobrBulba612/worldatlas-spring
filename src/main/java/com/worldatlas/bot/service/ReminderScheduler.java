@@ -86,6 +86,8 @@ public class ReminderScheduler {
                             SendMessage msg = new SendMessage();
                             msg.setChatId(reminder.getChatId());
                             com.worldatlas.bot.entity.User user = userService.getUser(Long.valueOf(String.valueOf(reminder.getChatId())));
+                            // заблокированным напоминания не шлём
+                            if (user != null && user.isBanned()) continue;
                             boolean en = user != null && "en".equals(user.getLanguage());
                             msg.setText((en ? "⏰ <b>Reminder!</b>\n\n" : "⏰ <b>Напоминание!</b>\n\n") + Html.escape(reminder.getText()));
                             msg.setParseMode("HTML");
