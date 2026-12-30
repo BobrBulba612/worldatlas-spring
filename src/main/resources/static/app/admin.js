@@ -35,7 +35,7 @@ async function users(){
 var el=E("a_us"),asked=query;if(!el)return;
 try{var u=await GET("/api/admin/users?q="+encodeURIComponent(asked));if(asked!==query)return;
 if(!u.ok){el.innerHTML=T("noacc");return;}
-el.innerHTML=u.users.length?u.users.map(function(x,i){return '<div class="arow" data-i="'+i+'"><div>'+esc(who(x))+(x.banned?" \ud83d\udeab":"")+"<small>"+esc(x.username?x.firstName||"":"")+'</small></div><span class="bd '+String(x.role||"user").toLowerCase()+'">'+x.role+"</span></div>";}).join(""):tr("Никого не нашлось","No one found");
+el.innerHTML=u.users.length?u.users.map(function(x,i){return '<div class="arow" data-i="'+i+'"><div>'+esc(who(x))+(x.banned?" \ud83d\udeab":"")+"<small>"+esc(x.username?x.firstName||"":tr("нет юзернейма","no username"))+'</small></div><span class="bd '+String(x.role||"user").toLowerCase()+'">'+x.role+"</span></div>";}).join(""):tr("Никого не нашлось","No one found");
 el.querySelectorAll("[data-i]").forEach(function(row){row.onclick=function(){openUser(u.users[+row.dataset.i]);};});}catch(e){el.textContent=T("err");}}
 
 async function openUser(x){

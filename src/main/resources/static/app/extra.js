@@ -71,11 +71,11 @@ var ICON={"01":"\u2600\ufe0f","02":"\ud83c\udf24\ufe0f","03":"\u2601\ufe0f","04"
 function tiles(){return Array.prototype.slice.call(document.querySelectorAll("#list [data-city]"));}
 function paintWx(){
 tiles().forEach(function(t){var w=WX[decodeURIComponent(t.dataset.city)],el=t.querySelector(".wx");
-if(!w||S.showWeather===false){if(el)el.remove();return;}
+if(!w||S.showWeather===false||!shown("wx")){if(el)el.remove();return;}
 if(!el){el=document.createElement("div");el.className="wx";t.appendChild(el);}
 var v=(ICON[String(w.i).slice(0,2)]||"")+" "+(w.t>0?"+":"")+w.t+"\u00b0";if(el.textContent!==v)el.textContent=v;});}
 async function loadWx(){
-if(wxBusy||S.showWeather===false){paintWx();return;}
+if(wxBusy||S.showWeather===false||!shown("wx")){paintWx();return;}
 var fresh=Date.now()-wxAt<600000&&wxLang===S.lang;
 var keys=tiles().map(function(t){return decodeURIComponent(t.dataset.city);}).filter(function(k){return !fresh||!(k in WX);}).slice(0,24);
 if(!keys.length){paintWx();return;}
@@ -88,18 +88,25 @@ var baseHome=renderHome;
 renderHome=function(){baseHome.apply(this,arguments);paintWx();loadWx();};
 setInterval(function(){if(!document.hidden&&page===0)loadWx();},600000);
 
-/* ---------- отключение карты ---------- */
-var noMap=get("wa_nomap")==="1";
+/* ---------- что показывать на главной ---------- */
+var PARTS=[["map","Карта","Map"],["clock","Время и ползунок","Time and slider"],["search","Поиск города","City search"],["meet","Кнопка «Время встречи»","Meeting time button"],["fav","Избранные","Favorites"],["world","Города мира","World cities"],["wx","Погода на плитках","Weather on tiles"]];
+var H={};try{H=JSON.parse(get("wa_home"))||{};}catch(err){}
+if(get("wa_nomap")==="1"&&H.map===undefined)H.map=false;
+function shown(k){return H[k]!==false;}
 var baseScene=drawScene;
-drawScene=function(){if(noMap)return;return baseScene.apply(this,arguments);};
-$("t_simpleMode").parentNode.insertAdjacentHTML("afterend",'<div class="row"><span id="l_map"></span><button type="button" class="tg" id="t_map" role="switch"></button></div>');
-function mapUi(){root.classList.toggle("nomap",noMap);$("t_map").classList.toggle("on",!noMap);$("t_map").setAttribute("aria-checked",!noMap);}
-function toggleMap(){noMap=!noMap;put("wa_nomap",noMap?"1":"0");mapUi();if(!noMap)setTimeout(drawMap,50);}
-$("t_map").onclick=toggleMap;
+drawScene=function(){if(!shown("map"))return;return baseScene.apply(this,arguments);};
+$("p3").insertAdjacentHTML("afterbegin",'<div class="sec" id="l_parts"></div><div class="card" id="parts">'+PARTS.map(function(p){
+return '<div class="row"><span id="l_h_'+p[0]+'"></span><button type="button" class="tg" id="h_'+p[0]+'" role="switch"></button></div>';}).join("")+"</div>");
+function partsUi(){PARTS.forEach(function(p){var k=p[0],b=$("h_"+k);root.classList.toggle("no-"+k,!shown(k));
+b.classList.toggle("on",shown(k));b.setAttribute("aria-checked",shown(k));b.setAttribute("aria-label",p[en()?2:1]);});}
+function setPart(k,v){H[k]=v;put("wa_home",JSON.stringify(H));partsUi();
+if(k==="map"&&v)setTimeout(function(){window.dispatchEvent(new Event("resize"));drawMap();},60);
+if(k==="wx"){if(v)loadWx();else paintWx();}}
+PARTS.forEach(function(p){$("h_"+p[0]).onclick=function(){setPart(p[0],!shown(p[0]));};});
 /* убрать карту можно и прямо с главного экрана */
 var off=document.createElement("button");off.type="button";off.className="maphide";off.textContent="\u00d7";$("wm").appendChild(off);
-off.onclick=function(e){e.stopPropagation();toggleMap();toast(tr("Карта убрана. Вернуть можно в настройках.","Map hidden. Turn it back on in Settings."));};
-["pointerdown","pointerup","click"].forEach(function(t){off.addEventListener(t,function(e){e.stopPropagation();});});
+off.onclick=function(e){e.stopPropagation();setPart("map",false);toast(tr("Карта убрана. Вернуть: Настройки → Главная страница.","Map hidden. Turn it back on: Settings → Home page."));};
+["pointerdown","pointerup"].forEach(function(t){off.addEventListener(t,function(e){e.stopPropagation();});});
 
 /* ---------- кнопка «Сохранить» ---------- */
 var save=document.createElement("button"),saved=false;
@@ -149,10 +156,11 @@ $("p3").insertAdjacentHTML("beforeend",'<div class="ver" id="ver"></div>');
 
 /* ---------- подписи ---------- */
 function labels(){
-$("l_map").textContent=tr("Карта на главной","Map on the home page");
+$("l_parts").textContent=tr("Главная страница","Home page");
+PARTS.forEach(function(p){$("l_h_"+p[0]).textContent=p[en()?2:1];});
 pk[0].placeholder=tr("Поиск места","Search for a place");
 $("mt_q").placeholder=tr("Добавить город","Add a city");
-saveUi();mapUi();$("ver").textContent=tr("Версия 30","Version 30");
+saveUi();partsUi();$("ver").textContent=tr("Версия 32","Version 32");
 terms.textContent=tr("Пользовательское соглашение","Terms of use");
 off.setAttribute("aria-label",tr("Убрать карту","Hide the map"));}
 var baseLang=applyLang;

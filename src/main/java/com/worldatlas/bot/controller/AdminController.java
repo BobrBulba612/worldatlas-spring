@@ -70,11 +70,12 @@ public class AdminController {
                     + "OR CAST(x.chatId AS string) LIKE :q ORDER BY x.chatId DESC", User.class)
                 .setParameter("q", "%" + find + "%").setMaxResults(100).getResultList();
         List<Map<String, Object>> arr = new ArrayList<>();
+        com.worldatlas.bot.service.TelegramNames.prefetch(list.stream().map(User::getChatId).toList());
         for (User x : list) {
             Map<String, Object> m = new HashMap<>();
             m.put("chatId", x.getChatId());
-            m.put("username", x.getUsername());
-            m.put("firstName", x.getFirstName());
+            m.put("username", com.worldatlas.bot.service.TelegramNames.username(x.getChatId(), x));
+            m.put("firstName", com.worldatlas.bot.service.TelegramNames.firstName(x.getChatId(), x));
             m.put("role", x.getRole().name());
             m.put("lang", x.getLanguage());
             m.put("banned", x.isBanned());

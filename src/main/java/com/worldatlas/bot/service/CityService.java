@@ -915,27 +915,41 @@ public class CityService {
         for (City c : searchCitiesFuzzy(query)) {
             if (c != null && seen.add(c.getName())) out.add(c);
         }
-        for (java.util.Map.Entry<String, String> e : RU_TO_EN.entrySet()) {
-            if (out.size() >= 25) break;
-            String en = e.getValue();
-            if (en != null && en.toLowerCase().contains(q)) {
-                City c = findCity(e.getKey());
-                if (c != null && seen.add(c.getName())) out.add(c);
+        for (java.util.Map<String, String> names : java.util.List.of(RU_TO_EN, EnglishNames.CITIES)) {
+            for (java.util.Map.Entry<String, String> e : names.entrySet()) {
+                if (out.size() >= 25) break;
+                if (e.getValue().toLowerCase().contains(q)) {
+                    City c = findCity(e.getKey());
+                    if (c != null && seen.add(c.getName())) out.add(c);
+                }
             }
         }
+        // сначала города, название которых начинается с набранного
+        out.sort(java.util.Comparator.comparing((City c) -> {
+            String en = englishName(c.getName());
+            return !(c.getName().toLowerCase().startsWith(q) || en != null && en.toLowerCase().startsWith(q));
+        }));
         return out;
+    }
+
+    private static String englishName(String key) {
+        String en = RU_TO_EN.get(key);
+        return en != null ? en : EnglishNames.CITIES.get(key);
     }
 
     public String getCityNameLocalized(City city, String lang) {
         if ("en".equals(lang)) {
-            return RU_TO_EN.getOrDefault(city.getName(), capitalizeFirst(city.getName()));
+            String en = englishName(city.getName());
+            return en != null ? en : capitalizeFirst(city.getName());
         }
         return capitalizeFirst(city.getName());
     }
 
     public String getCountryLocalized(City city, String lang) {
         if ("en".equals(lang)) {
-            return COUNTRY_RU_TO_EN.getOrDefault(city.getCountry(), city.getCountry());
+            String en = COUNTRY_RU_TO_EN.get(city.getCountry());
+            if (en == null && city.getCountry() != null) en = EnglishNames.COUNTRIES.get(city.getCountry());
+            return en != null ? en : city.getCountry();
         }
         return city.getCountry();
     }

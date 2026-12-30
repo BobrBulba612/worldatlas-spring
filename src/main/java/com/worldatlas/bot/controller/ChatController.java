@@ -79,11 +79,7 @@ public class ChatController {
     }
 
     private String nameOf(Long chatId) {
-        User u = userService.getUser(chatId);
-        if (u == null) return "Пользователь";
-        if (u.getUsername() != null && !u.getUsername().isBlank()) return "@" + u.getUsername();
-        String name = u.getFirstName() == null ? "" : u.getFirstName().trim();
-        return name.isEmpty() ? "Пользователь" : name;
+        return com.worldatlas.bot.service.TelegramNames.label(chatId, userService.getUser(chatId));
     }
 
     /** Список всех диалогов — только для owner и support. */
@@ -93,7 +89,9 @@ public class ChatController {
         if (me == null) return fail("unauthorized");
         if (!isStaff(me)) return Map.of("ok", true, "staff", false);
         List<Map<String, Object>> chats = new ArrayList<>();
-        for (ChatMessage m : messages.findLastOfEachChat()) {
+        List<ChatMessage> last = messages.findLastOfEachChat();
+        com.worldatlas.bot.service.TelegramNames.prefetch(last.stream().limit(100).map(ChatMessage::getChatId).toList());
+        for (ChatMessage m : last) {
             if (chats.size() >= 100) break;
             Map<String, Object> chat = json(m);
             chat.put("chatId", m.getChatId());

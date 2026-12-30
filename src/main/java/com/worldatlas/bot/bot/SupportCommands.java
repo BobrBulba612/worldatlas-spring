@@ -106,12 +106,6 @@ class SupportCommands extends BotModule {
         bot.execute(message);
     }
 
-    private static String who(User u, long chatId) {
-        if (u != null && u.getUsername() != null && !u.getUsername().isBlank()) return "@" + u.getUsername();
-        String name = u == null ? null : u.getFirstName();
-        return (name == null || name.isBlank() ? "Пользователь" : name) + " (без юзернейма)";
-    }
-
     boolean handleDialog(long chatId, String text, User user, String lang) {
         // === Режим ожидания сообщения в поддержку ===
         // ПОДДЕРЖКА ПО ПЛАТЕЖАМ (Telegram требует это от ботов, принимающих звёзды)
@@ -138,7 +132,7 @@ class SupportCommands extends BotModule {
             }
             try {
                 User sender = userService.getUser(chatId);
-                String displayName = who(sender, chatId);
+                String displayName = com.worldatlas.bot.service.TelegramNames.label(chatId, sender);
                 SupportMessage msg = supportService.createMessage(chatId, sender != null ? sender.getUsername() : null, question);
                 SendMessage adminMsg = new SendMessage();
                 adminMsg.setChatId(com.worldatlas.bot.service.UserService.MAIN_ADMIN_ID);
@@ -179,7 +173,7 @@ class SupportCommands extends BotModule {
             }
             try {
                 User sender = userService.getUser(chatId);
-                String displayName = who(sender, chatId);
+                String displayName = com.worldatlas.bot.service.TelegramNames.label(chatId, sender);
                 SupportMessage msg = supportService.createMessage(chatId, sender != null ? sender.getUsername() : null, question);
 
                 SendMessage adminMsg = new SendMessage();
