@@ -38,8 +38,8 @@ class DataCommands extends BotModule {
                 "data_delete:" + Instant.now().getEpochSecond())),
             List.of(createInlineButton(en ? "Cancel" : "Отмена", "data_keep"))));
         sendMsg(chatId, en
-            ? "<b>Delete your data?</b>\n\nSettings, home city, favorites, custom cities, reminders, the morning summary, the support chat and statistics will be erased for good. A supporter badge is removed too.\n\nIf you are banned or are a staff member, only the ban or the role stays.\n\nWant a copy first? Send /export."
-            : "<b>Удалить ваши данные?</b>\n\nНастройки, домашний город, избранное, свои города, напоминания, утренняя сводка, чат поддержки и статистика будут стёрты без восстановления. Отметка донатера тоже пропадёт.\n\nЕсли вы заблокированы или вы сотрудник, останется только блокировка или роль.\n\nНужна копия — сначала отправьте /export.", markup);
+            ? "<b>Delete your data?</b>\n\nSettings, home city, favorites, custom cities, reminders, the morning summary, the support chat and statistics will be erased for good.\n\nIf you are banned or are a staff member, only the ban or the role stays.\n\nWant a copy first? Send /export."
+            : "<b>Удалить ваши данные?</b>\n\nНастройки, домашний город, избранное, свои города, напоминания, утренняя сводка, чат поддержки и статистика будут стёрты без восстановления.\n\nЕсли вы заблокированы или вы сотрудник, останется только блокировка или роль.\n\nНужна копия — сначала отправьте /export.", markup);
         return true;
     }
 

@@ -262,7 +262,7 @@ class AdminCommands extends BotModule {
             String afterCmd = text.substring("/kick mod ".length()).trim();
             String[] parts = afterCmd.split("\\s+", 2);
             String targetUsername = parts[0].replace("@", "");
-            String reason = parts.length > 1 ? parts[1] : "—";
+            String reason = parts.length > 1 ? com.worldatlas.bot.service.Html.escape(parts[1]) : "—";
 
             User target = userService.findByUsername(targetUsername);
             if (target == null) {
@@ -293,7 +293,7 @@ class AdminCommands extends BotModule {
             String afterCmd = text.substring("/kick admin ".length()).trim();
             String[] parts = afterCmd.split("\\s+", 2);
             String targetUsername = parts[0].replace("@", "");
-            String reason = parts.length > 1 ? parts[1] : "—";
+            String reason = parts.length > 1 ? com.worldatlas.bot.service.Html.escape(parts[1]) : "—";
 
             User target = userService.findByUsername(targetUsername);
             if (target == null) {

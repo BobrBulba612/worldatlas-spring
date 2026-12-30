@@ -428,7 +428,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             if (count == 0) {
                 sb.append("en".equals(lang) ? "❌ Cities not found." : "❌ Города не найдены.");
             } else {
-                sb.append("\n💡 <i>Разделяйте города пробелами или запятыми</i>");
+                sb.append("en".equals(lang) ? "\n💡 <i>Separate cities with spaces or commas</i>" : "\n💡 <i>Разделяйте города пробелами или запятыми</i>");
             }
             sendMsg(chatId, sb.toString());
             return;
@@ -680,7 +680,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
 
             // Последний элемент - время
             String timeStr = parts[parts.length - 1];
-            if (!timeStr.matches("\\d{1,2}:\\d{2}")) {
+            if (!timeStr.matches("([01]?\\d|2[0-3]):[0-5]\\d")) {
                 sendMsg(chatId, "en".equals(lang) ?
                     "❌ Invalid time format. Use HH:MM (e.g., 15:00)." :
                     "❌ Неверный формат времени. Используйте ЧЧ:ММ (например, 15:00).");
@@ -886,7 +886,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 sb.append("en".equals(lang) ? "🏙️ <b>Your Custom Cities:</b>\n\n" : "🏙️ <b>Ваши пользовательские города:</b>\n\n");
                 for (CustomCity cc : customCities) {
                     ZonedDateTime now = customCityService.getTimeForCustomCity(cc);
-                    String timeStr = now.format(DateTimeFormatter.ofPattern("HH:mm"));
+                    String timeStr = now.format(DateTimeFormatter.ofPattern("12".equals(user.getTimeFormat()) ? "hh:mm a" : "HH:mm"));
                     String displayName = cc.getName().substring(0, 1).toUpperCase() + cc.getName().substring(1);
                     sb.append("🏙️ <b>").append(displayName).append("</b>\n")
                       .append("   🌐 UTC").append(cc.getTimezone()).append("\n")
@@ -1093,7 +1093,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             sb.append("⏱️ ").append("en".equals(lang) ? "Time difference: " : "Разница во времени: ");
             long hours = Math.abs(diffMinutes) / 60;
             long mins = Math.abs(diffMinutes) % 60;
-            sb.append(hours).append("h ").append(mins).append("m");
+            sb.append(hours).append("en".equals(lang) ? "h " : " ч ").append(mins).append("en".equals(lang) ? "m" : " мин");
             sendMsg(chatId, sb.toString());
             return;
         }

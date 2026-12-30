@@ -49,18 +49,18 @@ public class WebAppController {
         return user != null && user.isBanned() ? null : chatId;
     }
 
-    /** Кто недавно менял настройки: запись живёт 10 секунд. */
+    /** Кто недавно менял настройки: приложение держит паузу 10 секунд, сервер — 9. */
     private final com.github.benmanes.caffeine.cache.Cache<Long, Long> settingsChanged =
         com.github.benmanes.caffeine.cache.Caffeine.newBuilder()
-            .expireAfterWrite(java.time.Duration.ofSeconds(10)).maximumSize(10_000).build();
+            .expireAfterWrite(java.time.Duration.ofSeconds(9)).maximumSize(10_000).build();
 
-    /** false — с прошлого изменения прошло меньше 10 секунд. */
+    /** false — с прошлого изменения прошло меньше 9 секунд. */
     private boolean allowSettingsChange(Long chatId, Map<String, Object> out) {
         Long previous = settingsChanged.asMap().putIfAbsent(chatId, System.currentTimeMillis());
         if (previous == null) return true;
         out.put("ok", false);
         out.put("error", "too_fast");
-        out.put("wait", Math.max(1, (previous + 10_000 - System.currentTimeMillis() + 999) / 1000));
+        out.put("wait", Math.max(1, (previous + 9_000 - System.currentTimeMillis() + 999) / 1000));
         return false;
     }
 

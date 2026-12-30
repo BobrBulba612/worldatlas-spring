@@ -300,8 +300,8 @@ class ButtonCommands extends BotModule {
 
                         else if (data.startsWith("ticket_status_")) {
                 answerCallback(callbackId);
-                String[] parts = data.split("_");
-                if (parts.length >= 4) {
+                String[] parts = data.split("_", 4);
+                if (parts.length == 4) {
                     Long ticketId = Long.parseLong(parts[2]);
                     SupportMessage.TicketStatus status = SupportMessage.TicketStatus.valueOf(parts[3]);
                     supportService.updateStatus(ticketId, status);
