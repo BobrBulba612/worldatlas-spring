@@ -63,7 +63,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     final RateLimitService rateLimitService;
     private final com.worldatlas.bot.repository.CommandUsageRepository commandUsageRepository;
     private final com.worldatlas.bot.service.ErrorNotifier errorNotifier;
-    private final com.worldatlas.bot.service.FeatureFlagService featureFlagService;
+    final com.worldatlas.bot.service.FeatureFlagService featureFlagService;
     final CustomCityService customCityService;
     private final String botUsername;
     final String botToken;
@@ -96,6 +96,13 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     static final String STATE_WAITING_CUSTOM_CITY_NAME = "WAITING_CUSTOM_CITY_NAME";
     private static final String STATE_WAITING_CUSTOM_CITY_TIMEZONE = "WAITING_CUSTOM_CITY_TIMEZONE";
     private static final String STATE_WAITING_DELETE_CUSTOM_CITY = "WAITING_DELETE_CUSTOM_CITY";
+    private final CityTimeCommands cityTime;
+    private final DownloadCommands downloads;
+    private final SocialCommands social;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    com.worldatlas.bot.service.FriendService friendService;
+
     @Value("${app.owner.secret:}")
     String ownerSecretKey;
 
@@ -123,12 +130,15 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         this.buttons = new ButtonCommands(this);
         this.terms = new TermsGate(this);
         this.personalData = new DataCommands(this);
+        this.cityTime = new CityTimeCommands(this);
+        this.downloads = new DownloadCommands(this);
+        this.social = new SocialCommands(this);
     }
 
     private void setCommands() {
         try {
             // Английские команды (по умолчанию)
-            List<BotCommand> englishCommands = Arrays.asList(
+            List<BotCommand> englishCommands = new ArrayList<>(Arrays.asList(
                 new BotCommand("start", "Start the bot"),
                 new BotCommand("search_city", "Search for a city"),
                 new BotCommand("view_favorites", "Your favorite cities"),
@@ -154,7 +164,12 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 new BotCommand("help", "Bot help"),
                 new BotCommand("support", "Contact support"),
                 new BotCommand("cancel", "Cancel current action")
-            );
+            ));
+            if (featureFlagService.isGlobalEnabled()) {
+                englishCommands.add(new BotCommand("friends", "Who is good to call"));
+                englishCommands.add(new BotCommand("invite", "Meeting link"));
+                englishCommands.add(new BotCommand("plan", "Best time for a group"));
+            }
 
             SetMyCommands requestEn = new SetMyCommands();
             menuEn = englishCommands;
@@ -163,7 +178,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             execute(requestEn);
 
             // Русские команды (для пользователей с языком "ru")
-            List<BotCommand> russianCommands = Arrays.asList(
+            List<BotCommand> russianCommands = new ArrayList<>(Arrays.asList(
                 new BotCommand("start", "Запустить бота"),
                 new BotCommand("search_city", "Найти город"),
                 new BotCommand("view_favorites", "Ваши избранные города"),
@@ -189,7 +204,12 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 new BotCommand("help", "Помощь по боту"),
                 new BotCommand("support", "Написать в поддержку"),
                 new BotCommand("cancel", "Отменить текущее действие")
-            );
+            ));
+            if (featureFlagService.isGlobalEnabled()) {
+                russianCommands.add(new BotCommand("friends", "Кому удобно позвонить"));
+                russianCommands.add(new BotCommand("invite", "Ссылка на встречу"));
+                russianCommands.add(new BotCommand("plan", "Время встречи для группы"));
+            }
 
             SetMyCommands requestRu = new SetMyCommands();
             menuRu = russianCommands;
@@ -344,6 +364,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         long chatId = message.getChatId();
         if (message.getText() != null && personalData.handleCommand(chatId, message.getText().trim(),
                 message.getFrom().getLanguageCode())) return;
+        if (social.handleEarly(message)) return;
         if (terms.blocksMessage(message)) return;
         // === WebAppData: user clicked city in Mini App ===
         if (message.getWebAppData() != null) {
@@ -574,6 +595,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         }
 
         if (reminders.handleCommand(chatId, text, lang)) return;
+        if (social.handleCommand(chatId, text, user, lang)) return;
 
         // УТРЕННЯЯ СВОДКА
         if (text.equals("/digest") || text.startsWith("/digest ")) {
@@ -595,184 +617,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             return;
         }
 
-        if (text.equals("/home")) {
-            logCommandUsage("/home", chatId);
-            String homeCity = userService.getHomeCity(chatId);
-            if (homeCity != null) {
-                City city = cityService.homeCity(user);
-                if (city != null) {
-                    String displayName = cityService.getCityNameLocalized(city, lang);
-                    String countryName = cityService.getCountryLocalized(city, lang);
-                    java.time.ZonedDateTime cityTime = java.time.ZonedDateTime.now(java.time.ZoneId.of(city.getTimezone()));
-                    String timePattern = "12".equals(user.getTimeFormat()) ? "hh:mm a" : "HH:mm";
-                    String timeStr = cityTime.format(java.time.format.DateTimeFormatter.ofPattern(timePattern, "en".equals(lang) ? java.util.Locale.ENGLISH : new java.util.Locale("ru")));
-                    String utcStr = utc(cityTime);
-
-                    StringBuilder sb = new StringBuilder();
-                    sb.append("🏠 <b>").append("en".equals(lang) ? "Your Home City" : "Ваш домашний город").append("</b>\n\n");
-                    sb.append("🌍 <b>").append(displayName).append("</b>\n");
-                    if (countryName != null && !countryName.isEmpty()) sb.append("   📍 ").append(countryName).append("\n");
-                    sb.append("   🕐 ").append(timeStr).append(" | 🌐 ").append(utcStr).append("\n\n");
-                    sb.append("en".equals(lang) ? "Use /home city to change it." : "Используйте /home город чтобы изменить.");
-                    sendMsg(chatId, sb.toString());
-                }
-            } else {
-                sendMsg(chatId, "en".equals(lang) ?
-                    "🏠 You haven't set a home city yet.\n\nUse /home Moscow, or send a location (📎 → Location)." :
-                    "🏠 Вы еще не задали домашний город.\n\nИспользуйте /home Москва или отправьте геопозицию (📎 → Геопозиция).");
-            }
-            return;
-        }
-
-        // МИРОВЫЕ ЧАСЫ
-        if (text.equals("/worldclock")) {
-            logCommandUsage("/worldclock", chatId);
-            String[] worldCities = {"moscow", "london", "new york", "tokyo", "dubai", "sydney", "los angeles", "beijing"};
-
-            StringBuilder sb = new StringBuilder();
-            sb.append("🌍 <b>").append("en".equals(lang) ? "World Clock" : "Мировые часы").append("</b>\n\n");
-
-            for (String cityName : worldCities) {
-                City city = cityService.findCity(cityName);
-                if (city != null) {
-                    java.time.ZonedDateTime cityTime = java.time.ZonedDateTime.now(java.time.ZoneId.of(city.getTimezone()));
-                    String timePattern = "12".equals(user.getTimeFormat()) ? "hh:mm a" : "HH:mm";
-                    String timeStr = cityTime.format(java.time.format.DateTimeFormatter.ofPattern(timePattern, "en".equals(lang) ? java.util.Locale.ENGLISH : new java.util.Locale("ru")));
-                    String displayName = cityService.getCityNameLocalized(city, lang);
-
-                    String utcStr = utc(cityTime);
-
-                    sb.append("🕐 <b>").append(displayName).append("</b>: ").append(timeStr).append(" (").append(utcStr).append(")\n");
-                }
-            }
-
-            sendMsg(chatId, sb.toString());
-            return;
-        }
-
-        // КОНВЕРТЕР ВРЕМЕНИ
-        if (text.startsWith("/convert ")) {
-            String homeCity = userService.getHomeCity(chatId);
-            if (homeCity == null) {
-                sendMsg(chatId, "en".equals(lang) ?
-                    "❌ You haven't set a home city. Use /home city to set it." :
-                    "❌ Вы не задали домашний город. Используйте /home город чтобы задать.");
-                return;
-            }
-
-            City city1 = cityService.homeCity(user);
-            if (city1 == null) {
-                sendMsg(chatId, "en".equals(lang) ?
-                    "❌ Home city not found in database." :
-                    "❌ Домашний город не найден в базе данных.");
-                return;
-            }
-
-            String args = text.substring("/convert ".length()).trim();
-            String[] parts = args.split("\\s+");
-
-            if (parts.length < 2) {
-                sendMsg(chatId, "en".equals(lang) ?
-                    "❌ Format: /convert Tokyo 15:00" :
-                    "❌ Формат: /convert Токио 15:00");
-                return;
-            }
-
-            // Последний элемент - время
-            String timeStr = parts[parts.length - 1];
-            if (!timeStr.matches("([01]?\\d|2[0-3]):[0-5]\\d")) {
-                sendMsg(chatId, "en".equals(lang) ?
-                    "❌ Invalid time format. Use HH:MM (e.g., 15:00)." :
-                    "❌ Неверный формат времени. Используйте ЧЧ:ММ (например, 15:00).");
-                return;
-            }
-
-            // Собираем строку города (все кроме последнего элемента)
-            StringBuilder cityBuilder = new StringBuilder();
-            for (int i = 0; i < parts.length - 1; i++) {
-                if (i > 0) cityBuilder.append(" ");
-                cityBuilder.append(parts[i]);
-            }
-            String cityStr = cityBuilder.toString().toLowerCase().trim();
-
-            City city2 = cityService.findCity(cityStr);
-            if (city2 == null) {
-                sendMsg(chatId, "en".equals(lang) ?
-                    "❌ City not found." :
-                    "❌ Город не найден.");
-                return;
-            }
-
-            // Конвертируем время
-            java.time.ZoneId zone1 = java.time.ZoneId.of(city1.getTimezone());
-            java.time.ZoneId zone2 = java.time.ZoneId.of(city2.getTimezone());
-
-            String[] timeParts = timeStr.split(":");
-            int hours = Integer.parseInt(timeParts[0]);
-            int minutes = Integer.parseInt(timeParts[1]);
-
-            java.time.ZonedDateTime timeInCity1 = java.time.ZonedDateTime.of(java.time.LocalDate.now(zone1), java.time.LocalTime.of(hours, minutes), zone1);
-            java.time.ZonedDateTime timeInCity2 = timeInCity1.withZoneSameInstant(zone2);
-
-            String timePattern = "12".equals(user.getTimeFormat()) ? "hh:mm a" : "HH:mm";
-            String convertedTimeStr = timeInCity2.format(java.time.format.DateTimeFormatter.ofPattern(timePattern, "en".equals(lang) ? java.util.Locale.ENGLISH : new java.util.Locale("ru")));
-
-            String displayName1 = cityService.getCityNameLocalized(city1, lang);
-            String displayName2 = cityService.getCityNameLocalized(city2, lang);
-
-            sendMsg(chatId, "en".equals(lang) ?
-                "🕐 <b>" + timeStr + "</b> in " + displayName1 + " = <b>" + convertedTimeStr + "</b> in " + displayName2 :
-                "🕐 <b>" + timeStr + "</b> в " + displayName1 + " = <b>" + convertedTimeStr + "</b> в " + displayName2);
-            return;
-        }
-
-        // РАЗНИЦА ВО ВРЕМЕНИ
-        if (text.startsWith("/diff ")) {
-            String args = text.substring("/diff ".length()).trim().toLowerCase();
-
-            City city1 = null;
-            City city2 = null;
-
-            // делим только по пробелам: «нью-йорк лондон», «new york london»
-            for (int i = args.indexOf(' '); i > 0; i = args.indexOf(' ', i + 1)) {
-                String part1 = args.substring(0, i).trim();
-                String part2 = args.substring(i).trim();
-                City c1 = cityService.findCity(part1);
-                if (c1 != null) {
-                    City c2 = cityService.findCity(part2);
-                    if (c2 != null) {
-                        city1 = c1;
-                        city2 = c2;
-                        break;
-                    }
-                }
-            }
-
-            if (city1 == null || city2 == null) {
-                sendMsg(chatId, "en".equals(lang) ?
-                    "❌ Cities not found. Format: /diff Moscow New York" :
-                    "❌ Города не найдены. Формат: /diff Москва Нью-Йорк");
-                return;
-            }
-
-            java.time.ZoneId zone1 = java.time.ZoneId.of(city1.getTimezone());
-            java.time.ZoneId zone2 = java.time.ZoneId.of(city2.getTimezone());
-
-            java.time.ZonedDateTime now1 = java.time.ZonedDateTime.now(zone1);
-            int offset1 = zone1.getRules().getOffset(now1.toInstant()).getTotalSeconds();
-            int offset2 = zone2.getRules().getOffset(now1.toInstant()).getTotalSeconds();
-            double diffHours = (offset2 - offset1) / 3600.0;
-
-            String displayName1 = cityService.getCityNameLocalized(city1, lang);
-            String displayName2 = cityService.getCityNameLocalized(city2, lang);
-
-            String diffStr = (diffHours >= 0 ? "+" : "") + java.math.BigDecimal.valueOf(diffHours).stripTrailingZeros().toPlainString();
-
-            sendMsg(chatId, "en".equals(lang) ?
-                "🕐 Time difference between <b>" + displayName1 + "</b> and <b>" + displayName2 + "</b>: " + diffStr + " hours" :
-                "🕐 Разница между <b>" + displayName1 + "</b> и <b>" + displayName2 + "</b>: " + diffStr + " часов");
-            return;
-        }
+        if (cityTime.handleCommand(chatId, text, user, lang)) return;
 
         if (text.equals("/help") || text.equals("📖 Помощь") || text.equals("📖 Help")) {
             String helpText = BotTexts.help(lang, botUsername);
@@ -782,7 +627,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
 
         if (admin.handleCommands(chatId, text, user, lang)) return;
 
-        if (text.equals("/download") || text.equals("📥 Скачать") || text.equals("📥 Download")) { showDownloadMenu(chatId, lang); return; }
+        if (text.equals("/download") || text.equals("📥 Скачать") || text.equals("📥 Download")) { downloads.menu(chatId, lang); return; }
         if (text.equals("/lang") || text.equals("🌐 Язык") || text.equals("🌐 Language")) {
             InlineKeyboardMarkup markup = new InlineKeyboardMarkup();
             List<List<InlineKeyboardButton>> rows = new ArrayList<>();
@@ -952,47 +797,13 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
 
         if (admin.handlePanel(chatId, text, user, lang)) return;
 
-        // ========== КОМАНДА /mystats (статистика пользователя) ==========
-        boolean isStaff = user.getRole() == User.Role.ADMIN || user.getRole() == User.Role.OWNER
-            || chatId == com.worldatlas.bot.service.UserService.MAIN_ADMIN_ID;
-        if (text.equals("/mystats") || (text.equals("/stats") && !isStaff)) {
-            try {
-                int favCount = userService.getFavorites(chatId).size();
-                int customCount = customCityService.getUserCustomCities(chatId).size();
-                int reminderCount = reminderService.list(chatId).size();
-                List<SupportMessage> tickets = supportService.getUserMessages(chatId);
-
-                String body = "en".equals(lang) ?
-                    "📊 <b>YOUR STATISTICS</b>\n\n" +
-                    "⭐ Favorite cities: <b>" + favCount + "</b>\n" +
-                    "🏙️ Custom cities: <b>" + customCount + "</b>\n" +
-                    "⏰ Active reminders: <b>" + reminderCount + "</b>\n" +
-                    "💬 Support tickets: <b>" + tickets.size() + "</b>\n" +
-                    "🌐 Language: <b>" + user.getLanguage().toUpperCase() + "</b>\n" +
-                    "🕐 Time format: <b>" + user.getTimeFormat() + "-hour</b>\n" +
-                    (user.getHomeCity() != null ? "🏠 Home city: <b>" + user.getHomeCity() + "</b>" : "") :
-                    "📊 <b>ВАША СТАТИСТИКА</b>\n\n" +
-                    "⭐ Избранных городов: <b>" + favCount + "</b>\n" +
-                    "🏙️ Своих городов: <b>" + customCount + "</b>\n" +
-                    "⏰ Активных напоминаний: <b>" + reminderCount + "</b>\n" +
-                    "💬 Обращений в поддержку: <b>" + tickets.size() + "</b>\n" +
-                    "🌐 Язык: <b>" + user.getLanguage().toUpperCase() + "</b>\n" +
-                    "🕐 Формат времени: <b>" + user.getTimeFormat() + "-часовой</b>\n" +
-                    (user.getHomeCity() != null ? "🏠 Домашний город: <b>" + user.getHomeCity() + "</b>" : "");
-
-                sendMsg(chatId, body);
-            } catch (Exception e) {
-                sendMsg(chatId, "❌ " + e.getMessage());
-            }
-            return;
-        }
+        if (cityTime.handleStats(chatId, text, user, lang)) return;
 
         // ========== КОМАНДА /stats ==========
         // ========== КОМАНДА /weather ==========
         // ========== ЭКСПОРТ/ИМПОРТ ИЗБРАННОГО ==========
         if (text.equals("/export_favorites")) {
-            String currentUsername = user != null ? user.getUsername() : null;
-            if (!featureFlagService.isNewVersion(chatId, currentUsername)) {
+            if (!featureFlagService.isNewVersion(chatId)) {
                 sendMsg(chatId, "en".equals(lang) ? "🧪 This command is in beta." : "🧪 Эта команда в бета-тестировании.");
                 return;
             }
@@ -1040,9 +851,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         }
 
         if (text.startsWith("/weather ")) {
-            String currentUsername = user != null ? user.getUsername() : null;
-            if (!featureFlagService.isNewVersion(chatId, currentUsername)) {
-                sendMsg(chatId, "en".equals(lang) ? "🧪 This command is in beta. Use /join_beta to access it." : "🧪 Эта команда в бета-тестировании. Используйте /join_beta для доступа.");
+            if (!featureFlagService.isNewVersion(chatId)) {
+                sendMsg(chatId, "en".equals(lang) ? "🧪 This command is in beta." : "🧪 Эта команда в бета-тестировании.");
                 return;
             }
             String cityName = text.substring(9).trim();
@@ -1061,9 +871,8 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
 
         // ========== КОМАНДА /compare ==========
         if (text.startsWith("/compare ")) {
-            String currentUsername = user != null ? user.getUsername() : null;
-            if (!featureFlagService.isNewVersion(chatId, currentUsername)) {
-                sendMsg(chatId, "en".equals(lang) ? "🧪 This command is in beta. Use /join_beta to access it." : "🧪 Эта команда в бета-тестировании. Используйте /join_beta для доступа.");
+            if (!featureFlagService.isNewVersion(chatId)) {
+                sendMsg(chatId, "en".equals(lang) ? "🧪 This command is in beta." : "🧪 Эта команда в бета-тестировании.");
                 return;
             }
             String[] parts = text.substring(9).trim().split("\\s+");
@@ -1098,34 +907,17 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             return;
         }
 
-        // ========== УПРАВЛЕНИЕ ВЕРСИЯМИ ==========
-        if (text.equals("/enable_new_version") && chatId == 1319065617L) {
-            featureFlagService.enableForAll();
-            sendMsg(chatId, "✅ Новая версия включена для ВСЕХ пользователей!");
-            return;
-        }
-        if (text.equals("/disable_new_version") && chatId == 1319065617L) {
-            featureFlagService.disableForAll();
-            sendMsg(chatId, "❌ Новая версия выключена для всех. Только бета-тестеры.");
-            return;
-        }
-        if (text.equals("/beta_status") && chatId == 1319065617L) {
-            String status = featureFlagService.isGlobalEnabled() ? "🟢 ВКЛЮЧЕНА ДЛЯ ВСЕХ" : "🔴 ТОЛЬКО БЕТА";
-            sendMsg(chatId, "📊 Статус версии:\n" + status + "\n👥 Бета-тестеров: " + featureFlagService.getBetaCount());
-            return;
-        }
-        if (text.equals("/join_beta")) {
-            featureFlagService.addBetaUser(chatId);
-            sendMsg(chatId, "en".equals(lang) ?
-                "✅ You joined beta testing! New features are now available." :
-                "✅ Вы присоединились к бета-тестированию! Новые функции доступны.");
-            return;
-        }
-        if (text.equals("/leave_beta")) {
-            featureFlagService.removeBetaUser(chatId);
-            sendMsg(chatId, "en".equals(lang) ?
-                "✅ You left beta testing." :
-                "✅ Вы вышли из бета-тестирования.");
+        // ========== УПРАВЛЕНИЕ ВЕРСИЯМИ (только владелец) ==========
+        if (chatId == com.worldatlas.bot.service.UserService.MAIN_ADMIN_ID
+                && (text.equals("/enable_new_version") || text.equals("/disable_new_version") || text.equals("/beta_status"))) {
+            if (!text.equals("/beta_status")) {
+                featureFlagService.setGlobal(text.equals("/enable_new_version"));
+                setCommands();
+                menuDone.clear();
+            }
+            sendMsg(chatId, featureFlagService.isGlobalEnabled()
+                ? "🟢 <b>Новая версия открыта всем</b>\n\nЗакрыть: /disable_new_version"
+                : "🔴 <b>Новая версия только у вас</b>\n\nОткрыть всем: /enable_new_version");
             return;
         }
 
@@ -1689,7 +1481,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             String currentTimeFormat = "24".equals(updatedUser.getTimeFormat()) ?
                 ("en".equals(lang) ? "24 hours" : "24 часа") :
                 ("en".equals(lang) ? "12 hours (AM/PM)" : "12 часов (AM/PM)");
-            String homeCity = updatedUser.getHomeCity() != null ? updatedUser.getHomeCity() : ("en".equals(lang) ? "Not set" : "Не установлен");
+            String homeCity = updatedUser.getHomeCity() != null ? localCityName(updatedUser.getHomeCity(), lang) : ("en".equals(lang) ? "Not set" : "Не установлен");
 
             String text = "en".equals(lang) ?
                 "⚙️ <b>Settings</b>\n\n" +
@@ -1755,7 +1547,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             sendMsg(chatId, "en".equals(lang) ? "🏠 Main menu:" : "🏠 Главное меню:", getMainMenuKeyboard(lang));
         } else if (data.equals("show_download")) {
             deleteMessage(chatId, messageId);
-            showDownloadMenu(chatId, lang);
+            downloads.menu(chatId, lang);
         } else if (data.equals("remove_fav:start")) {
             userStates.put(chatId, STATE_WAITING_REMOVE);
             sendMsg(chatId, "en".equals(lang) ?
@@ -1795,7 +1587,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
             ("en".equals(lang) ? "24 hours" : "24 часа") :
             ("en".equals(lang) ? "12 hours (AM/PM)" : "12 часов (AM/PM)");
 
-        String homeCity = user.getHomeCity() != null ? user.getHomeCity() : ("en".equals(lang) ? "Not set" : "Не установлен");
+        String homeCity = user.getHomeCity() != null ? localCityName(user.getHomeCity(), lang) : ("en".equals(lang) ? "Not set" : "Не установлен");
         String text = "en".equals(lang) ?
             "⚙️ <b>Settings</b>\n\n" +
             "🌐 Language: " + currentLang + "\n" +
@@ -1887,15 +1679,12 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         }
     }
 
-    private void showDownloadMenu(long chatId, String lang) {
-        InlineKeyboardMarkup markup = new InlineKeyboardMarkup();
-        List<List<InlineKeyboardButton>> rows = new ArrayList<>();
-        rows.add(List.of(createInlineButton("💻 Windows", "download_windows")));
-        rows.add(List.of(createInlineButton("📱 Android", "download_android")));
-        rows.add(List.of(createInlineButton("🐧 Linux", "download_linux")));
-        markup.setKeyboard(rows);
-        String text = "en".equals(lang) ? "📥 <b>Download WorldTimeMap App</b>\n\nChoose your platform:" : "📥 <b>Скачать приложение WorldTimeMap</b>\n\nВыберите вашу платформу:";
-        sendMsg(chatId, text, markup);
+    /** «novosibirsk» из базы — «Новосибирск» или «Novosibirsk» на экране. */
+    String localCityName(String key, String lang) {
+        if (key == null) return null;
+        City city = cityService.findCity(key);
+        if (city != null) return cityService.getCityNameLocalized(city, lang);
+        return key.isEmpty() ? key : Character.toUpperCase(key.charAt(0)) + key.substring(1);
     }
 
     void notifyAdmin(String message) {
@@ -1965,25 +1754,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     }
 
     void handleDownloadCallback(Long chatId, String data, String lang) {
-        boolean en = "en".equals(lang);
-        String android = "https://drive.google.com/file/d/1cHzF9ba-91bKSv_3G7Wn7-fEfNPDHETR/view";
-        String windows = "https://drive.google.com/file/d/1H_-f3yTqhGvstVwLw37paltGU5TQHgWD/view";
-        String linux   = "https://drive.google.com/file/d/1RcrcCoRjAmLccIXpkgn0__2JW7QDdAWS/view";
-        String txt;
-        if ("download_windows".equals(data)) {
-            txt = en
-                ? "\ud83d\udcbb <b>Windows</b>\n\n\ud83d\udce5 <a href=\"" + windows + "\">Download installer (.exe)</a>\n\n1. Open the link and press Download\n2. Run the file\n3. Follow setup and launch"
-                : "\ud83d\udcbb <b>Windows</b>\n\n\ud83d\udce5 <a href=\"" + windows + "\">\u0421\u043a\u0430\u0447\u0430\u0442\u044c \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u0449\u0438\u043a (.exe)</a>\n\n1. \u041e\u0442\u043a\u0440\u043e\u0439\u0442\u0435 \u0441\u0441\u044b\u043b\u043a\u0443 \u0438 \u043d\u0430\u0436\u043c\u0438\u0442\u0435 \u0421\u043a\u0430\u0447\u0430\u0442\u044c\n2. \u0417\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435 \u0444\u0430\u0439\u043b\n3. \u0421\u043b\u0435\u0434\u0443\u0439\u0442\u0435 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0435 \u0438 \u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435";
-        } else if ("download_android".equals(data)) {
-            txt = en
-                ? "\ud83d\udcf1 <b>Android</b>\n\n\ud83d\udce5 <a href=\"" + android + "\">Download APK</a>\n\n1. Open the link and download the file\n2. Allow install from unknown sources\n3. Open the APK and install"
-                : "\ud83d\udcf1 <b>Android</b>\n\n\ud83d\udce5 <a href=\"" + android + "\">\u0421\u043a\u0430\u0447\u0430\u0442\u044c APK</a>\n\n1. \u041e\u0442\u043a\u0440\u043e\u0439\u0442\u0435 \u0441\u0441\u044b\u043b\u043a\u0443 \u0438 \u0441\u043a\u0430\u0447\u0430\u0439\u0442\u0435 \u0444\u0430\u0439\u043b\n2. \u0420\u0430\u0437\u0440\u0435\u0448\u0438\u0442\u0435 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0443 \u0438\u0437 \u043d\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043d\u044b\u0445 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a\u043e\u0432\n3. \u041e\u0442\u043a\u0440\u043e\u0439\u0442\u0435 APK \u0438 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u0435";
-        } else {
-            txt = en
-                ? "\ud83d\udc27 <b>Linux</b>\n\n\ud83d\udce5 <a href=\"" + linux + "\">Download AppImage / archive</a>\n\n1. Open the link and download\n2. Make it executable: <code>chmod +x file</code>\n3. Run it"
-                : "\ud83d\udc27 <b>Linux</b>\n\n\ud83d\udce5 <a href=\"" + linux + "\">\u0421\u043a\u0430\u0447\u0430\u0442\u044c AppImage / \u0430\u0440\u0445\u0438\u0432</a>\n\n1. \u041e\u0442\u043a\u0440\u043e\u0439\u0442\u0435 \u0441\u0441\u044b\u043b\u043a\u0443 \u0438 \u0441\u043a\u0430\u0447\u0430\u0439\u0442\u0435\n2. \u0421\u0434\u0435\u043b\u0430\u0439\u0442\u0435 \u0444\u0430\u0439\u043b \u0438\u0441\u043f\u043e\u043b\u043d\u044f\u0435\u043c\u044b\u043c: <code>chmod +x \u0444\u0430\u0439\u043b</code>\n3. \u0417\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435 \u0435\u0433\u043e";
-        }
-        sendMsg(chatId, txt, getBackKeyboard(lang));
+        downloads.send(chatId, data, lang, getBackKeyboard(lang));
     }
 
     private InlineKeyboardMarkup getCityActionsKeyboard(String cityName, String lang) {
@@ -2319,7 +2090,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     }
 
     /** Часовой пояс домашнего города пользователь всегда вводит сам. */
-    private void askHomeTimezone(Long chatId, String cityName, String lang) {
+    void askHomeTimezone(Long chatId, String cityName, String lang) {
         userStates.put(chatId, STATE_WAITING_HOME_TZ + ":" + cityName);
         sendMsg(chatId, "en".equals(lang) ?
             "🕐 Now type your timezone, for example UTC+7 or Asia/Novosibirsk:" :

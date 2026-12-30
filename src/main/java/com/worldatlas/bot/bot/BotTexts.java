@@ -85,6 +85,13 @@ final class BotTexts {
             "• /remind_list — my reminders\n" +
             "• /delete_remind — delete a reminder\n" +
             "\n" +
+            "<b>Friends and meetings</b> (new version):\n" +
+            "• /friend name, city — save a friend\n" +
+            "• /friends — who is good to call now\n" +
+            "• /unfriend name — remove\n" +
+            "• /invite 15:00 city — meeting link in everyone's time\n" +
+            "• /plan city1, city2 — best hours, works in group chats\n" +
+            "\n" +
             "<b>Custom cities:</b>\n" +
             "• /create_custom — create\n" +
             "• /list_custom — list\n" +
@@ -127,6 +134,13 @@ final class BotTexts {
             "• /remind — создать напоминание\n" +
             "• /remind_list — мои напоминания\n" +
             "• /delete_remind — удалить напоминание\n" +
+            "\n" +
+            "<b>Друзья и встречи</b> (новая версия):\n" +
+            "• /friend имя, город — запомнить друга\n" +
+            "• /friends — кому удобно позвонить\n" +
+            "• /unfriend имя — удалить\n" +
+            "• /invite 15:00 город — ссылка на встречу во времени каждого\n" +
+            "• /plan город1, город2 — лучшие часы, работает и в группах\n" +
             "\n" +
             "<b>Свои города:</b>\n" +
             "• /create_custom — создать\n" +

@@ -64,6 +64,15 @@ public class WebAppController {
         return false;
     }
 
+    /** Не больше 30 запросов погоды и фото в минуту с одного человека. */
+    private final com.github.benmanes.caffeine.cache.Cache<Long, java.util.concurrent.atomic.AtomicInteger> heavyRequests =
+        com.github.benmanes.caffeine.cache.Caffeine.newBuilder()
+            .expireAfterWrite(java.time.Duration.ofMinutes(1)).maximumSize(10_000).build();
+
+    private boolean overLimit(Long chatId) {
+        return heavyRequests.get(chatId, id -> new java.util.concurrent.atomic.AtomicInteger()).incrementAndGet() > 30;
+    }
+
     private Long chatIdFromBody(Map<String, Object> body) {
         return resolveChatId((String) body.get("initData"));
     }
@@ -251,7 +260,7 @@ public class WebAppController {
                                             @RequestParam(required = false) String initData) {
         Long chatId = resolveChatId(initData);
         Map<String, Object> out = new java.util.concurrent.ConcurrentHashMap<>();
-        if (chatId == null) return out;
+        if (chatId == null || overLimit(chatId)) return out;
         String lang = langOf(chatId);
         keys.stream().limit(24).parallel().forEach(key -> {
             City c = cityService.findCity(key);
@@ -567,7 +576,7 @@ public class WebAppController {
     public Map<String, Object> getCityPictures(@RequestParam String city, @RequestParam(required = false) String initData) {
         Map<String, Object> out = new HashMap<>();
         Long chatId = resolveChatId(initData);
-        if (chatId == null) { out.put("ok", false); return out; }
+        if (chatId == null || overLimit(chatId)) { out.put("ok", false); return out; }
         String lang = langOf(chatId);
         City c = cityService.findCity(city);
         String name = c != null ? cityService.getCityNameLocalized(c, lang) : city;

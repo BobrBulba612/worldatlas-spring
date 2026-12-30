@@ -57,7 +57,7 @@ class ReminderCommands extends BotModule {
             String note = r.getText() == null ? "" : r.getText();
             if (note.length() > 100) note = note.substring(0, 100) + "…";
             out.append("\n\n").append(n).append(". <b>").append(r.getTime()).append("</b>, ")
-               .append(Html.escape(r.getCityName())).append(" (").append(ReminderScheduler.daysText(r.getDays(), en)).append(")\n")
+               .append(Html.escape(bot.localCityName(r.getCityName(), en ? "en" : "ru"))).append(" (").append(ReminderScheduler.daysText(r.getDays(), en)).append(")\n")
                .append(Html.escape(note));
             rows.add(List.of(createInlineButton((en ? "🗑 Delete " : "🗑 Удалить ") + n + " (" + r.getTime() + ")", "delete_rem:" + r.getId())));
             n++;

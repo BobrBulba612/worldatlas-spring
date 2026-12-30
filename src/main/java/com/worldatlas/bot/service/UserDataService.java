@@ -38,6 +38,8 @@ public class UserDataService {
         bulk("delete from UserState x where x.chatId = :id", chatId);
         bulk("delete from Digest x where x.chatId = :id", chatId);
 
+        em.createNativeQuery("delete from friends where owner_id = :id").setParameter("id", chatId).executeUpdate();
+
         User user = em.find(User.class, chatId);
         if (user == null) return;
         boolean staff = user.getRole() != null && user.getRole() != User.Role.USER;
@@ -105,6 +107,12 @@ public class UserDataService {
         out.append(en ? "\n\nCustom cities:" : "\n\nСвои города:");
         for (CustomCity c : rows("select x from CustomCity x where x.userId = :id order by x.id", CustomCity.class, chatId)) {
             out.append("\n- ").append(c.getName()).append(", ").append(c.getTimezone());
+        }
+        out.append(en ? "\n\nFriends:" : "\n\nДрузья:");
+        for (Object row : em.createNativeQuery("select name, city from friends where owner_id = :id order by id")
+                .setParameter("id", chatId).getResultList()) {
+            Object[] friend = (Object[]) row;
+            out.append("\n- ").append(friend[0]).append(", ").append(friend[1]);
         }
         out.append(en ? "\n\nReminders:" : "\n\nНапоминания:");
         for (Reminder r : rows("select x from Reminder x where x.chatId = :id order by x.id", Reminder.class, chatId)) {

@@ -1,29 +1,34 @@
 package com.worldatlas.bot.service;
 
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
+/** Новая версия: пока выключена, ею пользуется только владелец. Состояние хранится в базе. */
 @Service
 public class FeatureFlagService {
-    private final Set<Long> betaUsers = ConcurrentHashMap.newKeySet();
-    private volatile boolean newVersionGlobal = false;
-    
-    public FeatureFlagService() {
-        betaUsers.add(1319065617L);
+    private final JdbcTemplate jdbc;
+    private volatile Boolean global;
+
+    public FeatureFlagService(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
     }
-    
-    public boolean isNewVersion(Long chatId, String username) {
-        if (newVersionGlobal) return true;
-        if (chatId != null && chatId == 1319065617L) return true;
-        if ("BobrArbuz".equalsIgnoreCase(username)) return true;
-        return chatId != null && betaUsers.contains(chatId);
+
+    public boolean isNewVersion(Long chatId) {
+        return (chatId != null && chatId == UserService.MAIN_ADMIN_ID) || isGlobalEnabled();
     }
-    
-    public void enableForAll() { newVersionGlobal = true; }
-    public void disableForAll() { newVersionGlobal = false; }
-    public void addBetaUser(Long chatId) { betaUsers.add(chatId); }
-    public void removeBetaUser(Long chatId) { betaUsers.remove(chatId); }
-    public boolean isGlobalEnabled() { return newVersionGlobal; }
-    public int getBetaCount() { return betaUsers.size(); }
+
+    public boolean isGlobalEnabled() {
+        Boolean value = global;
+        if (value == null) {
+            value = Boolean.TRUE.equals(jdbc.queryForObject(
+                "select enabled from app_flags where name = 'new_version'", Boolean.class));
+            global = value;
+        }
+        return value;
+    }
+
+    public void setGlobal(boolean enabled) {
+        jdbc.update("update app_flags set enabled = ? where name = 'new_version'", enabled);
+        global = enabled;
+    }
 }
