@@ -22,9 +22,10 @@ if(ov.id==="ov_terms"||ov.querySelector(":scope>.xbtn"))return;
 var mo=ov.querySelector(".mo"),b=document.createElement("button");
 b.type="button";b.className="xbtn";b.textContent="\u00d7";b.setAttribute("aria-label","Close");ov.appendChild(b);
 b.onclick=function(e){e.stopPropagation();var c=ov.querySelector('[id$="_close"]');if(c)c.click();else ov.classList.remove("show");};
-function place(){if(!mo||!ov.classList.contains("show")){b.style.top="12px";b.style.right="12px";return;}
-b.style.top=Math.max(8,mo.offsetTop-46)+"px";
-b.style.right=Math.max(8,ov.clientWidth-mo.offsetLeft-mo.offsetWidth-18)+"px";}
+function place(){var top=10,right=10;
+if(mo&&ov.classList.contains("show")){var gap=ov.clientWidth-mo.offsetLeft-mo.offsetWidth;
+if(gap>=52){right=gap-44;top=Math.max(6,mo.offsetTop-30);}else{right=6;top=Math.max(4,mo.offsetTop-44);}}
+b.style.top=top+"px";b.style.right=right+"px";}
 new MutationObserver(function(){requestAnimationFrame(place);}).observe(ov,{attributes:true,attributeFilter:["class"],childList:true,subtree:true});
 if(mo&&window.ResizeObserver)new ResizeObserver(place).observe(mo);
 window.addEventListener("resize",place);place();}
@@ -89,23 +90,26 @@ renderHome=function(){baseHome.apply(this,arguments);paintWx();loadWx();};
 setInterval(function(){if(!document.hidden&&page===0)loadWx();},600000);
 
 /* ---------- что показывать на главной ---------- */
-var PARTS=[["map","Карта","Map"],["clock","Время и ползунок","Time and slider"],["search","Поиск города","City search"],["meet","Кнопка «Время встречи»","Meeting time button"],["fav","Избранные","Favorites"],["world","Города мира","World cities"],["wx","Погода на плитках","Weather on tiles"]];
+var PARTS=[["map","Карта и время","Map and time"],["clock","Часы и ползунок под картой","Clock and slider under the map"],["search","Поиск города","City search"],["meet","Кнопка «Время встречи»","Meeting time button"],["fav","Избранные","Favorites"],["world","Города мира","World cities"],["wx","Погода на плитках","Weather on tiles"]];
 var H={};try{H=JSON.parse(get("wa_home"))||{};}catch(err){}
 if(get("wa_nomap")==="1"&&H.map===undefined)H.map=false;
 function shown(k){return H[k]!==false;}
 var baseScene=drawScene;
 drawScene=function(){if(!shown("map"))return;return baseScene.apply(this,arguments);};
-$("p3").insertAdjacentHTML("afterbegin",'<div class="sec" id="l_parts"></div><div class="card" id="parts">'+PARTS.map(function(p){
+var anchor=$("b_view").closest(".card");
+while(anchor.previousElementSibling&&anchor.previousElementSibling.classList.contains("sec"))anchor=anchor.previousElementSibling;
+anchor.insertAdjacentHTML("beforebegin",'<div class="sec" id="l_parts"></div><div class="card" id="parts">'+PARTS.map(function(p){
 return '<div class="row"><span id="l_h_'+p[0]+'"></span><button type="button" class="tg" id="h_'+p[0]+'" role="switch"></button></div>';}).join("")+"</div>");
 function partsUi(){PARTS.forEach(function(p){var k=p[0],b=$("h_"+k);root.classList.toggle("no-"+k,!shown(k));
-b.classList.toggle("on",shown(k));b.setAttribute("aria-checked",shown(k));b.setAttribute("aria-label",p[en()?2:1]);});}
+b.classList.toggle("on",shown(k));b.disabled=k==="clock"&&!shown("map");b.setAttribute("aria-checked",shown(k));b.setAttribute("aria-label",p[en()?2:1]);});}
 function setPart(k,v){H[k]=v;put("wa_home",JSON.stringify(H));partsUi();
+if(!v&&(k==="map"||k==="clock")&&$("sh_now"))$("sh_now").click();
 if(k==="map"&&v)setTimeout(function(){window.dispatchEvent(new Event("resize"));drawMap();},60);
 if(k==="wx"){if(v)loadWx();else paintWx();}}
 PARTS.forEach(function(p){$("h_"+p[0]).onclick=function(){setPart(p[0],!shown(p[0]));};});
 /* убрать карту можно и прямо с главного экрана */
 var off=document.createElement("button");off.type="button";off.className="maphide";off.textContent="\u00d7";$("wm").appendChild(off);
-off.onclick=function(e){e.stopPropagation();setPart("map",false);toast(tr("Карта убрана. Вернуть: Настройки → Главная страница.","Map hidden. Turn it back on: Settings → Home page."));};
+off.onclick=function(e){e.stopPropagation();setPart("map",false);toast(tr("Карта убрана. Вернуть: Настройки → Расширенные.","Map hidden. Turn it back on: Settings → Advanced."));};
 ["pointerdown","pointerup"].forEach(function(t){off.addEventListener(t,function(e){e.stopPropagation();});});
 
 /* ---------- кнопка «Сохранить» ---------- */
@@ -160,7 +164,7 @@ $("l_parts").textContent=tr("Главная страница","Home page");
 PARTS.forEach(function(p){$("l_h_"+p[0]).textContent=p[en()?2:1];});
 pk[0].placeholder=tr("Поиск места","Search for a place");
 $("mt_q").placeholder=tr("Добавить город","Add a city");
-saveUi();partsUi();$("ver").textContent=tr("Версия 32","Version 32");
+saveUi();partsUi();$("ver").textContent=tr("Версия 33","Version 33");
 terms.textContent=tr("Пользовательское соглашение","Terms of use");
 off.setAttribute("aria-label",tr("Убрать карту","Hide the map"));}
 var baseLang=applyLang;

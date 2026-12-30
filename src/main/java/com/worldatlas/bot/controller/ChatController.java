@@ -1,5 +1,7 @@
 package com.worldatlas.bot.controller;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.worldatlas.bot.bot.WorldAtlasBot;
 import com.worldatlas.bot.config.BotConfig;
 import com.worldatlas.bot.entity.ChatMessage;
@@ -11,13 +13,16 @@ import com.worldatlas.bot.service.TelegramAuth;
 import com.worldatlas.bot.service.UserService;
 import org.springframework.web.bind.annotation.*;
 import org.telegram.telegrambots.meta.api.methods.GetFile;
+import org.telegram.telegrambots.meta.api.methods.GetUserProfilePhotos;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.send.SendPhoto;
 import org.telegram.telegrambots.meta.api.objects.InputFile;
 import org.telegram.telegrambots.meta.api.objects.Message;
+import org.telegram.telegrambots.meta.api.objects.UserProfilePhotos;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
+import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -36,6 +41,8 @@ public class ChatController {
     private final ChatMessageRepository messages;
     private final SupportService support;
     private final Map<Long, Deque<Long>> recent = new ConcurrentHashMap<>();
+    private final Cache<Long, String> avatars = Caffeine.newBuilder()
+        .maximumSize(500).expireAfterWrite(Duration.ofMinutes(30)).build();
 
     public ChatController(TelegramAuth auth, UserService userService,
                           UserRepository users, ChatMessageRepository messages,
@@ -181,6 +188,36 @@ public class ChatController {
             return fail("send_failed");
         }
         return Map.of("ok", true, "partial", saved < images.size());
+    }
+
+    /** Аватарка собеседника для шапки и списка чатов; пустая строка — фото нет или оно скрыто. */
+    @PostMapping("/avatar")
+    public Map<String, Object> avatar(@RequestBody Map<String, Object> body) {
+        User me = me(body);
+        if (me == null) return fail("unauthorized");
+        Long chatId = isStaff(me) && number(body.get("chatId")) != null
+            ? number(body.get("chatId")) : me.getChatId();
+        if (userService.getUser(chatId) == null) return fail("no_chat");
+        String data = avatars.getIfPresent(chatId);
+        if (data == null) {
+            WorldAtlasBot bot = BotConfig.getBot();
+            if (bot == null) return fail("no_bot");
+            try {
+                UserProfilePhotos photos = bot.execute(GetUserProfilePhotos.builder().userId(chatId).limit(1).build());
+                data = "";
+                if (!photos.getPhotos().isEmpty()) {
+                    // первый размер в списке самый маленький, для кружка его хватает
+                    String fileId = photos.getPhotos().get(0).get(0).getFileId();
+                    try (InputStream in = bot.downloadFileAsStream(bot.execute(new GetFile(fileId)))) {
+                        data = "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(in.readAllBytes());
+                    }
+                }
+                avatars.put(chatId, data);
+            } catch (Exception e) {
+                return fail("load_failed");
+            }
+        }
+        return Map.of("ok", true, "data", data);
     }
 
     /** Картинка отдаётся только участнику диалога или сотруднику поддержки. */

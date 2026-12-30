@@ -428,11 +428,11 @@ html.hasbg :is(.card,.inp,.btn.gy,.btn.dg){border:1px solid color-mix(in srgb,va
 .sug button small{display:block;color:var(--hint)}
 #list .city{position:relative}
 .city .wx{position:absolute;right:12px;top:46%;font-size:14px;font-weight:600;white-space:nowrap;pointer-events:none}
-html.no-map #wm,html.no-clock :is(.hero .clock,#scrub),html.no-search .below .search,html.no-meet #b_meet,html.no-fav .g-fav,html.no-world .g-world{display:none!important}
-html.no-map.no-clock .hero{padding-bottom:4px}
+html.no-map .hero .full,html.no-clock :is(.hero .clock,#scrub),html.no-search .below .search,html.no-meet #b_meet,html.no-fav .g-fav,html.no-world .g-world{display:none!important}
+html.no-map .hero{padding-bottom:4px}
 html.no-map #mc_show{display:none!important}
 .maphide{position:absolute;left:10px;top:10px;z-index:3;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(9,18,40,.72);color:#fff;font:400 22px/1 sans-serif;padding:0;cursor:pointer}
-@media(min-width:720px){html.no-map.no-clock .hero{background:none;box-shadow:none;border:0;min-height:0}}
+@media(min-width:720px){html.no-map .hero{background:none;box-shadow:none;border:0;min-height:0}}
 .search svg{z-index:1}
 .terms-read h4{margin:14px 0 4px}.terms-read p{margin:0;white-space:pre-line;font-size:14px}
 .page.off{content-visibility:hidden}
@@ -455,6 +455,39 @@ html.hasblur :is(.sec,.em,.card,.inp,.btn.gy,.btn.dg,#list .em){background-color
 .arow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd);cursor:pointer}
 .arow small{display:block;color:var(--hint)}
 .ver{text-align:center;color:var(--hint);font-size:12px;margin:18px 0}
+/* ===== единые радиусы и поверхности ===== */
+.city[class*="sky-"]::before{display:none}
+.tm,.city .tm,.hero .now{font-variant-numeric:tabular-nums}
+.inp,.btn{border-radius:14px}
+.inp,#b_meet{min-height:48px}
+.card,.rows,#list .em,.em{border-radius:18px}
+#list .city,#favlist .city,#list .city:nth-child(odd){border-radius:18px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 6px 16px rgba(0,0,0,.16)}
+.sec,html.hasbg .sec{font-size:17px;letter-spacing:-.01em}
+.ava{width:38px;height:38px;flex-shrink:0;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--ac);color:#fff;font-weight:700;font-size:16px;text-shadow:none}
+.ava[hidden]{display:none}
+.ava img{width:100%;height:100%;object-fit:cover}
+.card.chatrow{display:flex;align-items:center;gap:12px}
+.chatrow .ctx{min-width:0;flex:1}
+.chead{margin:10px 12px 0;padding:8px 14px 8px 8px;min-height:56px;border:1px solid color-mix(in srgb,var(--tx) 12%,transparent);border-radius:28px;background:color-mix(in srgb,var(--card) 92%,transparent)}
+.chead #c_title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:2px}
+.chead #c_back{width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;flex-shrink:0}
+.bub{border-radius:18px 18px 18px 6px;padding:9px 14px;border-color:color-mix(in srgb,var(--tx) 10%,transparent)}
+.bub.me{border-radius:18px 18px 6px 18px}
+.bub img{border-radius:12px}
+.cbar{margin:6px 12px 10px;padding:6px;align-items:center;border:1px solid color-mix(in srgb,var(--tx) 12%,transparent);border-radius:30px;background:color-mix(in srgb,var(--card) 92%,transparent)}
+.cbar .btn{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;flex-shrink:0}
+.cbar textarea,html.hasbg .cbar textarea{border:0;border-radius:22px;background:transparent;min-height:44px}
+html.picbtn .cbar #c_send{background-image:none;background-color:var(--ac)}
+.ov:not(#ov_terms):not(#ov_img) .mo{max-height:calc(100% - 52px)}
+.xbtn{width:36px;height:36px;font-size:23px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.ov [id$="_close"]{display:none!important}
+.tg:disabled{opacity:.4;cursor:default}
+@media(min-width:720px){
+.ov:not(#ov_terms):not(#ov_img){padding:52px 24px}
+.nav{top:12px;bottom:12px;left:12px;width:204px;border:1px solid color-mix(in srgb,var(--tx) 12%,transparent);border-radius:22px;overflow:hidden}
+.ni{border-radius:14px}
+.hero{border-radius:22px;box-shadow:0 10px 28px rgba(0,0,0,.22)}
+}
 </style>
 <script src="zones.js?v=2"></script>
 <script src="map.js?v=28"></script>
@@ -521,7 +554,7 @@ html.hasblur :is(.sec,.em,.card,.inp,.btn.gy,.btn.dg,#list .em){background-color
 </div>
 
 <div class="page" id="p5">
-<div class="chead"><button class="btn sm gy" id="c_back" style="display:none">&#8592;</button><span id="c_title"></span></div>
+<div class="chead"><button class="btn sm gy" id="c_back" style="display:none">&#8592;</button><span class="ava" id="c_ava" hidden></span><span id="c_title"></span></div>
 <div class="cbody" id="c_body"></div>
 <div class="creply" id="c_re" style="display:none"><span id="c_re_text"></span><button class="btn sm gy" id="c_re_x" aria-label="✕">✕</button></div>
 <div class="cprev" id="c_prev"></div>
@@ -1334,16 +1367,24 @@ C.staff=r.staff;
 if(!C.staff){C.chatId=null;showDialog(T("sup_title"));return;}
 if(C.open){showDialog(C.name);return;}
 showList(r.chats);}catch(e){E("c_body").innerHTML='<div class="em">'+T("err")+"</div>";}}
+function setAva(el,id,name){
+var av=C.avas||(C.avas={});el.dataset.id=id;el.textContent=(String(name||"?").replace(/^@/,"").charAt(0)||"?").toUpperCase();
+function put(src){if(!src||el.dataset.id!==String(id))return;var i=document.createElement("img");i.alt="";i.src=src;el.textContent="";el.appendChild(i);}
+if(typeof av[id]==="string"){put(av[id]);return;}
+if(!av[id])av[id]=POST("/api/chat/avatar",{chatId:id}).then(function(r){return av[id]=r&&r.ok?r.data:"";}).catch(function(){delete av[id];return "";});
+av[id].then(put);}
 function showList(chats){
-C.open=false;E("c_title").textContent=T("chats");E("c_back").style.display="none";E("c_bar").style.display="none";clearImage();
+C.open=false;E("c_ava").hidden=true;E("c_title").textContent=T("chats");E("c_back").style.display="none";E("c_bar").style.display="none";clearImage();
 var box=E("c_body");box.innerHTML="";
 if(!chats.length){box.innerHTML='<div class="em">'+T("sup_nomsg")+"</div>";return;}
 chats.forEach(function(c){var d=document.createElement("div");d.className="card tap";
 d.innerHTML='<div class="ct">'+esc(c.name)+(c.staff?"":'<span class="bd admin">'+T("waiting")+"</span>")+'</div><div class="cs">'+esc((c.image?"\ud83d\uddbc ":"")+c.text.slice(0,80))+" \u00b7 "+esc(when(c.time))+"</div>";
 d.onclick=function(){C.chatId=c.chatId;C.name=c.name;C.open=true;E("c_text").value="";clearImage();showDialog(c.name);};
+var head=d.querySelector(".ct"),ava=document.createElement("span");ava.className="ava";setAva(ava,c.chatId,c.name);
+var txt=document.createElement("div");txt.className="ctx";while(d.firstChild)txt.appendChild(d.firstChild);d.classList.add("chatrow");d.appendChild(ava);d.appendChild(txt);
 box.appendChild(d);});}
 function showDialog(title){
-E("c_title").textContent=title;E("c_back").style.display=C.staff?"":"none";E("c_bar").style.display="flex";
+E("c_title").textContent=title;E("c_ava").hidden=!(C.staff&&C.chatId);if(C.staff&&C.chatId)setAva(E("c_ava"),C.chatId,title);E("c_back").style.display=C.staff?"":"none";E("c_bar").style.display="flex";
 E("c_text").placeholder=T("sup_ph");chatReset();loadMessages(true);}
 E("c_back").onclick=function(){C.open=false;chatReset();openChatPage();};
 function when(t){var d=new Date(t);return d.toLocaleDateString(S.lang==="en"?"en":"ru",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString(S.lang==="en"?"en":"ru",{hour:"2-digit",minute:"2-digit"});}
@@ -1521,7 +1562,7 @@ E("b_theme").textContent=themeName();admClose();};};
 
 </script>
 <script src="look.js?v=4"></script>
-<script src="extra.js?v=5"></script>
+<script src="extra.js?v=6"></script>
 <script src="admin.js?v=3"></script>
 
 </body>
