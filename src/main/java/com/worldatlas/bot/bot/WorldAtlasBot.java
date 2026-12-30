@@ -798,6 +798,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         if (admin.handlePanel(chatId, text, user, lang)) return;
 
         if (cityTime.handleStats(chatId, text, user, lang)) return;
+        boolean isStaff = user.getRole() == User.Role.ADMIN || user.getRole() == User.Role.OWNER || chatId == com.worldatlas.bot.service.UserService.MAIN_ADMIN_ID;
 
         // ========== КОМАНДА /stats ==========
         // ========== КОМАНДА /weather ==========
