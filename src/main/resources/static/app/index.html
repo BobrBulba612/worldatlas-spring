@@ -832,8 +832,14 @@ pending++;chain=chain.then(async function(){
 var p=unsent();if(!p.lang&&!p.format)return;var sent=JSON.stringify(p);
 var r=await (await fetch("/api/settings",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify(body(p))})).json();
 if(r.ok&&localStorage.getItem("wa_unsent")===sent)localStorage.removeItem("wa_unsent");
-if(!r.ok)toast(T("err"));}).catch(function(){}).then(function(){if(!--pending)return loadState();});}
+if(r.error==="too_fast")setTimeout(sendSettings,(r.wait||10)*1000);else if(!r.ok)toast(T("err"));}).catch(function(){}).then(function(){if(!--pending)return loadState();});}
 
+/* настройки на сервере меняются не чаще раза в 10 секунд */
+function mayChange(){
+var left=0;try{left=Math.ceil((+localStorage.getItem("wa_changed")+10000-Date.now())/1000);}catch(e){}
+if(left>0&&left<=10){toast(S.lang==="en"?"Settings can be changed once every 10 seconds. Wait "+left+" s.":"Настройки можно менять раз в 10 секунд. Подождите "+left+" с.");return false;}
+try{localStorage.setItem("wa_changed",Date.now());}catch(e){}
+return true;}
 var ORDER=[0,1,2,3,5,4];
 function step(d){var i=ORDER.indexOf(page)+d;if(S.simpleMode&&ORDER[i]===1)i+=d;var n=ORDER[i];if(n!==undefined)go(n);}
 function go(p){if(p===4&&rk(S.role)<1)return;page=p;if(p===0&&typeof MAP_KEYS!=="undefined")setTimeout(drawMap,0);E("track").style.transform="translateX(-"+(ORDER.indexOf(p)*100/6)+"%)";
@@ -1477,10 +1483,11 @@ var TN={light:{ru:"\u0421\u0432\u0435\u0442\u043b\u0430\u044f",en:"Light"},dark:
 function themeName(){var l=S.lang||"ru",moon=theme.length>4&&theme.indexOf("dark")===0,base=moon?theme.slice(4):theme;
 return ((TN[base]&&TN[base][l])||base)+(moon?" \ud83c\udf19":"");}
 ["b_lang","b_fmt"].forEach(function(id){E(id).addEventListener("click",function(e){
-var b=e.target.closest("button");if(!b||b.classList.contains("on"))return;
+var b=e.target.closest("button");if(!b||b.classList.contains("on")||!mayChange())return;
 saveSetting(id==="b_lang"?{lang:b.dataset.v}:{format:b.dataset.v});});});
 ["simpleMode","showHomeComparison","showWeather","showSunriseSunset","showLandmark"].forEach(function(k){
 E("t_"+k).onclick=async function(){
+if(!mayChange())return;
 var nv=!this.classList.contains("on");
 this.classList.toggle("on",nv);S[k]=nv;
 if(k==="simpleMode")syncUI();
@@ -1575,7 +1582,7 @@ E("b_theme").textContent=themeName();admClose();};};
 
 </script>
 <script src="look.js?v=4"></script>
-<script src="extra.js?v=7"></script>
+<script src="extra.js?v=8"></script>
 <script src="admin.js?v=3"></script>
 
 </body>

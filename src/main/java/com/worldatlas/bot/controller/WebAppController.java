@@ -49,6 +49,21 @@ public class WebAppController {
         return user != null && user.isBanned() ? null : chatId;
     }
 
+    /** Кто недавно менял настройки: запись живёт 10 секунд. */
+    private final com.github.benmanes.caffeine.cache.Cache<Long, Long> settingsChanged =
+        com.github.benmanes.caffeine.cache.Caffeine.newBuilder()
+            .expireAfterWrite(java.time.Duration.ofSeconds(10)).maximumSize(10_000).build();
+
+    /** false — с прошлого изменения прошло меньше 10 секунд. */
+    private boolean allowSettingsChange(Long chatId, Map<String, Object> out) {
+        Long previous = settingsChanged.asMap().putIfAbsent(chatId, System.currentTimeMillis());
+        if (previous == null) return true;
+        out.put("ok", false);
+        out.put("error", "too_fast");
+        out.put("wait", Math.max(1, (previous + 10_000 - System.currentTimeMillis() + 999) / 1000));
+        return false;
+    }
+
     private Long chatIdFromBody(Map<String, Object> body) {
         return resolveChatId((String) body.get("initData"));
     }
@@ -417,6 +432,8 @@ public class WebAppController {
         if (chatId == null) { out.put("ok", false); return out; }
         String lang = (String) body.get("lang");
         String format = (String) body.get("format");
+        User current = userService.getUser(chatId);
+        if (current != null && Terms.accepted(current) && !allowSettingsChange(chatId, out)) return out;
         if ("ru".equals(lang) || "en".equals(lang)) {
             User before = userService.getUser(chatId);
             boolean changed = before != null && !lang.equals(before.getLanguage());
@@ -441,6 +458,7 @@ public class WebAppController {
 
         User user = userService.getUser(chatId);
         if (user == null) { out.put("ok", false); return out; }
+        if (!allowSettingsChange(chatId, out)) return out;
         
         switch (key) {
             case "showHomeComparison":
