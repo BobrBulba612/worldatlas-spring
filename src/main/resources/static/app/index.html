@@ -695,9 +695,11 @@ html.picbtn .cbar #c_send{background-image:none;background-color:var(--ac)}
 
 <script src="zones.js?v=2"></script>
 <script src="map.js?v=28"></script>
+<script src="desktop.js?v=1"></script>
 <script>
 
 var tg=window.Telegram.WebApp;tg.ready();tg.expand();
+function authData(){return window.DESK_AUTH||tg.initData||"";}
 var S={},page=0,theme=localStorage.getItem("wa_theme")||"light",curCity=null;
 document.body.className=theme;
 var L={
@@ -774,8 +776,8 @@ else if(w){h=fact(ru?"Погода":"Weather",Math.round(w.temp)+"\u00b0C, "+esc
 if(d.sunrise)h+=fact(ru?"Восход":"Sunrise",esc(fmt(d.sunrise)))+fact(ru?"Закат":"Sunset",esc(fmt(d.sunset)));
 return h;}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
-function P(){var p=new URLSearchParams();if(tg.initData)p.set("initData",tg.initData);return p;}
-function body(o){o=o||{};o.initData=tg.initData||"";return o;}
+function P(){var p=new URLSearchParams();if(authData())p.set("initData",authData());return p;}
+function body(o){o=o||{};o.initData=authData();return o;}
 async function GET(u){var r=await fetch(u+(u.indexOf("?")>=0?"&":"?")+P());return await r.json();}
 async function POST(u,b){var r=await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body(b))});return await r.json();}
 

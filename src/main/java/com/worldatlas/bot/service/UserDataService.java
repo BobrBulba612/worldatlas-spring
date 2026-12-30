@@ -38,6 +38,7 @@ public class UserDataService {
         bulk("delete from UserState x where x.chatId = :id", chatId);
         bulk("delete from Digest x where x.chatId = :id", chatId);
 
+        em.createNativeQuery("delete from desktop_sessions where chat_id = :id").setParameter("id", chatId).executeUpdate();
         em.createNativeQuery("delete from friends where owner_id = :id").setParameter("id", chatId).executeUpdate();
 
         User user = em.find(User.class, chatId);
@@ -114,6 +115,8 @@ public class UserDataService {
             Object[] friend = (Object[]) row;
             out.append("\n- ").append(friend[0]).append(", ").append(friend[1]);
         }
+        line(out, en ? "Desktop app sign-ins" : "Входы из приложения на компьютере", em.createNativeQuery(
+            "select count(*) from desktop_sessions where chat_id = :id").setParameter("id", chatId).getSingleResult());
         out.append(en ? "\n\nReminders:" : "\n\nНапоминания:");
         for (Reminder r : rows("select x from Reminder x where x.chatId = :id order by x.id", Reminder.class, chatId)) {
             out.append("\n- ").append(r.getCityName()).append(", ").append(r.getTime()).append(", ")

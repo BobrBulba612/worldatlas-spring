@@ -1,0 +1,29 @@
+{
+  "name": "worldtimemap",
+  "productName": "WorldTimeMap",
+  "version": "1.0.0",
+  "description": "WorldTimeMap: time and weather around the world",
+  "author": "BobrBulba612",
+  "homepage": "https://github.com/BobrBulba612/worldatlas-spring",
+  "main": "main.js",
+  "repository": "github:BobrBulba612/worldatlas-spring",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --linux AppImage --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.bobrbulba612.worldtimemap",
+    "publish": null,
+    "files": ["main.js", "package.json"],
+    "linux": {
+      "target": "AppImage",
+      "category": "Utility",
+      "icon": "icon.png",
+      "artifactName": "WorldTimeMap.AppImage"
+    }
+  }
+}

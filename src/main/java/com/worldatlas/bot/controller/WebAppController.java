@@ -42,9 +42,27 @@ public class WebAppController {
 
     // ========== ПРОВЕРКА ПОДПИСИ TELEGRAM ==========
     /** ID из подписанного Telegram initData; null — подписи нет или человек заблокирован. */
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.worldatlas.bot.service.DesktopAuth desktopAuth;
+
+    /** Попытки ввести код: не больше 30 в минуту на всех. */
+    private final com.github.benmanes.caffeine.cache.Cache<String, java.util.concurrent.atomic.AtomicInteger> logins =
+        com.github.benmanes.caffeine.cache.Caffeine.newBuilder()
+            .expireAfterWrite(java.time.Duration.ofMinutes(1)).build();
+
+    @PostMapping("/desktop/login")
+    public Map<String, Object> desktopLogin(@RequestBody Map<String, Object> body) {
+        if (logins.get("all", k -> new java.util.concurrent.atomic.AtomicInteger()).incrementAndGet() > 30) {
+            return Map.of("ok", false, "error", "too_fast");
+        }
+        String token = desktopAuth.login((String) body.get("code"));
+        return token == null ? Map.of("ok", false, "error", "code") : Map.of("ok", true, "token", token);
+    }
+
     private Long resolveChatId(String initData) {
-        Long chatId = telegramAuth.verify(initData);
-        if (chatId == null) return null;
+        TelegramAuth.Profile who = desktopAuth.profile(initData);
+        if (who == null) return null;
+        Long chatId = who.id();
         User user = userService.getUser(chatId);
         return user != null && user.isBanned() ? null : chatId;
     }
@@ -195,7 +213,7 @@ public class WebAppController {
     @GetMapping("/state")
     public Map<String, Object> state(@RequestParam(required = false) String initData) {
         Map<String, Object> out = new HashMap<>();
-        TelegramAuth.Profile profile = telegramAuth.profile(initData);
+        TelegramAuth.Profile profile = desktopAuth.profile(initData);
         if (profile == null) { out.put("error", "unauthorized"); return out; }
         Long chatId = profile.id();
         try { visitService.hit(chatId); } catch (Exception ignored) {}
@@ -207,7 +225,7 @@ public class WebAppController {
         out.put("homeCity", homeInfo(chatId, user, lang));
         out.put("showHomeComparison", user.isShowHomeComparison());
         out.put("showLandmark", user.getShowLandmark());
-        out.put("role", user.getRole().name());
+        out.put("role", com.worldatlas.bot.service.DesktopAuth.isDesktop(initData) ? "USER" : user.getRole().name());
         out.put("showWeather", user.getShowWeather());
         out.put("showSunriseSunset", user.getShowSunriseSunset());
         out.put("simpleMode", Boolean.TRUE.equals(user.getSimpleMode()));

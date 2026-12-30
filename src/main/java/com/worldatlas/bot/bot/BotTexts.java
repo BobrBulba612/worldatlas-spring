@@ -91,6 +91,7 @@ final class BotTexts {
             "• /unfriend name — remove\n" +
             "• /invite 15:00 city — meeting link in everyone's time\n" +
             "• /plan city1, city2 — best hours, works in group chats\n" +
+            "• /app — sign in to the desktop app, /app_logout — sign out\n" +
             "\n" +
             "<b>Custom cities:</b>\n" +
             "• /create_custom — create\n" +
@@ -141,6 +142,7 @@ final class BotTexts {
             "• /unfriend имя — удалить\n" +
             "• /invite 15:00 город — ссылка на встречу во времени каждого\n" +
             "• /plan город1, город2 — лучшие часы, работает и в группах\n" +
+            "• /app — вход в приложение на компьютере, /app_logout — выйти\n" +
             "\n" +
             "<b>Свои города:</b>\n" +
             "• /create_custom — создать\n" +

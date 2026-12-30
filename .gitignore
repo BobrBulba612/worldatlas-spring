@@ -27,3 +27,5 @@ logs/
 *.db
 *.db.backup*
 *.patch
+desktop/node_modules/
+desktop/dist/

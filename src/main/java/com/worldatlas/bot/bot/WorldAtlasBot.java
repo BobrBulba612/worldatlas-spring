@@ -103,6 +103,9 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     @org.springframework.beans.factory.annotation.Autowired
     com.worldatlas.bot.service.FriendService friendService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    com.worldatlas.bot.service.DesktopAuth desktopAuth;
+
     @Value("${app.owner.secret:}")
     String ownerSecretKey;
 
@@ -169,6 +172,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 englishCommands.add(new BotCommand("friends", "Who is good to call"));
                 englishCommands.add(new BotCommand("invite", "Meeting link"));
                 englishCommands.add(new BotCommand("plan", "Best time for a group"));
+                englishCommands.add(new BotCommand("app", "Sign in to the desktop app"));
             }
 
             SetMyCommands requestEn = new SetMyCommands();
@@ -209,6 +213,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 russianCommands.add(new BotCommand("friends", "Кому удобно позвонить"));
                 russianCommands.add(new BotCommand("invite", "Ссылка на встречу"));
                 russianCommands.add(new BotCommand("plan", "Время встречи для группы"));
+                russianCommands.add(new BotCommand("app", "Войти в приложение на компьютере"));
             }
 
             SetMyCommands requestRu = new SetMyCommands();
@@ -596,6 +601,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
 
         if (reminders.handleCommand(chatId, text, lang)) return;
         if (social.handleCommand(chatId, text, user, lang)) return;
+        if (downloads.handleCommand(chatId, text, lang, message.getChat().isUserChat())) return;
 
         // УТРЕННЯЯ СВОДКА
         if (text.equals("/digest") || text.startsWith("/digest ")) {

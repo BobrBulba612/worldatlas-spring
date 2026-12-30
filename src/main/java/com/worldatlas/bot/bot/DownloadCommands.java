@@ -13,6 +13,24 @@ class DownloadCommands extends BotModule {
         super(bot);
     }
 
+    boolean handleCommand(long chatId, String text, String lang, boolean privateChat) {
+        if (!text.equals("/app") && !text.equals("/app_logout")) return false;
+        boolean en = "en".equals(lang);
+        if (!privateChat) return true;
+        if (text.equals("/app_logout")) {
+            bot.desktopAuth.logout(chatId);
+            sendMsg(chatId, en ? "🔒 Signed out on all computers." : "🔒 Вы вышли на всех компьютерах.");
+        } else if (!bot.featureFlagService.isNewVersion(chatId)) {
+            sendMsg(chatId, en ? "🧪 This feature is not open yet." : "🧪 Эта функция пока закрыта.");
+        } else {
+            sendMsg(chatId, (en ? "💻 <b>Desktop app code</b>\n\n" : "💻 <b>Код для приложения на компьютере</b>\n\n")
+                + "<code>" + bot.desktopAuth.newCode(chatId) + "</code>\n\n"
+                + (en ? "Valid for 5 minutes, works once. Never send it to anyone: it opens your account.\n/app_logout signs out everywhere."
+                      : "Действует 5 минут, один раз. Никому не отправляйте: код открывает ваш аккаунт.\n/app_logout — выйти везде."));
+        }
+        return true;
+    }
+
     private static String link(String platform, String fallback) {
         String value = System.getenv("DOWNLOAD_" + platform);
         return value == null || value.isBlank() ? fallback : value.trim();

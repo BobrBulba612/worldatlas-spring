@@ -54,9 +54,15 @@ public class ChatController {
         this.support = support;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.worldatlas.bot.service.DesktopAuth desktopAuth;
+
     private User me(Map<String, Object> body) {
-        TelegramAuth.Profile p = auth.profile((String) body.get("initData"));
+        String initData = (String) body.get("initData");
+        TelegramAuth.Profile p = desktopAuth.profile(initData);
         if (p == null || userService.getUser(p.id()) == null) return null;
+        // сотрудники читают чужие чаты только из Telegram
+        if (com.worldatlas.bot.service.DesktopAuth.isDesktop(initData) && isStaff(userService.getUser(p.id()))) return null;
         // заодно обновляем имя и ник, если они изменились
         return userService.findOrCreate(p.id(), p.username(), p.firstName(), p.lastName());
     }
