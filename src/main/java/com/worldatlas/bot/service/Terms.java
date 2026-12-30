@@ -121,7 +121,7 @@ public final class Terms {
         new Section("11. Your rights",
             "/export sends you a file with your data. /delete_my_data erases it from the database. After that the following may remain: copies of support messages in staff chats, payment records, server logs, visit counters without your name, and for banned users and staff the ban or role. You can correct your settings in the bot and mini app; for other data questions, including withdrawing consent, write to /support."),
         new Section("12. Donations and refunds",
-            "Support with Telegram Stars is voluntary and unlocks no paid features: you only get a supporter badge. For payment and refund questions send /paysupport. The developer handles refund requests; Telegram support cannot help with payments in this bot."),
+            "Support with Telegram Stars is voluntary and unlocks no paid features. For payment and refund questions send /paysupport. The developer handles refund requests; Telegram support cannot help with payments in this bot."),
         new Section("13. Liability",
             "The service is provided as is, with no guarantee of uninterrupted operation or accuracy. To the extent the law allows, the developer is not liable for losses caused by errors, downtime or data loss. This does not limit rights that the law does not allow to limit."),
         new Section("14. Changes and termination",

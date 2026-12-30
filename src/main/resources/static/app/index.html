@@ -7,7 +7,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="manifest" href="/app/manifest.json">
 <title>WorldTimeMap</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);height:100vh;height:100dvh;overflow:hidden;line-height:1.4}
@@ -431,7 +430,6 @@ html.hasbg :is(.card,.inp,.btn.gy,.btn.dg){border:1px solid color-mix(in srgb,va
 html.no-map .hero .full,html.no-clock :is(.hero .clock,#scrub),html.no-search .below .search,html.no-meet #b_meet,html.no-fav .g-fav,html.no-world .g-world{display:none!important}
 html.no-map .hero{padding-bottom:4px}
 html.no-map #mc_show{display:none!important}
-.maphide{position:absolute;left:10px;top:10px;z-index:3;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(9,18,40,.72);color:#fff;font:400 22px/1 sans-serif;padding:0;cursor:pointer}
 @media(min-width:720px){html.no-map .hero{background:none;box-shadow:none;border:0;min-height:0}}
 .search svg{z-index:1}
 .terms-read h4{margin:14px 0 4px}.terms-read p{margin:0;white-space:pre-line;font-size:14px}
@@ -481,6 +479,8 @@ html.picbtn .cbar #c_send{background-image:none;background-color:var(--ac)}
 .ov:not(#ov_terms):not(#ov_img) .mo{max-height:calc(100% - 52px)}
 .xbtn{width:36px;height:36px;font-size:23px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 .ov [id$="_close"]{display:none!important}
+#mt_grid.painting .mt-cells{touch-action:none;cursor:crosshair}
+#mt_grid.painting .mt-cells i{height:28px}
 .tg:disabled{opacity:.4;cursor:default}
 @media(min-width:720px){
 .ov:not(#ov_terms):not(#ov_img){padding:52px 24px}
@@ -489,11 +489,11 @@ html.picbtn .cbar #c_send{background-image:none;background-color:var(--ac)}
 .hero{border-radius:22px;box-shadow:0 10px 28px rgba(0,0,0,.22)}
 }
 </style>
-<script src="zones.js?v=2"></script>
-<script src="map.js?v=28"></script>
 </head>
 <body class="light">
 <div id="splash" aria-hidden="true"><img src="planet.png" alt=""><span>WorldTimeMap</span></div>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>try{window.Telegram.WebApp.ready();}catch(e){}</script>
 <div id="bglayer" aria-hidden="true"></div>
 <div id="viewport"><div id="track">
 
@@ -693,6 +693,8 @@ html.picbtn .cbar #c_send{background-image:none;background-color:var(--ac)}
 <button class="btn w gy" id="mr_close" style="margin-top:8px"></button>
 </div></div>
 
+<script src="zones.js?v=2"></script>
+<script src="map.js?v=28"></script>
 <script>
 
 var tg=window.Telegram.WebApp;tg.ready();tg.expand();
@@ -821,7 +823,16 @@ function localizeState(){(S.favorites||[]).concat(S.homeCity?[S.homeCity]:[]).fo
 function saveSetting(o){
 if(o.lang)S.lang=o.lang;if(o.format)S.timeFormat=o.format;
 applyLang();if(lastFound)showFound(lastFound);
-pending++;chain=chain.then(function(){return POST("/api/settings",o);}).catch(function(){}).then(function(){if(!--pending)return loadState();});}
+var p=unsent();if(o.lang)p.lang=o.lang;if(o.format)p.format=o.format;
+try{localStorage.setItem("wa_unsent",JSON.stringify(p));localStorage.setItem("wa_state",JSON.stringify(S));}catch(e){}
+sendSettings();}
+function unsent(){try{return JSON.parse(localStorage.getItem("wa_unsent"))||{};}catch(e){return {};}}
+function sendSettings(){
+pending++;chain=chain.then(async function(){
+var p=unsent();if(!p.lang&&!p.format)return;var sent=JSON.stringify(p);
+var r=await (await fetch("/api/settings",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify(body(p))})).json();
+if(r.ok&&localStorage.getItem("wa_unsent")===sent)localStorage.removeItem("wa_unsent");
+if(!r.ok)toast(T("err"));}).catch(function(){}).then(function(){if(!--pending)return loadState();});}
 
 var ORDER=[0,1,2,3,5,4];
 function step(d){var i=ORDER.indexOf(page)+d;if(S.simpleMode&&ORDER[i]===1)i+=d;var n=ORDER[i];if(n!==undefined)go(n);}
@@ -1329,8 +1340,10 @@ return '<div class="mt-row" data-city="'+esc(c.key)+'"><div class="mt-name"><spa
 hours.map(function(x,h){return '<i class="'+x.kinds[n]+(h===M.hour?" sel":"")+'" data-h="'+h+'" data-local="'+wall(c.tz,meetInstant(h)).getUTCHours()+'"></i>';}).join("")+"</div></div>";}).join("");
 E("mt_h").value=M.hour;
 E("mt_sum").textContent=meetText(sel,hours[M.hour].inst);}
+function dayPart(h){var p=h>=5&&h<12?0:h>=12&&h<17?1:h>=17&&h<23?2:3;
+return (S.lang==="en"?["morning","afternoon","evening","night"]:["утро","день","вечер","ночь"])[p];}
 function meetText(sel,inst){
-return T("mt_word")+":\n"+sel.map(function(c){var at=wall(c.tz,inst);return c.name+" — "+dayName(at,{weekday:"short",day:"numeric",month:"long"})+", "+hm(at);}).join("\n");}
+return T("mt_word")+":\n"+sel.map(function(c){var at=wall(c.tz,inst);return c.name+" — "+dayName(at,{weekday:"short",day:"numeric",month:"long"})+", "+hm(at)+" ("+dayPart(at.getUTCHours())+")";}).join("\n");}
 E("b_meet").onclick=function(){
 var pool=meetPool();
 M.cities=M.cities.filter(function(k){return pool.some(function(c){return c.key===k;});});
@@ -1493,7 +1506,7 @@ E("sh").addEventListener("input",function(){shift=+this.value;if(!frame)frame=re
 E("sh_now").onclick=function(){shift=0;E("sh").value=0;drawMap();};
 ["touchstart","touchend"].forEach(function(n){E("scrub").addEventListener(n,function(e){e.stopPropagation();},{passive:true});});
 setInterval(function(){if(page===0&&!document.hidden)drawMap();},15000);
-loadState();
+if(localStorage.getItem("wa_unsent"))sendSettings();else loadState();
 
 
 L.ru=Object.assign(L.ru,{ban:"\u0417\u0430\u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u0430\u0442\u044c",unban:"\u0420\u0430\u0437\u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u0430\u0442\u044c",chart:"\ud83d\udcc8 \u041f\u043e\u0441\u0435\u0449\u0435\u043d\u0438\u044f",visits:"\u0432\u0441\u0435",uniq:"\u0443\u043d\u0438\u043a.",nodata:"\u041d\u0435\u0442 \u0434\u0430\u043d\u043d\u044b\u0445"});
@@ -1562,7 +1575,7 @@ E("b_theme").textContent=themeName();admClose();};};
 
 </script>
 <script src="look.js?v=4"></script>
-<script src="extra.js?v=6"></script>
+<script src="extra.js?v=7"></script>
 <script src="admin.js?v=3"></script>
 
 </body>

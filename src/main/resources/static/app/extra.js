@@ -107,11 +107,6 @@ if(!v&&(k==="map"||k==="clock")&&$("sh_now"))$("sh_now").click();
 if(k==="map"&&v)setTimeout(function(){window.dispatchEvent(new Event("resize"));drawMap();},60);
 if(k==="wx"){if(v)loadWx();else paintWx();}}
 PARTS.forEach(function(p){$("h_"+p[0]).onclick=function(){setPart(p[0],!shown(p[0]));};});
-/* убрать карту можно и прямо с главного экрана */
-var off=document.createElement("button");off.type="button";off.className="maphide";off.textContent="\u00d7";$("wm").appendChild(off);
-off.onclick=function(e){e.stopPropagation();setPart("map",false);toast(tr("Карта убрана. Вернуть: Настройки → Расширенные.","Map hidden. Turn it back on: Settings → Advanced."));};
-["pointerdown","pointerup"].forEach(function(t){off.addEventListener(t,function(e){e.stopPropagation();});});
-
 /* ---------- кнопка «Сохранить» ---------- */
 var save=document.createElement("button"),saved=false;
 save.type="button";save.className="btn w";save.id="adv_save";save.style.marginTop="8px";
@@ -133,17 +128,22 @@ var paint="";
 var KINDS=[["",""],["work","#2f9e60"],["free","#e2b33c"],["sleep","#6f7686"],["auto",""]];
 var NAMES={"":["Выбор часа","Pick hour"],work:["Работа","Work"],free:["Утро и вечер","Morning, evening"],sleep:["Ночь","Night"],auto:["Вернуть авто","Back to auto"]};
 $("mt_grid").insertAdjacentHTML("beforebegin",'<div class="mt-paint" id="mt_paint"></div>');
-function paintUi(){$("mt_paint").innerHTML=KINDS.map(function(k){
+function paintUi(){$("mt_grid").classList.toggle("painting",!!paint);$("mt_paint").innerHTML=KINDS.map(function(k){
 return '<button type="button" data-k="'+k[0]+'"'+(paint===k[0]?' class="on"':"")+">"+(k[1]?'<i style="background:'+k[1]+'"></i>':"")+NAMES[k[0]][en()?1:0]+"</button>";}).join("");
-$("mt_legend").textContent=tr("Чтобы изменить часы, выберите цвет и нажимайте на квадратики. Изменения сохраняются для каждого города.","To change hours, choose a color and tap the squares. Changes are kept for each city.");}
+$("mt_legend").textContent=tr("Чтобы изменить часы, выберите цвет и нажимайте или ведите по квадратикам. Изменения сохраняются для каждого города.","To change hours, choose a color, then tap or drag across the squares. Changes are kept for each city.");}
 function keep(){put("wa_hours",JSON.stringify(HOURS));}
 $("mt_paint").onclick=function(e){var b=e.target.closest("[data-k]");if(!b)return;
 if(b.dataset.k==="auto"){M.cities.forEach(function(k){delete HOURS[k];});keep();paint="";renderMeet();}else paint=b.dataset.k;
 paintUi();};
-/* в режиме раскраски нажатие меняет цвет, а не выбранный час */
-$("mt_grid").addEventListener("click",function(e){var c=e.target.closest("[data-h]");if(!c||!paint)return;e.stopPropagation();
+/* в режиме раскраски можно нажать или провести по нескольким квадратикам */
+var drawing=false;
+function dab(el){var c=el&&el.closest&&el.closest("#mt_grid [data-h]");if(!c)return;
 var row=c.closest("[data-city]"),key=row&&row.dataset.city;if(!key)return;
-(HOURS[key]=HOURS[key]||{})[+c.dataset.local]=paint;keep();renderMeet();},true);
+(HOURS[key]=HOURS[key]||{})[+c.dataset.local]=paint;c.className=paint+(c.classList.contains("sel")?" sel":"");}
+$("mt_grid").addEventListener("pointerdown",function(e){if(!paint||!e.target.closest("[data-h]"))return;e.preventDefault();drawing=true;dab(e.target);});
+document.addEventListener("pointermove",function(e){if(drawing)dab(document.elementFromPoint(e.clientX,e.clientY));});
+["pointerup","pointercancel"].forEach(function(t){document.addEventListener(t,function(){if(!drawing)return;drawing=false;keep();renderMeet();});});
+$("mt_grid").addEventListener("click",function(e){if(paint&&e.target.closest("[data-h]"))e.stopPropagation();},true);
 var baseMeet=renderMeet;
 renderMeet=function(){baseMeet.apply(this,arguments);paintUi();};
 
@@ -164,9 +164,9 @@ $("l_parts").textContent=tr("Главная страница","Home page");
 PARTS.forEach(function(p){$("l_h_"+p[0]).textContent=p[en()?2:1];});
 pk[0].placeholder=tr("Поиск места","Search for a place");
 $("mt_q").placeholder=tr("Добавить город","Add a city");
-saveUi();partsUi();$("ver").textContent=tr("Версия 33","Version 33");
+saveUi();partsUi();$("ver").textContent=tr("Версия 34","Version 34");
 terms.textContent=tr("Пользовательское соглашение","Terms of use");
-off.setAttribute("aria-label",tr("Убрать карту","Hide the map"));}
+}
 var baseLang=applyLang;
 applyLang=function(){var r=baseLang.apply(this,arguments);labels();return r;};
 labels();pages();renderHome();

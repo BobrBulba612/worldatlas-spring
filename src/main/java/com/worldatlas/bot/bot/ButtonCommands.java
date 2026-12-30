@@ -143,7 +143,7 @@ class ButtonCommands extends BotModule {
                         case ADMIN -> "👑";
                         case MODERATOR -> "🛡️";
                         case SUPPORT -> "🎧";
-                        case USER, SUPPORTER -> "👤";
+                        case USER -> "👤";
                     };
                     body.append(count + 1).append(". ").append(roleEmoji).append(" ").append(name).append("\n");
                 }
@@ -263,7 +263,7 @@ class ButtonCommands extends BotModule {
                         case ADMIN -> "👑";
                         case MODERATOR -> "🛡️";
                         case SUPPORT -> "🎧";
-                        case USER, SUPPORTER -> "👤";
+                        case USER -> "👤";
                     };
                     body.append(count + 1).append(". ").append(roleEmoji).append(" ").append(name).append("\n");
                 }

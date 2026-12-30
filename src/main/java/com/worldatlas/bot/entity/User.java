@@ -69,7 +69,7 @@ public class User {
     public Boolean getShowLandmark() { return showLandmark; }
     public void setShowLandmark(Boolean showLandmark) { this.showLandmark = showLandmark; }
 
-    public enum Role { USER, MODERATOR, SUPPORT, ADMIN, OWNER , SUPPORTER}
+    public enum Role { USER, MODERATOR, SUPPORT, ADMIN, OWNER }
 
 
     public Boolean getShowWeather() {

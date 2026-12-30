@@ -417,7 +417,13 @@ public class WebAppController {
         if (chatId == null) { out.put("ok", false); return out; }
         String lang = (String) body.get("lang");
         String format = (String) body.get("format");
-        if ("ru".equals(lang) || "en".equals(lang)) userService.setLanguage(chatId, lang);
+        if ("ru".equals(lang) || "en".equals(lang)) {
+            User before = userService.getUser(chatId);
+            boolean changed = before != null && !lang.equals(before.getLanguage());
+            userService.setLanguage(chatId, lang);
+            var bot = com.worldatlas.bot.config.BotConfig.getBot();
+            if (changed && bot != null) bot.languageChanged(chatId, lang);
+        }
         if ("12".equals(format) || "24".equals(format)) userService.setTimeFormat(chatId, format);
         out.put("ok", true);
         return out;

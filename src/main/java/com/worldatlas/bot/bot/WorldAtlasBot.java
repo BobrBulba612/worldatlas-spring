@@ -209,6 +209,22 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     private volatile List<BotCommand> menuRu = List.of();
     private final java.util.Set<Long> menuDone = ConcurrentHashMap.newKeySet();
 
+    /** Язык сменили в мини-приложении: переводим меню команд и кнопки в чате. */
+    public void languageChanged(long chatId, String lang) {
+        chatCommands(chatId, lang);
+        background.execute(() -> {
+            SendMessage message = new SendMessage();
+            message.setChatId(String.valueOf(chatId));
+            message.setText("en".equals(lang) ? "✅ Language changed to English." : "✅ Язык изменён на русский.");
+            message.setReplyMarkup(getMainMenuKeyboard(lang));
+            try {
+                execute(message);
+            } catch (TelegramApiException e) {
+                log.warn("Language notice failed: {}", e.getClass().getSimpleName());
+            }
+        });
+    }
+
     /** Telegram выбирает меню по языку приложения, а человек мог выбрать в боте другой. */
     void chatCommands(long chatId, String lang) {
         menuDone.add(chatId);
@@ -302,9 +318,6 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         sendMsg(chatId, "en".equals(user.getLanguage())
             ? "🎉 <b>Thank you for your support!</b>\n\nYou donated <b>" + stars + " stars</b> to WorldTimeMap. ❤️"
             : "🎉 <b>Спасибо за поддержку!</b>\n\nВы задонатили <b>" + stars + " звёзд</b> в WorldTimeMap. ❤️");
-        if (user.getRole() == User.Role.USER) {
-            userService.setRole(chatId, User.Role.SUPPORTER);
-        }
     }
 
     // Разделы создаются в конце конструктора: при создании они берут из бота сервисы.
