@@ -1,4 +1,4 @@
-/* Консоль команд бота для владельца, только внутри Telegram. */
+/* Консоль команд бота для владельца, в Telegram и в приложениях. */
 (function(){
 "use strict";
 var open,box,log,input;
@@ -31,7 +31,7 @@ function build(){
 }
 /* кнопка появляется в настройках, когда известна роль */
 var timer=setInterval(function(){
-  if(!tg.initData||S.role!=="OWNER"&&S.role!=="ADMIN"||open)return;
+  if(!authData()||S.role!=="OWNER"&&S.role!=="ADMIN"||open)return;
   var anchor=document.getElementById("ver");if(!anchor)return;
   open=document.createElement("button");open.type="button";open.textContent="Консоль";
   open.style.cssText="display:block;width:100%;margin:12px 0;padding:14px;border-radius:14px;border:1px solid currentColor;background:none;color:inherit;font:inherit;cursor:pointer";

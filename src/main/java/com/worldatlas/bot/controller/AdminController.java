@@ -24,8 +24,12 @@ public class AdminController {
     @org.springframework.beans.factory.annotation.Autowired
     private com.worldatlas.bot.service.TelegramAuth telegramAuth;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.worldatlas.bot.service.DesktopAuth desktopAuth;
+
     private User auth(String initData, String devChatId) {
-        Long id = telegramAuth.verify(initData);
+        com.worldatlas.bot.service.TelegramAuth.Profile who = desktopAuth.profile(initData);
+        Long id = who == null ? null : who.id();
         User u = id == null ? null : userService.getUser(id);
         return u == null || u.isBanned() ? null : u;
     }

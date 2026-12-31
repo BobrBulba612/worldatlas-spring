@@ -71,6 +71,11 @@ public class DesktopAuth {
         List<Long> ids = jdbc.queryForList("select chat_id from desktop_sessions where token_hash = ?",
             Long.class, hash(initData.substring(PREFIX.length())));
         User user = ids.isEmpty() ? null : users.getUser(ids.get(0));
+        // вход сотрудника действует 30 дней: у ключа на компьютере права админ-панели
+        if (user != null && (user.getRole() != User.Role.USER || UserService.MAIN_ADMIN_ID.equals(user.getChatId()))
+                && jdbc.queryForObject("select count(*) from desktop_sessions where token_hash = ? and created_at > ?",
+                    Integer.class, hash(initData.substring(PREFIX.length())),
+                    java.sql.Timestamp.from(java.time.Instant.now().minus(Duration.ofDays(30)))) == 0) return null;
         return user == null ? null : new TelegramAuth.Profile(user.getChatId(), user.getUsername(),
             user.getFirstName(), user.getLastName());
     }

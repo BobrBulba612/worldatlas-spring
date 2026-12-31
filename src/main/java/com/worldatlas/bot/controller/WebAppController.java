@@ -228,7 +228,7 @@ public class WebAppController {
         out.put("homeCity", homeInfo(chatId, user, lang));
         out.put("showHomeComparison", user.isShowHomeComparison());
         out.put("showLandmark", user.getShowLandmark());
-        out.put("role", com.worldatlas.bot.service.DesktopAuth.isDesktop(initData) ? "USER" : user.getRole().name());
+        out.put("role", user.getRole().name());
         out.put("showWeather", user.getShowWeather());
         out.put("showSunriseSunset", user.getShowSunriseSunset());
         out.put("simpleMode", Boolean.TRUE.equals(user.getSimpleMode()));

@@ -1,6 +1,7 @@
 package com.worldatlas.bot.controller;
 
 import com.worldatlas.bot.bot.WorldAtlasBot;
+import com.worldatlas.bot.service.DesktopAuth;
 import com.worldatlas.bot.service.TelegramAuth;
 import com.worldatlas.bot.service.UserService;
 import org.springframework.beans.factory.ObjectProvider;
@@ -11,14 +12,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
-/** Консоль: только главный владелец и только из Telegram (ключ приложения не подходит). */
+/** Консоль: только главный владелец. */
 @RestController
 @RequestMapping("/api")
 public class ConsoleController {
-    private final TelegramAuth auth;
+    private final DesktopAuth auth;
     private final ObjectProvider<WorldAtlasBot> bot;
 
-    public ConsoleController(TelegramAuth auth, ObjectProvider<WorldAtlasBot> bot) {
+    public ConsoleController(DesktopAuth auth, ObjectProvider<WorldAtlasBot> bot) {
         this.auth = auth;
         this.bot = bot;
     }
