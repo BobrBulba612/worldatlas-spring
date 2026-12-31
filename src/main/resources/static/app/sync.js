@@ -31,7 +31,21 @@ async function sync(pull){
 function refresh(){if(document.hidden)return;loadState();sync(true);}
 sync(true);
 setInterval(function(){sync(false);},5000);
-setInterval(refresh,60000);
+setInterval(refresh,15000);
+/* только в приложениях: копия для работы без сети и пометка об этом */
+if(navigator.userAgent.indexOf("WorldTimeMapDesktop")>=0){
+  if(navigator.serviceWorker)navigator.serviceWorker.register("sw.js").catch(function(){});
+  var note=document.createElement("div");
+  note.id="offnote";
+  note.style.cssText="position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:9999;padding:8px 14px;border-radius:10px;background:#1d2b3a;color:#fff;font:13px system-ui,sans-serif;white-space:nowrap;pointer-events:none";
+  var network=function(){
+    note.textContent=S.lang==="en"?"Offline: saved data, no weather":"Нет сети: сохранённые данные, без погоды";
+    if(navigator.onLine)note.remove();else document.body.appendChild(note);
+  };
+  window.addEventListener("offline",network);
+  window.addEventListener("online",function(){network();loadState();sync(true);});
+  network();
+}
 var last=Date.now();
 function back(){if(!document.hidden&&Date.now()-last>5000){last=Date.now();refresh();}}
 window.addEventListener("focus",back);

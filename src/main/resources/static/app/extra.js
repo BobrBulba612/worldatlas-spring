@@ -164,7 +164,7 @@ $("l_parts").textContent=tr("Главная страница","Home page");
 PARTS.forEach(function(p){$("l_h_"+p[0]).textContent=p[en()?2:1];});
 pk[0].placeholder=tr("Поиск места","Search for a place");
 $("mt_q").placeholder=tr("Добавить город","Add a city");
-saveUi();partsUi();$("ver").textContent=tr("Версия 35","Version 35");
+saveUi();partsUi();$("ver").textContent=tr("Версия 40","Version 40");
 terms.textContent=tr("Пользовательское соглашение","Terms of use");
 }
 var baseLang=applyLang;
