@@ -172,7 +172,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 englishCommands.add(new BotCommand("friends", "Who is good to call"));
                 englishCommands.add(new BotCommand("invite", "Meeting link"));
                 englishCommands.add(new BotCommand("plan", "Best time for a group"));
-                englishCommands.add(new BotCommand("app", "Sign in to the desktop app"));
+                englishCommands.add(new BotCommand("app", "Sign in to the app"));
             }
 
             SetMyCommands requestEn = new SetMyCommands();
@@ -213,7 +213,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
                 russianCommands.add(new BotCommand("friends", "Кому удобно позвонить"));
                 russianCommands.add(new BotCommand("invite", "Ссылка на встречу"));
                 russianCommands.add(new BotCommand("plan", "Время встречи для группы"));
-                russianCommands.add(new BotCommand("app", "Войти в приложение на компьютере"));
+                russianCommands.add(new BotCommand("app", "Войти в приложение"));
             }
 
             SetMyCommands requestRu = new SetMyCommands();

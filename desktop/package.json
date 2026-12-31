@@ -18,12 +18,22 @@
   "build": {
     "appId": "io.github.bobrbulba612.worldtimemap",
     "publish": null,
-    "files": ["main.js", "package.json"],
+    "files": [
+      "main.js",
+      "package.json"
+    ],
     "linux": {
       "target": "AppImage",
       "category": "Utility",
       "icon": "icon.png",
       "artifactName": "WorldTimeMap.AppImage"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "icon.png"
+    },
+    "nsis": {
+      "artifactName": "WorldTimeMap-Setup.exe"
     }
   }
 }

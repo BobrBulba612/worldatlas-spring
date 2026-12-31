@@ -1,24 +1,69 @@
-name: Desktop app
+name: Apps
 on:
   push:
     branches: [master]
-    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+    paths: ["desktop/**", "android/**", ".github/workflows/desktop.yml"]
   workflow_dispatch:
-permissions:
-  contents: write
 jobs:
-  linux:
-    runs-on: ubuntu-latest
+  desktop:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: --linux AppImage
+            file: desktop/dist/WorldTimeMap.AppImage
+          - os: windows-latest
+            target: --win nsis
+            file: desktop/dist/WorldTimeMap-Setup.exe
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install && npm run dist
+      - run: npm install && npx electron-builder ${{ matrix.target }} --publish never
         working-directory: desktop
-      - name: Publish release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os }}
+          path: ${{ matrix.file }}
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+      - name: Build APK
+        working-directory: android
         env:
-          GH_TOKEN: ${{ github.token }}
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          gh release create "desktop-${{ github.run_number }}" desktop/dist/WorldTimeMap.AppImage \
-            --title "WorldTimeMap for Linux, build ${{ github.run_number }}" --notes "chmod +x WorldTimeMap.AppImage" --latest
+          if [ -n "$KEYSTORE" ]; then
+            echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/app.jks"
+            export KEYSTORE_FILE="$RUNNER_TEMP/app.jks"
+          fi
+          gradle assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk WorldTimeMap.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: android/WorldTimeMap.apk
+  release:
+    needs: [desktop, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "apps-${{ github.run_number }}" out/* --repo "$GITHUB_REPOSITORY" --title "WorldTimeMap apps, build ${{ github.run_number }}" --notes "Linux, Windows, Android" --latest

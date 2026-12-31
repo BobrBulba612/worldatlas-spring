@@ -19,11 +19,11 @@ class DownloadCommands extends BotModule {
         if (!privateChat) return true;
         if (text.equals("/app_logout")) {
             bot.desktopAuth.logout(chatId);
-            sendMsg(chatId, en ? "🔒 Signed out on all computers." : "🔒 Вы вышли на всех компьютерах.");
+            sendMsg(chatId, en ? "🔒 Signed out on all devices." : "🔒 Вы вышли на всех устройствах.");
         } else if (!bot.featureFlagService.isNewVersion(chatId)) {
             sendMsg(chatId, en ? "🧪 This feature is not open yet." : "🧪 Эта функция пока закрыта.");
         } else {
-            sendMsg(chatId, (en ? "💻 <b>Desktop app code</b>\n\n" : "💻 <b>Код для приложения на компьютере</b>\n\n")
+            sendMsg(chatId, (en ? "💻 <b>App sign-in code</b>\n\n" : "💻 <b>Код для входа в приложение</b>\n\n")
                 + "<code>" + bot.desktopAuth.newCode(chatId) + "</code>\n\n"
                 + (en ? "Valid for 5 minutes, works once. Never send it to anyone: it opens your account.\n/app_logout signs out everywhere."
                       : "Действует 5 минут, один раз. Никому не отправляйте: код открывает ваш аккаунт.\n/app_logout — выйти везде."));

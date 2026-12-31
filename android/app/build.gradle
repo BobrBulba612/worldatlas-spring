@@ -1,0 +1,28 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'io.github.bobrbulba612.worldtimemap'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'io.github.bobrbulba612.worldtimemap'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    // постоянный ключ из секретов GitHub; без него APK подписывается временным
+    def store = System.getenv('KEYSTORE_FILE')
+    if (store) {
+        signingConfigs { fixed {
+            storeFile file(store)
+            storePassword System.getenv('KEYSTORE_PASSWORD')
+            keyAlias 'app'
+            keyPassword System.getenv('KEYSTORE_PASSWORD')
+        } }
+        buildTypes { debug { signingConfig signingConfigs.fixed } }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
