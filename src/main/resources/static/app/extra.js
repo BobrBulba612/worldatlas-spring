@@ -10,7 +10,8 @@ function put(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 
 /* ---------- экран загрузки ---------- */
 var splash=$("splash"),gone=false;
-function hide(){if(gone||!splash)return;gone=true;splash.classList.add("out");setTimeout(function(){splash.remove();},350);}
+function hide(){if(gone||!splash)return;gone=true;
+  setTimeout(function(){splash.classList.add("out");setTimeout(function(){splash.remove();},750);},Math.max(0,(window.SPLASH_UNTIL||0)-performance.now()));}
 var baseLoad=loadState;
 loadState=async function(){try{return await baseLoad.apply(this,arguments);}finally{hide();}};
 if(get("wa_state"))setTimeout(hide,450);
@@ -164,7 +165,7 @@ $("l_parts").textContent=tr("Главная страница","Home page");
 PARTS.forEach(function(p){$("l_h_"+p[0]).textContent=p[en()?2:1];});
 pk[0].placeholder=tr("Поиск места","Search for a place");
 $("mt_q").placeholder=tr("Добавить город","Add a city");
-saveUi();partsUi();$("ver").textContent=tr("Версия 42","Version 42");
+saveUi();partsUi();$("ver").textContent=tr("Версия 43","Version 43");
 terms.textContent=tr("Пользовательское соглашение","Terms of use");
 }
 var baseLang=applyLang;

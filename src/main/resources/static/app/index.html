@@ -434,9 +434,14 @@ html.no-map #mc_show{display:none!important}
 .search svg{z-index:1}
 .terms-read h4{margin:14px 0 4px}.terms-read p{margin:0;white-space:pre-line;font-size:14px}
 .page.off{content-visibility:hidden}
-#splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;background:#080d1e;color:#fff;font-weight:700;transition:opacity .3s}
-#splash img{width:84px;height:84px;animation:spin360 1.4s linear infinite}
+#splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 42%,#15254d 0,#080d1e 62%);color:#fff;transition:opacity .55s ease}
+#splash canvas{width:min(78vw,340px);height:min(78vw,340px);transition:transform .7s cubic-bezier(.5,0,.75,0)}
+#splash b{margin-top:14px;font-size:44px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums;animation:sp_in .6s .15s both}
+#splash span{font-size:16px;font-weight:600;color:#9db4e0;animation:sp_in .6s .3s both}
 #splash.out{opacity:0;pointer-events:none}
+#splash.out canvas{transform:scale(2.2)}
+@keyframes sp_in{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){#splash *{animation:none!important;transition:none!important}}
 @keyframes spin360{to{transform:rotate(360deg)}}
 /* регулируемое размытие панелей */
 html.hasblur :is(.nav,.sec,.em,.card,.inp,.btn.gy,.btn.dg,#list .em){-webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur))}
@@ -491,7 +496,63 @@ html.picbtn .cbar #c_send{background-image:none;background-color:var(--ac)}
 </style>
 </head>
 <body class="light">
-<div id="splash" aria-hidden="true"><img src="planet.png" alt=""><span>WorldTimeMap</span></div>
+<div id="splash" aria-hidden="true"><canvas></canvas><b></b><span>WorldTimeMap</span></div>
+<script>
+/* заставка: глобус из точек поворачивается к вашему часовому поясу, свет — по настоящему положению солнца */
+(function(){
+var box=document.getElementById("splash"),cv=box.querySelector("canvas"),g=cv.getContext("2d");
+var still=matchMedia("(prefers-reduced-motion: reduce)").matches,now=new Date(),R=Math.PI/180;
+var S=680,C=S/2,r=232,home=-now.getTimezoneOffset()/4,dots=[],start=performance.now();
+cv.width=cv.height=S;window.SPLASH_UNTIL=start+(still?0:1300);
+box.querySelector("b").textContent=("0"+now.getHours()).slice(-2)+":"+("0"+now.getMinutes()).slice(-2);
+var utc=now.getUTCHours()+now.getUTCMinutes()/60,day=(now-Date.UTC(now.getUTCFullYear(),0,0))/864e5;
+var sunLon=(12-utc)*15*R,sunLat=-23.44*Math.cos(2*Math.PI*(day+10)/365)*R;
+var img=new Image();
+img.onload=function(){
+  var m=document.createElement("canvas");m.width=360;m.height=180;var x=m.getContext("2d");x.drawImage(img,0,0,360,180);
+  var d=x.getImageData(0,0,360,180).data;
+  for(var lat=-57;lat<=81;lat+=3){var step=3/Math.max(.25,Math.cos(lat*R));
+    for(var lon=-180;lon<180;lon+=step)if(d[((89-lat)*360+Math.floor(lon+180))*4+3]>90){
+      var a=lat*R,o=lon*R;
+      dots.push([o,Math.sin(a),Math.cos(a),Math.sin(a)*Math.sin(sunLat)+Math.cos(a)*Math.cos(sunLat)*Math.cos(o-sunLon)]);
+    }}
+  if(still)draw(start+9999);
+};
+img.src="land.svg";
+function draw(t){
+  var s=(t-start)/1000,k=Math.min(1,s/1.5),ease=1-Math.pow(1-k,3);
+  var lon0=(home-200*(1-ease)+Math.max(0,s-1.5)*7)*R,tilt=22*R,ct=Math.cos(tilt),st=Math.sin(tilt);
+  g.clearRect(0,0,S,S);
+  var glow=g.createRadialGradient(C,C,r*.8,C,C,r*1.22);
+  glow.addColorStop(0,"rgba(70,140,255,0)");glow.addColorStop(.45,"rgba(70,140,255,.32)");glow.addColorStop(1,"rgba(70,140,255,0)");
+  g.fillStyle=glow;g.fillRect(0,0,S,S);
+  var sea=g.createRadialGradient(C-90,C-100,20,C,C,r);sea.addColorStop(0,"#1c3a74");sea.addColorStop(1,"#0a1430");
+  g.fillStyle=sea;g.beginPath();g.arc(C,C,r,0,7);g.fill();
+  for(var i=0;i<dots.length;i++){
+    var p=dots[i],l=p[0]-lon0,x=p[2]*Math.sin(l),cz=p[2]*Math.cos(l),y=ct*p[1]-st*cz,z=st*p[1]+ct*cz;
+    if(z<=0)continue;
+    var sun=p[3];
+    g.fillStyle=sun>.1?"#bfe6ff":sun>-.12?"#ffb45e":"#41619f";
+    g.globalAlpha=Math.min(1,.25+z)*Math.min(1,s*3);
+    g.beginPath();g.arc(C+x*r,C-y*r,1.6+2.6*z,0,7);g.fill();
+  }
+  g.globalAlpha=1;
+  /* круг суток: деления загораются по очереди, текущий час отмечен */
+  var shown=still?24:Math.min(24,s*30),hour=now.getHours()+now.getMinutes()/60;
+  g.lineCap="round";
+  for(var h=0;h<shown;h++){
+    var a=h/24*2*Math.PI-Math.PI/2,len=h%6?14:26;
+    g.strokeStyle=h>=7&&h<19?"#ffc873":"#4d6fb8";g.lineWidth=h%6?4:6;
+    g.beginPath();g.moveTo(C+Math.cos(a)*288,C+Math.sin(a)*288);g.lineTo(C+Math.cos(a)*(288+len),C+Math.sin(a)*(288+len));g.stroke();
+  }
+  var at=(hour*ease/24)*2*Math.PI-Math.PI/2,px=C+Math.cos(at)*268,py=C+Math.sin(at)*268;
+  g.fillStyle="rgba(255,255,255,.22)";g.beginPath();g.arc(px,py,14+4*Math.sin(s*6),0,7);g.fill();
+  g.fillStyle="#fff";g.beginPath();g.arc(px,py,8,0,7);g.fill();
+  if(!still&&box.isConnected)requestAnimationFrame(draw);
+}
+if(still)draw(start+9999);else requestAnimationFrame(draw);
+})();
+</script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>try{window.Telegram.WebApp.ready();}catch(e){}</script>
 <div id="bglayer" aria-hidden="true"></div>
@@ -1584,7 +1645,7 @@ E("b_theme").textContent=themeName();admClose();};};
 
 </script>
 <script src="look.js?v=4"></script>
-<script src="extra.js?v=11"></script>
+<script src="extra.js?v=12"></script>
 <script src="admin.js?v=3"></script>
 <script src="sync.js?v=3"></script>
 <script src="console.js?v=2"></script>
