@@ -32,6 +32,14 @@ public class PrefsController {
                 && jdbc.update("update user_prefs set data = ? where chat_id = ?", data, chatId) == 0) {
             jdbc.update("insert into user_prefs (chat_id, data) values (?, ?)", chatId, data);
         }
+        if (body.get("image") instanceof String image && image.startsWith("data:image/") && image.length() <= 3_000_000) {
+            jdbc.update("update user_prefs set image = ? where chat_id = ?", image, chatId);
+        }
+        if (Boolean.TRUE.equals(body.get("wantImage"))) {
+            List<String> images = jdbc.queryForList("select image from user_prefs where chat_id = ?", String.class, chatId);
+            String image = images.isEmpty() ? null : images.get(0);
+            return Map.of("ok", true, "image", image == null ? "" : image);
+        }
         List<String> saved = jdbc.queryForList("select data from user_prefs where chat_id = ?", String.class, chatId);
         return Map.of("ok", true, "data", saved.isEmpty() ? "" : saved.get(0));
     }

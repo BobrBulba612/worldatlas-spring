@@ -2,14 +2,24 @@
 (function(){
 "use strict";
 var KEYS=["wa_theme","wa_look","wa_map","wa_hours","wa_home","wa_nomap"],SEEN="wa_synced",busy=false;
-function snapshot(){var o={};KEYS.forEach(function(k){var v=localStorage.getItem(k);if(v!==null)o[k]=v;});return JSON.stringify(o);}
-async function post(data){
-  var r=await fetch("/api/prefs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body(data===undefined?{}:{data:data}))});
+function snapshot(){var o={};KEYS.forEach(function(k){var v=localStorage.getItem(k);if(v!==null)o[k]=v;});var t=imageTag();if(t)o.wa_bg=t;return JSON.stringify(o);}
+function imageTag(){var s=localStorage.getItem("wa_bg_img"),h=0;if(!s)return null;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return s.length+"."+h;}
+async function call(o){
+  var r=await fetch("/api/prefs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body(o))});
   return await r.json();
 }
-function take(data){
+function post(data){
+  if(data===undefined)return call({});
+  var o={data:data},tag=JSON.parse(data).wa_bg;
+  if(tag&&tag!==JSON.parse(localStorage.getItem(SEEN)||"{}").wa_bg)o.image=localStorage.getItem("wa_bg_img");
+  return call(o);
+}
+async function take(data){
+  if(sessionStorage.getItem("wa_taken")===data)return;   /* не перезагружаться по кругу */
   var o=JSON.parse(data);
+  if(o.wa_bg&&o.wa_bg!==imageTag()){var r=await call({wantImage:true});if(!r.image)return;localStorage.setItem("wa_bg_img",r.image);}
   KEYS.forEach(function(k){if(k in o)localStorage.setItem(k,o[k]);else localStorage.removeItem(k);});
+  sessionStorage.setItem("wa_taken",data);
   localStorage.setItem(SEEN,snapshot());location.reload();
 }
 /* pull: сначала спросить сервер; изменённое на этом устройстве важнее */
@@ -21,8 +31,8 @@ async function sync(pull){
     if(seen!==null&&local!==seen){if((await post(local)).ok)localStorage.setItem(SEEN,local);}
     else if(pull||seen===null){
       var r=await post();
-      if(r.ok&&r.data&&r.data!==local)take(r.data);
-      else if(r.ok&&!r.data){if((await post(local)).ok)localStorage.setItem(SEEN,local);}
+      if(r.ok&&r.data&&r.data!==local&&!(imageTag()&&!JSON.parse(r.data).wa_bg))await take(r.data);
+      else if(r.ok&&(!r.data||imageTag()&&!JSON.parse(r.data).wa_bg)){if((await post(local)).ok)localStorage.setItem(SEEN,local);}
       else if(r.ok)localStorage.setItem(SEEN,local);
     }
   }catch(e){}

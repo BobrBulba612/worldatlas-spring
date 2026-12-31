@@ -804,7 +804,7 @@ E("mr_save").textContent=T("save");E("mr_close").textContent=T("close");
 E("phome").textContent=S.homeCity?S.homeCity.name:T("notset");
 E("phome2").textContent=S.homeCity?S.homeCity.name:T("notset");
 if(E("q").value.trim().length<2)renderHome();drawMap();
-renderFavs();renderCustom();renderReminder();
+renderFavs();renderCustom();renderReminder();if(page===2)renderProfile();
 }
 function setTog(k,v){var e=E("t_"+k);if(!e)return;if(v)e.classList.add("on");else e.classList.remove("on");}
 function syncUI(){document.documentElement.classList.toggle("simple",!!S.simpleMode);applyLang();setTog("simpleMode",!!S.simpleMode);terms();setTog("showHomeComparison",S.showHomeComparison!==false);setTog("showWeather",S.showWeather!==false);setTog("showSunriseSunset",S.showSunriseSunset!==false);setTog("showLandmark",S.showLandmark!==false);
@@ -1149,7 +1149,7 @@ var r=await POST("/api/custom",{name:n,timezone:z});
 if(r.ok){await loadState();E("ov_cus").classList.remove("show");toast(T("ok"));}else toast(T("fail"));};
 
 function renderProfile(){
-var u=tg.initDataUnsafe&&tg.initDataUnsafe.user;
+var u=(tg.initDataUnsafe&&tg.initDataUnsafe.user)||(S.firstName||S.username?{first_name:S.firstName,last_name:S.lastName,username:S.username}:null);
 E("pname").textContent=u?((u.first_name||"")+" "+(u.last_name||"")).trim():"User";
 E("pid").textContent=u?(u.username?"@"+u.username:(S.lang==="en"?"no username":"нет @юзернейма")):"";
 E("pava").textContent=(E("pname").textContent||"?").charAt(0).toUpperCase();
@@ -1584,9 +1584,10 @@ E("b_theme").textContent=themeName();admClose();};};
 
 </script>
 <script src="look.js?v=4"></script>
-<script src="extra.js?v=9"></script>
+<script src="extra.js?v=10"></script>
 <script src="admin.js?v=3"></script>
-<script src="sync.js?v=2"></script>
+<script src="sync.js?v=3"></script>
+<script src="console.js?v=1"></script>
 
 </body>
 </html>

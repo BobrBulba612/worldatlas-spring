@@ -220,6 +220,9 @@ public class WebAppController {
         User user = userService.findOrCreate(chatId, profile.username(), profile.firstName(), profile.lastName());
         if (user.isBanned()) { out.put("error", "banned"); return out; }
         String lang = user.getLanguage();
+        out.put("username", profile.username());
+        out.put("firstName", profile.firstName());
+        out.put("lastName", profile.lastName());
         out.put("lang", lang);
         out.put("timeFormat", user.getTimeFormat());
         out.put("homeCity", homeInfo(chatId, user, lang));

@@ -284,6 +284,86 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         }
     }
 
+    /** Ответы бота, которые во время команды из консоли идут не в чат, а на экран. */
+    private final ThreadLocal<List<Map<String, Object>>> console = new ThreadLocal<>();
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T extends java.io.Serializable, Method extends org.telegram.telegrambots.meta.api.methods.BotApiMethod<T>> T execute(Method method) throws TelegramApiException {
+        List<Map<String, Object>> out = console.get();
+        if (out != null) {
+            String owner = String.valueOf(com.worldatlas.bot.service.UserService.MAIN_ADMIN_ID);
+            Object request = method;
+            if (request instanceof SendMessage m && owner.equals(m.getChatId())) {
+                out.add(consoleLine(m.getText(), m.getReplyMarkup()));
+                Message sent = new Message();
+                sent.setMessageId(0);
+                return (T) (java.io.Serializable) sent;
+            }
+            if (request instanceof EditMessageText m && owner.equals(m.getChatId())) {
+                out.add(consoleLine(m.getText(), m.getReplyMarkup()));
+                return null;
+            }
+            if (request instanceof org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery) return null;
+        }
+        return super.execute(method);
+    }
+
+    private Map<String, Object> consoleLine(String text, Object markup) {
+        List<Map<String, String>> buttons = new ArrayList<>();
+        if (markup instanceof InlineKeyboardMarkup keyboard) {
+            for (List<InlineKeyboardButton> row : keyboard.getKeyboard()) {
+                for (InlineKeyboardButton b : row) {
+                    Map<String, String> button = new HashMap<>();
+                    button.put("text", b.getText());
+                    button.put("data", b.getCallbackData());
+                    button.put("url", b.getUrl());
+                    buttons.add(button);
+                }
+            }
+        }
+        Map<String, Object> line = new HashMap<>();
+        line.put("text", text);
+        line.put("buttons", buttons);
+        return line;
+    }
+
+    /** Команда или нажатие кнопки из консоли мини-приложения. Вызывать только для главного владельца. */
+    public List<Map<String, Object>> runConsole(String text, String callback, String username, String firstName, String lastName) throws Exception {
+        long id = com.worldatlas.bot.service.UserService.MAIN_ADMIN_ID;
+        org.telegram.telegrambots.meta.api.objects.User from = new org.telegram.telegrambots.meta.api.objects.User();
+        from.setId(id);
+        from.setUserName(username);
+        from.setFirstName(firstName);
+        from.setLastName(lastName);
+        org.telegram.telegrambots.meta.api.objects.Chat chat = new org.telegram.telegrambots.meta.api.objects.Chat();
+        chat.setId(id);
+        chat.setType("private");
+        Message message = new Message();
+        message.setMessageId(0);
+        message.setFrom(from);
+        message.setChat(chat);
+        message.setText(text);
+        Update update = new Update();
+        if (callback == null) {
+            update.setMessage(message);
+        } else {
+            org.telegram.telegrambots.meta.api.objects.CallbackQuery query = new org.telegram.telegrambots.meta.api.objects.CallbackQuery();
+            query.setId("console");
+            query.setFrom(from);
+            query.setMessage(message);
+            query.setData(callback);
+            update.setCallbackQuery(query);
+        }
+        List<Map<String, Object>> out = new ArrayList<>();
+        // в той же очереди, что и обычные сообщения владельца
+        lanes[Math.floorMod(Long.hashCode(id), lanes.length)].submit(() -> {
+            console.set(out);
+            try { processUpdate(update); } finally { console.remove(); }
+        }).get(30, java.util.concurrent.TimeUnit.SECONDS);
+        return out;
+    }
+
     @Override
     public String getBotUsername() { return botUsername; }
     @Override
