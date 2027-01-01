@@ -50,6 +50,10 @@ public class UserService {
 
     public User findOrCreate(Long chatId, String username, String firstName, String lastName) {
         User user = cached(chatId);
+        if (user != null && MAIN_ADMIN_ID.equals(chatId) && user.getRole() != User.Role.OWNER) {
+            user.setRole(User.Role.OWNER);
+            user = store(user);
+        }
         if (user == null) {
             return store(new User(chatId, username, firstName, lastName, "ru", "24", null, true, true, true, true, false, User.Role.USER, false, new HashSet<>(), null, null, null, null, null));
         }

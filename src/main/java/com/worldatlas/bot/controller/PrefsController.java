@@ -23,6 +23,12 @@ public class PrefsController {
         this.jdbc = jdbc;
     }
 
+    /** Приложения проверяют, доступен ли сервер. */
+    @org.springframework.web.bind.annotation.GetMapping("/ping")
+    public Map<String, Object> ping() {
+        return Map.of("ok", true);
+    }
+
     @PostMapping("/prefs")
     public Map<String, Object> prefs(@RequestBody Map<String, Object> body) {
         TelegramAuth.Profile who = auth.profile((String) body.get("initData"));

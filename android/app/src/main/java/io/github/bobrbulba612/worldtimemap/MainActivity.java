@@ -61,7 +61,19 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        web.addJavascriptInterface(new Bridge(), "WTMNative");
         web.loadUrl(START);
+    }
+
+    /** Страница передаёт избранные города и домашний пояс для виджетов. */
+    private class Bridge {
+        @android.webkit.JavascriptInterface
+        public void save(String json) {
+            android.content.SharedPreferences prefs = CityWidget.prefs(MainActivity.this);
+            if (json.equals(prefs.getString("data", null))) return;
+            prefs.edit().putString("data", json).apply();
+            CityWidget.updateAll(MainActivity.this);
+        }
     }
 
     private void open(Uri url) {

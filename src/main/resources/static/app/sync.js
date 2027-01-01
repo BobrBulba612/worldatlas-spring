@@ -45,16 +45,40 @@ setInterval(refresh,15000);
 /* только в приложениях: копия для работы без сети и пометка об этом */
 if(navigator.userAgent.indexOf("WorldTimeMapDesktop")>=0){
   if(navigator.serviceWorker)navigator.serviceWorker.register("sw.js").catch(function(){});
-  var note=document.createElement("div");
+  var note=document.createElement("div"),css=document.createElement("style"),down=false;
   note.id="offnote";
-  note.style.cssText="position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:9999;padding:8px 14px;border-radius:10px;background:#1d2b3a;color:#fff;font:13px system-ui,sans-serif;white-space:nowrap;pointer-events:none";
-  var network=function(){
-    note.textContent=S.lang==="en"?"Offline: saved data, no weather":"Нет сети: сохранённые данные, без погоды";
-    if(navigator.onLine)note.remove();else document.body.appendChild(note);
+  note.style.cssText="position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:90;padding:8px 14px;border-radius:10px;background:#1d2b3a;color:#fff;font:13px system-ui,sans-serif;white-space:nowrap;pointer-events:none";
+  /* без сети остаются время, карта, ползунок, избранные и мировые города */
+  css.textContent='html.offline .ni[data-p="2"],html.offline .ni[data-p="3"],html.offline .ni[data-p="4"],html.offline .ni[data-p="5"],html.offline .netonly,html.offline #b_meet,html.offline #s_cus,html.offline #list button,html.offline #favlist button,html.offline .ov{display:none!important}html.offline #list,html.offline #favlist,html.offline #wm_pins{pointer-events:none}';
+  document.head.appendChild(css);
+  document.getElementById("q").parentElement.classList.add("netonly");
+  var network=function(off){
+    var was=down;down=off;
+    document.documentElement.classList.toggle("offline",off);
+    note.textContent=S.lang==="en"?"Offline: saved data":"Нет сети: сохранённые данные";
+    if(!off){note.remove();if(was){loadState();sync(true);}return;}
+    if(!note.isConnected)document.body.appendChild(note);
+    if(page!==0&&page!==1)go(0);
   };
-  window.addEventListener("offline",network);
-  window.addEventListener("online",function(){network();loadState();sync(true);});
-  network();
+  /* navigator.onLine в WebView часто врёт, поэтому спрашиваем сам сервер */
+  var probe=function(){
+    if(!navigator.onLine)return network(true);
+    var stop=new AbortController(),t=setTimeout(function(){stop.abort();},7000);
+    fetch("/api/ping",{cache:"no-store",signal:stop.signal}).then(function(r){network(r.status>=500);},function(){network(true);}).finally(function(){clearTimeout(t);});
+  };
+  window.addEventListener("offline",probe);
+  window.addEventListener("online",probe);
+  setInterval(probe,10000);
+  probe();
+}
+/* Android: города для виджетов на экране телефона */
+if(window.WTMNative){
+  var widgets=function(){
+    if(!S.favorites)return;
+    window.WTMNative.save(JSON.stringify({lang:S.lang||"ru",home:S.homeCity&&S.homeCity.timezone||"",
+      cities:S.favorites.map(function(c){return {n:c.name,z:c.timezone};})}));
+  };
+  setInterval(widgets,5000);
 }
 var last=Date.now();
 function back(){if(!document.hidden&&Date.now()-last>5000){last=Date.now();refresh();}}
