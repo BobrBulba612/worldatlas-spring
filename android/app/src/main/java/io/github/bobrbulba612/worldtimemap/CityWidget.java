@@ -14,7 +14,7 @@ import org.json.JSONObject;
 import java.util.Calendar;
 import java.util.TimeZone;
 
-/** Карточка города на экране телефона. Часы идут сами, фон и разница обновляются раз в полчаса. */
+/** Карточка города на экране телефона. Часы идут сами, фон обновляется раз в полчаса. */
 public class CityWidget extends AppWidgetProvider {
 
     static SharedPreferences prefs(Context context) {
@@ -72,17 +72,7 @@ public class CityWidget extends AppWidgetProvider {
         String name = prefs(context).getString("n" + id, null);
         String zone = prefs(context).getString("z" + id, null);
         if (name == null || zone == null) return;
-        JSONObject data = data(context);
-        boolean en = "en".equals(data.optString("lang"));
-        String home = data.optString("home");
         TimeZone there = TimeZone.getTimeZone(zone);
-        TimeZone here = home.isEmpty() ? TimeZone.getDefault() : TimeZone.getTimeZone(zoneId(home));
-        long now = System.currentTimeMillis();
-        int minutes = (there.getOffset(now) - here.getOffset(now)) / 60000;
-        String hours = minutes % 60 == 0 ? String.valueOf(Math.abs(minutes / 60)) : String.valueOf(Math.abs(minutes) / 60.0);
-        String diff = minutes == 0 ? (en ? "Same as home" : "Как дома")
-            : en ? hours + " h " + (minutes < 0 ? "behind home" : "ahead of home")
-                 : "На " + hours.replace('.', ',') + " ч " + (minutes < 0 ? "позади дома" : "впереди дома");
         int hour = Calendar.getInstance(there).get(Calendar.HOUR_OF_DAY);
         boolean dawn = hour >= 5 && hour < 10, day = hour >= 10 && hour < 17, dusk = hour >= 17 && hour < 21;
 
@@ -92,7 +82,6 @@ public class CityWidget extends AppWidgetProvider {
         views.setTextViewText(R.id.city, name);
         views.setTextViewText(R.id.icon, dawn ? "🌅" : day ? "☀️" : dusk ? "🌇" : "🌙");
         views.setString(R.id.clock, "setTimeZone", zone);
-        views.setTextViewText(R.id.diff, diff);
         views.setOnClickPendingIntent(R.id.card, PendingIntent.getActivity(context, 0,
             new Intent(context, MainActivity.class), PendingIntent.FLAG_IMMUTABLE));
         manager.updateAppWidget(id, views);

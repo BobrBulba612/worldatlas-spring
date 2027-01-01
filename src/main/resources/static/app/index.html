@@ -128,7 +128,7 @@ body[class^="dark"] .day{background:linear-gradient(90deg,var(--bd) 0 25%,var(--
 #ov_img{align-items:center;padding:16px;z-index:120}
 #ov_img img{max-width:100%;max-height:92vh;border-radius:8px}
 /* компьютер: меню слева, колонка по центру */
-@media(min-width:720px){
+@media(min-width:720px),(orientation:landscape) and (min-width:560px){
 #viewport{margin-left:208px;height:100vh;height:100dvh}
 .nav{top:0;right:auto;width:208px;height:auto;flex-direction:column;border-top:none;border-right:1px solid var(--bd);padding:20px 12px;gap:2px}
 .nav .brand{display:flex;justify-content:flex-start;gap:8px;padding:0 4px 18px;font-size:23px}
@@ -154,7 +154,7 @@ body[class^="dark"] .day{background:linear-gradient(90deg,var(--bd) 0 25%,var(--
 #ov_city .pics:empty{display:none}
 #ov_city .pics figure:only-child{grid-column:1/-1}
 #ov_city .pics img{aspect-ratio:4/3}
-@media(min-width:720px){
+@media(min-width:720px),(orientation:landscape) and (min-width:560px){
 #viewport{margin-left:228px}
 .nav{width:228px}
 .nav .brand{font-size:20px;padding:0 0 18px;gap:8px}
@@ -167,7 +167,7 @@ body[class^="dark"] .day{background:linear-gradient(90deg,var(--bd) 0 25%,var(--
 #ov_city .pics img{aspect-ratio:3/2}
 }
 /* название всегда внутри меню, каким бы ни был шрифт на устройстве */
-@media(min-width:720px){
+@media(min-width:720px),(orientation:landscape) and (min-width:560px){
 .nav{overflow-x:hidden;overflow-y:auto}
 .nav .brand{width:100%;min-width:0;flex-shrink:0;overflow:hidden;gap:8px;font-size:18px}
 .nav .brand span{white-space:nowrap;padding-right:3px}
@@ -213,11 +213,11 @@ body[class^="dark"] .day{background:linear-gradient(90deg,var(--bd) 0 25%,var(--
 .seg{display:flex;background:var(--bg);border-radius:10px;padding:3px;gap:3px}
 .seg button{border:none;background:none;color:var(--hint);font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:8px;cursor:pointer;min-width:56px}
 .seg button.on{background:var(--ac);color:#fff}
-@media(max-width:719px){
+@media(max-width:559px),(max-width:719px) and (orientation:portrait){
 .ni svg{width:44px;height:26px;padding:2px 11px;border-radius:13px}
 .ni.on svg{background:color-mix(in srgb,var(--ac) 18%,transparent)}
 }
-@media(min-width:720px){
+@media(min-width:720px),(orientation:landscape) and (min-width:560px){
 .hero{margin:0 0 16px;border-radius:18px;overflow:hidden}
 .hero .clock{flex-direction:row;justify-content:flex-start;align-items:center;padding:14px 20px}
 #list .rows,#favlist .rows{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
@@ -238,7 +238,7 @@ body[class^="dark"] .day{background:linear-gradient(90deg,var(--bd) 0 25%,var(--
 #toast.show{opacity:1;transform:translate(-50%,0)}
 .me:not(.bub){display:flex;align-items:center;gap:14px}
 .ava{width:52px;height:52px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#fff;background:linear-gradient(160deg,#1565b0,#4a3a7a)}
-@media(min-width:720px){#toast{bottom:24px;left:calc(50% + 114px)}.scrub{padding:0 20px 14px}}
+@media(min-width:720px),(orientation:landscape) and (min-width:560px){#toast{bottom:24px;left:calc(50% + 114px)}.scrub{padding:0 20px 14px}}
 html.simple .full{display:none!important}
 #b_meet{margin-bottom:10px}
 #remlist .card{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
@@ -303,7 +303,7 @@ body,.sec,.ct,.brand,.bd{font-family:"Golos",-apple-system,"Segoe UI",Roboto,san
 .pin span i{font-style:normal;font-weight:500}
 .pin span b{color:var(--sun);font-weight:650;font-variant-numeric:tabular-nums}
 .wm.notimes .pin b{display:none}
-@media(max-width:719px){.wm:not(.globe) .pin span{flex-direction:column;align-items:center;gap:0;font-size:10px;line-height:12px;padding:2px 5px;border-radius:6px}}
+@media(max-width:559px),(max-width:719px) and (orientation:portrait){.wm:not(.globe) .pin span{flex-direction:column;align-items:center;gap:0;font-size:10px;line-height:12px;padding:2px 5px;border-radius:6px}}
 [hidden]{display:none!important}
 .sun{position:absolute;left:0;top:0;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff3b0;box-shadow:0 0 0 6px rgba(255,214,80,.3),0 0 26px 12px rgba(255,214,80,.4);pointer-events:none;will-change:transform}
 .mapseg{position:absolute;right:10px;top:10px;display:flex;padding:3px;border-radius:12px;background:rgba(7,13,30,.72);box-shadow:inset 0 0 0 1px rgba(255,255,255,.13);z-index:2}
@@ -378,7 +378,7 @@ body,.sec,.ct,.brand,.bd{font-family:"Golos",-apple-system,"Segoe UI",Roboto,san
 .facts div{border-radius:14px}
 .pkmap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .pkmap{border-radius:18px}
-@media(min-width:720px){
+@media(min-width:720px),(orientation:landscape) and (min-width:560px){
 #viewport{height:100vh;height:100dvh}
 .nav{height:auto;background:var(--card)}
 #p0{padding:0 0 0 0}
@@ -407,7 +407,7 @@ html.hasbg .below{background:transparent;margin-top:-4px;border-radius:0}
 html.hasbg .hero{padding-bottom:8px}
 html.hasbg :is(.card,.inp,.cbar textarea,.btn.gy,.btn.dg,#list .city:not([class*="sky-"])){background-color:color-mix(in srgb,var(--card) 82%,transparent)}
 html.hasbg .nav{background:color-mix(in srgb,var(--card) 62%,transparent)}
-@media(min-width:720px){html.hasbg .nav{background:color-mix(in srgb,var(--bg) 25%,transparent);border-color:color-mix(in srgb,var(--tx) 14%,transparent);text-shadow:0 0 6px var(--bg)}html.hasbg .ni.on{background:color-mix(in srgb,var(--card) 75%,transparent)}html.hasbg .ni:hover{background:color-mix(in srgb,var(--card) 55%,transparent)}}
+@media(min-width:720px),(orientation:landscape) and (min-width:560px){html.hasbg .nav{background:color-mix(in srgb,var(--bg) 25%,transparent);border-color:color-mix(in srgb,var(--tx) 14%,transparent);text-shadow:0 0 6px var(--bg)}html.hasbg .ni.on{background:color-mix(in srgb,var(--card) 75%,transparent)}html.hasbg .ni:hover{background:color-mix(in srgb,var(--card) 55%,transparent)}}
 html.hasbg :is(.sec,.em,#list .em){text-shadow:0 0 8px var(--bg),0 0 3px var(--bg)}
 html.picbtn :is(.btn:not(.gy):not(.dg),.seg button.on,.chip.on,.tg.on){background-image:linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.38)),var(--btnimg);background-size:auto,cover;background-position:center;border-color:rgba(255,255,255,.35);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 #lk_grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;margin:2px 0 10px}
@@ -430,7 +430,7 @@ html.hasbg :is(.card,.inp,.btn.gy,.btn.dg){border:1px solid color-mix(in srgb,va
 html.no-map .hero .full,html.no-clock :is(.hero .clock,#scrub),html.no-search .below .search,html.no-meet #b_meet,html.no-fav .g-fav,html.no-world .g-world{display:none!important}
 html.no-map .hero{padding-bottom:4px}
 html.no-map #mc_show{display:none!important}
-@media(min-width:720px){html.no-map .hero{background:none;box-shadow:none;border:0;min-height:0}}
+@media(min-width:720px),(orientation:landscape) and (min-width:560px){html.no-map .hero{background:none;box-shadow:none;border:0;min-height:0}}
 .search svg{z-index:1}
 .terms-read h4{margin:14px 0 4px}.terms-read p{margin:0;white-space:pre-line;font-size:14px}
 .page.off{content-visibility:hidden}
@@ -453,7 +453,7 @@ html.hasblur :is(.sec,.em,.card,.inp,.btn.gy,.btn.dg,#list .em){background-color
 .mt-paint i{width:12px;height:12px;border-radius:3px}
 .atabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
 .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
-@media(min-width:720px){.tiles{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:720px),(orientation:landscape) and (min-width:560px){.tiles{grid-template-columns:repeat(4,1fr)}}
 .tiles .card{margin:0}.tiles b{display:block;font-size:28px;font-variant-numeric:tabular-nums}
 .arow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd);cursor:pointer}
 .arow small{display:block;color:var(--hint)}
@@ -487,11 +487,39 @@ html.picbtn .cbar #c_send{background-image:none;background-color:var(--ac)}
 #mt_grid.painting .mt-cells{touch-action:none;cursor:crosshair}
 #mt_grid.painting .mt-cells i{height:28px}
 .tg:disabled{opacity:.4;cursor:default}
-@media(min-width:720px){
+@media(min-width:720px),(orientation:landscape) and (min-width:560px){
 .ov:not(#ov_terms):not(#ov_img){padding:52px 24px}
 .nav{top:12px;bottom:12px;left:12px;width:204px;border:1px solid color-mix(in srgb,var(--tx) 12%,transparent);border-radius:22px;overflow:hidden}
 .ni{border-radius:14px}
 .hero{border-radius:22px;box-shadow:0 10px 28px rgba(0,0,0,.22)}
+}
+</style>
+<style>
+/* названия не рвутся посреди слова и не наезжают на время и температуру */
+.city .ct{font-size:15px!important;overflow-wrap:break-word;hyphens:auto}
+.city .who{overflow-wrap:break-word!important}
+.city .wx{position:static!important;align-self:flex-start;margin-top:4px;font-size:13px}
+@media(max-width:719px) and (orientation:portrait){
+.cityhead{flex-wrap:wrap}
+.cityhead .who{flex:1 0 100%}
+.cityhead .ct{font-size:24px!important;hyphens:auto}
+}
+/* низкий экран (телефон боком): меню слева, карта и города рядом */
+@media(orientation:landscape) and (max-height:600px) and (min-width:560px){
+#viewport{margin-left:164px!important}
+.nav{top:6px!important;bottom:6px!important;left:6px!important;width:152px!important;padding:8px 6px!important}
+.nav .brand{font-size:14px!important;padding:0 0 8px!important}
+.nav .brand img{width:24px!important;height:24px!important}
+.ni{padding:8px!important}
+#p0{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:100%;gap:8px;padding:6px!important;overflow:hidden!important}
+#p0>*{min-height:0;overflow-y:auto}
+#p0 .hero{margin:0!important}
+.wm,.wm.globe{height:calc(100dvh - 150px)!important;min-height:150px}
+.hero .clock{padding:8px 14px 0!important}
+.hero .now{font-size:36px!important}
+.scrub{padding:4px 14px 0!important}
+#p0 .scrub+*{display:none}
+#p0 .below{margin:0!important;padding:0 2px!important}
 }
 </style>
 </head>
@@ -1645,7 +1673,7 @@ E("b_theme").textContent=themeName();admClose();};};
 
 </script>
 <script src="look.js?v=4"></script>
-<script src="extra.js?v=14"></script>
+<script src="extra.js?v=15"></script>
 <script src="admin.js?v=3"></script>
 <script src="sync.js?v=5"></script>
 <script src="console.js?v=2"></script>
