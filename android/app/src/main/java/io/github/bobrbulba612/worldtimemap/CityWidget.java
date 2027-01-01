@@ -34,6 +34,35 @@ public class CityWidget extends AppWidgetProvider {
         return zone.startsWith("UTC") ? "GMT" + zone.substring(3) : zone;
     }
 
+    private static final String PINNED = "io.github.bobrbulba612.worldtimemap.PINNED";
+
+    /** Просит рабочий стол добавить виджет. false — если он этого не умеет. */
+    static boolean requestPin(Context context, String name, String zone) {
+        if (android.os.Build.VERSION.SDK_INT < 26) return false;
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        if (!manager.isRequestPinAppWidgetSupported()) return false;
+        Intent done = new Intent(context, CityWidget.class).setAction(PINNED)
+            .putExtra("name", name).putExtra("zone", zoneId(zone));
+        // система дописывает в этот intent номер нового виджета, поэтому он изменяемый
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT
+            | (android.os.Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+        return manager.requestPinAppWidget(new ComponentName(context, CityWidget.class), null,
+            PendingIntent.getBroadcast(context, (name + zone).hashCode(), done, flags));
+    }
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        if (!PINNED.equals(intent.getAction())) {
+            super.onReceive(context, intent);
+            return;
+        }
+        int id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
+        if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return;
+        prefs(context).edit().putString("n" + id, intent.getStringExtra("name"))
+            .putString("z" + id, intent.getStringExtra("zone")).apply();
+        update(context, AppWidgetManager.getInstance(context), id);
+    }
+
     static void updateAll(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         for (int id : manager.getAppWidgetIds(new ComponentName(context, CityWidget.class))) update(context, manager, id);

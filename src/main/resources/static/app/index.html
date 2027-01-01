@@ -1133,7 +1133,7 @@ E("list").addEventListener("click",function(e){
 var c=e.target.closest("[data-city]");if(c)openCity(decodeURIComponent(c.dataset.city));});
 
 async function openCity(key){
-curCity=key;var cityTz="",cityEn="";
+curCity=key;var cityTz="",cityEn="";E("mc_head").dataset.tz="";
 E("mc_name").textContent=key;E("mc_sub").textContent="";setSky(E("mc_head"),"night");E("mc_time").textContent="--:--";
 E("mc_date").textContent="";E("mc_diff").style.display="none";E("mc_wx").innerHTML="";E("mc_pics").innerHTML="";E("mc_view").classList.add("nopics");
 var isFav=(S.favorites||[]).some(function(f){return f.key===key;});
@@ -1155,7 +1155,7 @@ var c=d.city||{};cityTz=c.timezone||"";cityEn=c.nameEn||"";
 if(c.name)E("mc_name").textContent=c.name;
 E("mc_sub").textContent=[d.country,c.timezone].filter(Boolean).join(", ");
 if(d.currentTime)E("mc_time").innerHTML=timeHtml(fmt(d.currentTime));
-if(c.timezone)setSky(E("mc_head"),phase(c.timezone,new Date()));
+if(c.timezone){E("mc_head").dataset.tz=c.timezone;setSky(E("mc_head"),phase(c.timezone,new Date()));}
 if(d.currentDate)E("mc_date").textContent=new Date(d.currentDate+"T00:00:00Z").toLocaleDateString(S.lang==="en"?"en-GB":"ru-RU",{day:"numeric",month:"long",timeZone:"UTC"});
 var txt=S.simpleMode?"":diffText(d);if(txt){E("mc_diff").textContent=txt;E("mc_diff").style.display="block";}
 E("mc_wx").innerHTML=weatherHtml(d);
@@ -1645,9 +1645,9 @@ E("b_theme").textContent=themeName();admClose();};};
 
 </script>
 <script src="look.js?v=4"></script>
-<script src="extra.js?v=13"></script>
+<script src="extra.js?v=14"></script>
 <script src="admin.js?v=3"></script>
-<script src="sync.js?v=4"></script>
+<script src="sync.js?v=5"></script>
 <script src="console.js?v=2"></script>
 
 </body>

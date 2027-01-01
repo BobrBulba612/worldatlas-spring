@@ -74,6 +74,16 @@ public class MainActivity extends Activity {
             prefs.edit().putString("data", json).apply();
             CityWidget.updateAll(MainActivity.this);
         }
+
+        @android.webkit.JavascriptInterface
+        public void addWidget(String name, String zone) {
+            runOnUiThread(() -> {
+                if (!CityWidget.requestPin(MainActivity.this, name, zone)) {
+                    android.widget.Toast.makeText(MainActivity.this,
+                        "Удерживайте рабочий стол → Виджеты → WorldTimeMap", android.widget.Toast.LENGTH_LONG).show();
+                }
+            });
+        }
     }
 
     private void open(Uri url) {

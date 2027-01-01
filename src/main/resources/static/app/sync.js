@@ -79,6 +79,17 @@ if(window.WTMNative){
       cities:S.favorites.map(function(c){return {n:c.name,z:c.timezone};})}));
   };
   setInterval(widgets,5000);
+  /* кнопка в карточке города: закрепить виджет (есть только в новом APK) */
+  if(window.WTMNative.addWidget){
+    var pin=document.createElement("button");pin.type="button";pin.className="btn sm gy full";
+    var label=function(){pin.textContent=S.lang==="en"?"Add widget to home screen":"Виджет на рабочий стол";};
+    label();setInterval(label,1000);
+    pin.onclick=function(){
+      var head=document.getElementById("mc_head"),name=document.getElementById("mc_name").textContent;
+      if(head.dataset.tz)window.WTMNative.addWidget(name,head.dataset.tz);
+    };
+    document.querySelector("#mc_view .fa").appendChild(pin);
+  }
 }
 var last=Date.now();
 function back(){if(!document.hidden&&Date.now()-last>5000){last=Date.now();refresh();}}
