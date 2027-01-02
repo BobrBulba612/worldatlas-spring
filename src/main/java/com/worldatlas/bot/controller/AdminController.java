@@ -144,7 +144,6 @@ public class AdminController {
         if (rank(t.getRole().name()) >= rank(me.getRole().name()) && !target.equals(me.getChatId())) {
             out.put("ok", false); out.put("error", "rank_too_high"); return out;
         }
-        if (UserService.isApp(target)) { out.put("ok", false); out.put("error", "app_account"); return out; }
         try {
             User.Role nr = User.Role.valueOf(String.valueOf(b.get("role")));
             if (rank(nr.name()) >= rank(me.getRole().name())) { out.put("ok", false); out.put("error", "cannot_grant"); return out; }

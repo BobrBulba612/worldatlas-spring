@@ -62,7 +62,41 @@ public class ChatController {
         TelegramAuth.Profile p = desktopAuth.profile(initData);
         if (p == null || userService.getUser(p.id()) == null) return null;
         // заодно обновляем имя и ник, если они изменились
-        return userService.findOrCreate(p.id(), p.username(), p.firstName(), p.lastName());
+        User user = userService.findOrCreate(p.id(), p.username(), p.firstName(), p.lastName());
+        // заблокированный сотрудник не должен пользоваться чатом поддержки
+        return user.isBanned() && isStaff(user) ? null : user;
+    }
+
+    private static final String APPEAL = "⚠️ Обжалование блокировки:\n";
+    private static final int APPEAL_MIN = 30;
+
+    /** Заблокированный может писать раз в час; здесь он же видит ответ на последнее обращение. */
+    @PostMapping("/appeal")
+    public synchronized Map<String, Object> appeal(@RequestBody Map<String, Object> body) {
+        TelegramAuth.Profile p = desktopAuth.profile((String) body.get("initData"));
+        User me = p == null ? null : userService.getUser(p.id());
+        if (me == null || !me.isBanned()) return fail("unauthorized");
+        ChatMessage last = messages.findTopByChatIdAndStaffFalseOrderByIdDesc(me.getChatId());
+        if (last != null && (last.getText() == null || !last.getText().startsWith(APPEAL))) last = null;
+        long wait = last == null ? 0 : Math.max(0,
+            Duration.ofHours(1).minus(Duration.between(last.getCreatedAt(), java.time.Instant.now())).toSeconds());
+
+        String text = body.get("text") instanceof String t ? t.trim() : "";
+        if (!text.isEmpty()) {
+            if (wait > 0) return Map.of("ok", false, "error", "too_fast", "wait", wait);
+            if (text.length() < APPEAL_MIN) return fail("too_short");
+            if (text.length() > MAX_TEXT - APPEAL.length()) return fail("too_long");
+            notifyStaff(me.getChatId(), APPEAL + text, null);
+            messages.save(new ChatMessage(me.getChatId(), false, APPEAL + text, null));
+            return Map.of("ok", true, "wait", 3600, "reply", "", "sent", true);
+        }
+        String reply = "";
+        if (last != null) {
+            for (ChatMessage m : messages.findTop100ByChatIdAndIdGreaterThanOrderByIdDesc(me.getChatId(), last.getId())) {
+                if (m.isStaff() && m.getText() != null && !m.getText().isEmpty()) { reply = m.getText(); break; }
+            }
+        }
+        return Map.of("ok", true, "wait", wait, "reply", reply, "sent", last != null);
     }
 
     private static boolean isStaff(User u) {
@@ -273,6 +307,7 @@ public class ChatController {
             + "\n\nОтветить можно во вкладке «Чат» мини-приложения.";
         String photoId = null;
         for (Long id : staff) {
+            if (UserService.isApp(id)) continue; // в Telegram его нет, увидит во вкладке «Чат»
             String sent = deliver(id, note, image, photoId);
             if (photoId == null) photoId = sent;
         }

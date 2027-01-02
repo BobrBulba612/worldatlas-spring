@@ -59,7 +59,7 @@ class AdminCommands extends BotModule {
 
     /** Команды над человеком: после команды обязательно tg или app. */
     private static final java.util.regex.Pattern TARGETED = java.util.regex.Pattern.compile(
-        "^(/ban|/unban|/makemod|/makeadmin|/makeowner|/kick mod|/kick admin)(?:\\s+([\\s\\S]*))?$");
+        "^(/ban|/unban|/makemod|/makeadmin|/makeowner|/demoteowner|/kick mod|/kick admin)(?:\\s+([\\s\\S]*))?$");
 
     boolean handleCommands(long chatId, String text, User user, String lang) {
         java.util.regex.Matcher m = TARGETED.matcher(text);
@@ -72,10 +72,6 @@ class AdminCommands extends BotModule {
             return true;
         }
         boolean app = parts[0].equalsIgnoreCase("app");
-        if (app && !command.endsWith("ban")) {
-            sendMsg(chatId, "en".equals(lang) ? "❌ Roles are for Telegram accounts only" : "❌ Роли выдаются только аккаунтам Telegram (tg)");
-            return true;
-        }
         return run(chatId, command + " " + parts[1], user, lang, app);
     }
 
@@ -99,18 +95,18 @@ class AdminCommands extends BotModule {
 
                 if (user.getRole() == User.Role.ADMIN || user.getRole() == User.Role.OWNER) {
                     adminHelp.append("👑 <b>Admin commands:</b>\n");
-                    adminHelp.append("• /makeadmin tg @username - Promote to admin (requires code confirmation)\n");
+                    adminHelp.append("• /makeadmin tg|app @username - Promote to admin (requires code confirmation)\n");
                     adminHelp.append("• CONFIRM 1234 - Confirm promotion with code\n");
-                    adminHelp.append("• /makemod tg @username - Promote to moderator\n");
-                    adminHelp.append("• /kick mod tg @username [reason] - Demote moderator (with reason)\n");
+                    adminHelp.append("• /makemod tg|app @username - Promote to moderator\n");
+                    adminHelp.append("• /kick mod tg|app @username [reason] - Demote moderator (with reason)\n");
                     adminHelp.append("• /broadcast [en|ru] text - Send message to all users\n\n");
                 }
 
                 if (user.getRole() == User.Role.OWNER) {
                     adminHelp.append("💎 <b>Owner commands (exclusive):</b>\n");
-                    adminHelp.append("• /kick admin tg @username [reason] - Demote admin (with reason)\n");
-                    adminHelp.append("• /makeowner tg @username [secret_key] - Promote to owner\n");
-                    adminHelp.append("• /demoteowner @username - Demote owner to admin\n");
+                    adminHelp.append("• /kick admin tg|app @username [reason] - Demote admin (with reason)\n");
+                    adminHelp.append("• /makeowner tg|app @username [secret_key] - Promote to owner\n");
+                    adminHelp.append("• /demoteowner tg|app @username - Demote owner to admin\n");
                     adminHelp.append("• /iamadmin - Secret command for bot creator\n\n");
                 }
             } else {
@@ -121,18 +117,18 @@ class AdminCommands extends BotModule {
 
                 if (user.getRole() == User.Role.ADMIN || user.getRole() == User.Role.OWNER) {
                     adminHelp.append("👑 <b>Команды админа:</b>\n");
-                    adminHelp.append("• /makeadmin tg @username - Выдать админку (требуется подтверждение кодом)\n");
+                    adminHelp.append("• /makeadmin tg|app @username - Выдать админку (требуется подтверждение кодом)\n");
                     adminHelp.append("• CONFIRM 1234 - Подтвердить выдачу админки кодом\n");
-                    adminHelp.append("• /makemod tg @username - Выдать модератора\n");
-                    adminHelp.append("• /kick mod tg @username [причина] - Снять модератора (с причиной)\n");
+                    adminHelp.append("• /makemod tg|app @username - Выдать модератора\n");
+                    adminHelp.append("• /kick mod tg|app @username [причина] - Снять модератора (с причиной)\n");
                     adminHelp.append("• /broadcast [en|ru] текст - Рассылка сообщения всем пользователям\n\n");
                 }
 
                 if (user.getRole() == User.Role.OWNER) {
                     adminHelp.append("💎 <b>Команды владельца (эксклюзивно):</b>\n");
-                    adminHelp.append("• /kick admin tg @username [причина] - Снять админа (с причиной)\n");
-                    adminHelp.append("• /makeowner tg @username [секретный_ключ] - Выдать роль владельца\n");
-                    adminHelp.append("• /demoteowner @username - Понизить владельца до админа\n");
+                    adminHelp.append("• /kick admin tg|app @username [причина] - Снять админа (с причиной)\n");
+                    adminHelp.append("• /makeowner tg|app @username [секретный_ключ] - Выдать роль владельца\n");
+                    adminHelp.append("• /demoteowner tg|app @username - Понизить владельца до админа\n");
                     adminHelp.append("• /iamadmin - Секретная команда создателя бота\n\n");
                 }
             }
@@ -301,7 +297,7 @@ class AdminCommands extends BotModule {
             String demoteMsg = "en".equals(target.getLanguage())
                 ? "⚠️ <b>You are no longer MODERATOR</b>\n\n👤 By: @" + user.getUsername() + "\n📝 Reason: " + reason
                 : "⚠️ <b>Вы были сняты с должности МОДЕРАТОР</b>\n\n👤 Снял: @" + user.getUsername() + "\n📝 Причина: " + reason;
-            sendMsg(target.getChatId(), demoteMsg);
+            if (!com.worldatlas.bot.service.UserService.isApp(target.getChatId())) sendMsg(target.getChatId(), demoteMsg);
 
             notifyAdmin("🛡️ KICK MOD\nBy: @" + user.getUsername() + "\nTarget: @" + targetUsername + "\nReason: " + reason);
             return true;
@@ -332,7 +328,7 @@ class AdminCommands extends BotModule {
             String demoteMsg = "en".equals(target.getLanguage())
                 ? "⚠️ <b>You are no longer ADMIN</b>\n\n👤 By: @" + user.getUsername() + "\n📝 Reason: " + reason
                 : "⚠️ <b>Вы были сняты с должности АДМИНИСТРАТОР</b>\n\n👤 Снял: @" + user.getUsername() + "\n📝 Причина: " + reason;
-            sendMsg(target.getChatId(), demoteMsg);
+            if (!com.worldatlas.bot.service.UserService.isApp(target.getChatId())) sendMsg(target.getChatId(), demoteMsg);
 
             notifyAdmin("👢 KICK ADMIN\nBy: @" + user.getUsername() + "\nTarget: @" + targetUsername + "\nReason: " + reason);
             return true;

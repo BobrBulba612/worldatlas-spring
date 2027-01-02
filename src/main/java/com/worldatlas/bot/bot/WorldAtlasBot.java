@@ -479,7 +479,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
         if (user == null) return;
 
         if (user.isBanned()) {
-            sendMsg(chatId, "🚫 Вы заблокированы / You are banned");
+            sendMsg(chatId, "🚫 Вы заблокированы / You are banned\n\nОбжаловать можно в мини-приложении. You can appeal in the mini app.");
             return;
         }
 
