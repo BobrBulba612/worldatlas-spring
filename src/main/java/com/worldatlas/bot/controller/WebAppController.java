@@ -136,6 +136,38 @@ public class WebAppController {
         return Map.of("ok", true);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.worldatlas.bot.service.UserDataService userDataService;
+
+    /** Всё о человеке текстом — то же, что команда /export в боте. */
+    @PostMapping("/account/export")
+    public Map<String, Object> exportData(@RequestBody Map<String, Object> body) {
+        Long chatId = chatIdFromBody(body);
+        if (chatId == null || overLimit(chatId)) return Map.of("ok", false);
+        User user = userService.getUser(chatId);
+        if (user == null) return Map.of("ok", false);
+        return Map.of("ok", true, "text", userDataService.export(chatId, "en".equals(user.getLanguage())));
+    }
+
+    /** Удаление своих данных; у аккаунта приложения сначала проверяется пароль. */
+    @PostMapping("/account/delete")
+    public Map<String, Object> deleteData(@RequestBody Map<String, Object> body) {
+        Long chatId = chatIdFromBody(body);
+        if (chatId == null || !Boolean.TRUE.equals(body.get("confirm"))) return Map.of("ok", false);
+        if (UserService.isApp(chatId) && desktopAuth.hasPassword(chatId)) {
+            String error = passwordError(chatId, (String) body.get("password"));
+            if (error != null) return Map.of("ok", false, "error", error);
+        }
+        var bot = com.worldatlas.bot.config.BotConfig.getBot();
+        if (bot != null) {
+            bot.deleteUserData(chatId);
+        } else {
+            userDataService.delete(chatId);
+            userService.forget(chatId);
+        }
+        return Map.of("ok", true);
+    }
+
     private Long resolveChatId(String initData) {
         TelegramAuth.Profile who = desktopAuth.profile(initData);
         if (who == null) return null;

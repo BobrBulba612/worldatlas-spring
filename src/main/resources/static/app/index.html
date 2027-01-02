@@ -903,8 +903,8 @@ document.querySelector('.ni[data-p="4"]').style.display=rk(S.role)>0?"":"none";}
 /* настройки меняются на экране сразу, а на сервер уходят по очереди в фоне */
 var pending=0,chain=Promise.resolve(),lastFound=null;
 async function loadState(){try{var n=await GET("/api/state");if(pending)return;
-if(n.error==="banned"){localStorage.removeItem("wa_state");showBanned();return;}
-if(n.error)return;hideBanned();S=n;syncUI();localStorage.setItem("wa_state",JSON.stringify(S));locateHome();}catch(e){}}
+if(n.error==="banned"){localStorage.removeItem("wa_state");if(window.showBanned)showBanned();else setTimeout(loadState,500);return;}
+if(n.error)return;if(window.hideBanned)hideBanned();S=n;syncUI();localStorage.setItem("wa_state",JSON.stringify(S));locateHome();}catch(e){}}
 var homeZones={};
 async function locateHome(){var h=S.homeCity;if(!h||!h.key||h.lat!=null||(window.ZONES&&ZONES[h.timezone])||h.key in homeZones)return;
 try{var p=P();p.set("key",h.key);var d=await (await fetch("/api/city/info?"+p)).json();homeZones[h.key]=(d.city&&d.city.timezone)||"";drawMap();}catch(e){}}
@@ -1670,8 +1670,9 @@ E("b_theme").textContent=themeName();admClose();};};
 </script>
 <script src="look.js?v=4"></script>
 <script src="appeal.js?v=1"></script>
-<script src="extra.js?v=21"></script>
+<script src="extra.js?v=22"></script>
 <script src="admin.js?v=4"></script>
+<script src="account.js?v=1"></script>
 <script src="sync.js?v=6"></script>
 <script src="console.js?v=2"></script>
 

@@ -66,7 +66,26 @@ public class MainActivity extends Activity {
     }
 
     /** Страница передаёт избранные города и домашний пояс для виджетов. */
+    private String pendingFile;
+
     private class Bridge {
+        /** «Скачать мои данные»: система спрашивает, куда сохранить. */
+        @android.webkit.JavascriptInterface
+        public void saveFile(String text) {
+            runOnUiThread(() -> {
+                pendingFile = text;
+                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("text/plain");
+                intent.putExtra(Intent.EXTRA_TITLE, "worldtimemap-data.txt");
+                try {
+                    startActivityForResult(intent, 2);
+                } catch (ActivityNotFoundException e) {
+                    toast("Нет приложения для сохранения файлов / No file manager");
+                }
+            });
+        }
+
         @android.webkit.JavascriptInterface
         public void save(String json) {
             android.content.SharedPreferences prefs = CityWidget.prefs(MainActivity.this);
@@ -86,6 +105,10 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void toast(String text) {
+        android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show();
+    }
+
     private void open(Uri url) {
         String scheme = url.getScheme();
         if (!"https".equals(scheme) && !"tg".equals(scheme)) return;
@@ -97,6 +120,18 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
+        if (request == 2) {
+            if (result == RESULT_OK && data != null && data.getData() != null && pendingFile != null) {
+                try (java.io.OutputStream out = getContentResolver().openOutputStream(data.getData())) {
+                    out.write(pendingFile.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    toast("Сохранено / Saved");
+                } catch (Exception e) {
+                    toast("Не удалось сохранить / Could not save");
+                }
+            }
+            pendingFile = null;
+            return;
+        }
         if (request != 1 || picker == null) return;
         picker.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
         picker = null;

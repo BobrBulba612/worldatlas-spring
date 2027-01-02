@@ -435,7 +435,7 @@ public class WorldAtlasBot extends TelegramLongPollingBot {
     final DataCommands personalData;
 
     /** Удаляет всё о человеке: сначала из памяти (чтобы планировщики не записали обратно), потом из базы. */
-    void deleteUserData(long chatId) {
+    public void deleteUserData(long chatId) {
         userStates.remove(chatId);
         digestService.unsubscribe(chatId);
         subscribedUntil.remove(chatId);

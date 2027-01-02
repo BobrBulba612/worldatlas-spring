@@ -46,7 +46,7 @@ public class UserDataService {
         User user = em.find(User.class, chatId);
         if (user == null) return;
         boolean staff = user.getRole() != null && user.getRole() != User.Role.USER;
-        if (!user.isBanned() && !staff) {
+        if (!user.isBanned() && (!staff || UserService.isApp(chatId))) {
             em.remove(user);
             return;
         }
