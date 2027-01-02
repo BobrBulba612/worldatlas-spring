@@ -63,6 +63,8 @@ public class ReminderScheduler {
         
         for (Reminder reminder : reminders) {
             try {
+                // у аккаунта приложения нет Telegram: уведомление показывает само приложение
+                if (UserService.isApp(Long.valueOf(String.valueOf(reminder.getChatId())))) continue;
                 ZoneId zone = reminder.getTimeZone() != null
                     ? ZoneId.of(reminder.getTimeZone()) : zones.get(reminder.getCityName());
                 if (zone == null) {

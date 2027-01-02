@@ -143,7 +143,9 @@ class ReminderCommands extends BotModule {
         String daysText = ReminderScheduler.daysText(days, en);
         return en
             ? "✅ Reminder created!\n\n🌍 City: " + Html.escape(parts[0]) + "\n🕐 Time: " + parts[1] + "\n📝 Text: " + Html.escape(parts[2]) + "\n📅 Days: " + daysText
-            : "✅ Напоминалка создана!\n\n🌍 Город: " + Html.escape(parts[0]) + "\n🕐 Время: " + parts[1] + "\n📝 Текст: " + Html.escape(parts[2]) + "\n📅 Дни: " + daysText;
+              + "\n\n🔔 Check that notifications for this chat are on, otherwise the reminder arrives silently."
+            : "✅ Напоминалка создана!\n\n🌍 Город: " + Html.escape(parts[0]) + "\n🕐 Время: " + parts[1] + "\n📝 Текст: " + Html.escape(parts[2]) + "\n📅 Дни: " + daysText
+              + "\n\n🔔 Проверьте, что уведомления этого чата включены, иначе напоминание придёт беззвучно.";
     }
 
     boolean handleButton(long chatId, int messageId, String data, String lang) {

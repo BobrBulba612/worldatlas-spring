@@ -276,6 +276,9 @@ public class WebAppController {
         m.put("days", r.getDays());
         m.put("daysRu", ReminderScheduler.daysText(r.getDays(), false));
         m.put("daysEn", ReminderScheduler.daysText(r.getDays(), true));
+        // приложению пояс нужен, чтобы самому показать уведомление
+        City own = r.getTimeZone() == null && c == null ? cityService.findCity(r.getCityName()) : c;
+        m.put("zone", r.getTimeZone() != null ? r.getTimeZone() : own == null ? null : own.getTimezone());
         return m;
     }
 
@@ -478,8 +481,6 @@ public class WebAppController {
         Map<String, Object> out = new HashMap<>();
         Long chatId = chatIdFromBody(body);
         if (chatId == null) { out.put("ok", false); return out; }
-        // напоминания приходят в Telegram, у аккаунта приложения его нет
-        if (UserService.isApp(chatId)) { out.put("ok", false); return out; }
         String key = (String) body.get("key");
         String time = (String) body.get("time");
         String text = (String) body.get("text");

@@ -63,12 +63,72 @@ public class MainActivity extends Activity {
         });
         web.addJavascriptInterface(new Bridge(), "WTMNative");
         web.loadUrl(START);
+        new Thread(this::checkUpdate).start();
+    }
+
+    /** Если в релизах есть сборка новее — предлагаем скачать; сам Android молча ставить не даёт. */
+    private void checkUpdate() {
+        try {
+            int installed = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+            if (installed <= 100) return;
+            java.net.HttpURLConnection connection = (java.net.HttpURLConnection) new java.net.URL(
+                "https://api.github.com/repos/BobrBulba612/worldatlas-spring/releases/latest").openConnection();
+            connection.setConnectTimeout(5000);
+            connection.setReadTimeout(5000);
+            String body;
+            try (java.util.Scanner in = new java.util.Scanner(connection.getInputStream(), "UTF-8")) {
+                body = in.useDelimiter("\\A").next();
+            }
+            String tag = new org.json.JSONObject(body).getString("tag_name");
+            if (100 + Integer.parseInt(tag.replace("apps-", "")) <= installed) return;
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                new android.app.AlertDialog.Builder(this)
+                    .setTitle("Обновление / Update")
+                    .setMessage("Вышла новая версия приложения.\nA new version of the app is out.")
+                    .setPositiveButton("Скачать / Download", (dialog, which) -> open(Uri.parse(
+                        "https://github.com/BobrBulba612/worldatlas-spring/releases/latest/download/WorldTimeMap.apk")))
+                    .setNegativeButton("Позже / Later", null)
+                    .show();
+            });
+        } catch (Exception ignored) {
+            // нет сети или GitHub не ответил — спросим при следующем запуске
+        }
     }
 
     /** Страница передаёт избранные города и домашний пояс для виджетов. */
     private String pendingFile;
 
     private class Bridge {
+        @android.webkit.JavascriptInterface
+        public boolean notificationsEnabled() {
+            return ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).areNotificationsEnabled();
+        }
+
+        /** Первый раз — системный вопрос, дальше — настройки уведомлений приложения. */
+        @android.webkit.JavascriptInterface
+        public void requestNotifications() {
+            runOnUiThread(() -> {
+                android.content.SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
+                if (android.os.Build.VERSION.SDK_INT >= 33 && !prefs.getBoolean("asked", false)) {
+                    prefs.edit().putBoolean("asked", true).apply();
+                    requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 3);
+                    return;
+                }
+                Intent intent = android.os.Build.VERSION.SDK_INT >= 26
+                    ? new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName())
+                    : new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + getPackageName()));
+                startActivity(intent);
+            });
+        }
+
+        @android.webkit.JavascriptInterface
+        public void setReminders(String json) {
+            Reminders.save(MainActivity.this, json);
+        }
+
         /** «Скачать мои данные»: система спрашивает, куда сохранить. */
         @android.webkit.JavascriptInterface
         public void saveFile(String text) {

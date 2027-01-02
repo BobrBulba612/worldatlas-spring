@@ -1,5 +1,6 @@
 const { app, BrowserWindow, shell, Menu } = require('electron');
 
+const { autoUpdater } = require('electron-updater');
 const SITE = process.env.WORLDTIMEMAP_URL || 'https://worldatlas-spring.onrender.com';
 const START = SITE + '/app/index.html';
 
@@ -11,7 +12,7 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1200, height: 820, minWidth: 420, minHeight: 600,
     title: 'WorldTimeMap', backgroundColor: '#0b1622',
-    webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true }
+    webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, backgroundThrottling: false }
   });
   // по этой метке страница понимает, что нужен вход по коду
   win.webContents.setUserAgent(win.webContents.getUserAgent() + ' WorldTimeMapDesktop/1.0');
@@ -35,8 +36,17 @@ function createWindow() {
   win.loadURL(START);
 }
 
+// без этого Windows не показывает уведомления приложения
+app.setAppUserModelId('io.github.bobrbulba612.worldtimemap');
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   createWindow();
+  // новая сборка скачивается сама и ставится при закрытии приложения
+  if (app.isPackaged) {
+    const check = () => autoUpdater.checkForUpdatesAndNotify().catch(() => {});
+    autoUpdater.on('error', () => {});
+    check();
+    setInterval(check, 6 * 60 * 60 * 1000);
+  }
 });
 app.on('window-all-closed', () => app.quit());

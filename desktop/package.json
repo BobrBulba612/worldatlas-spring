@@ -17,7 +17,10 @@
   },
   "build": {
     "appId": "io.github.bobrbulba612.worldtimemap",
-    "publish": null,
+    "publish": {
+      "provider": "generic",
+      "url": "https://github.com/BobrBulba612/worldatlas-spring/releases/latest/download"
+    },
     "files": [
       "main.js",
       "package.json"
@@ -35,5 +38,8 @@
     "nsis": {
       "artifactName": "WorldTimeMap-Setup.exe"
     }
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
   }
 }

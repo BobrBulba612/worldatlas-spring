@@ -70,6 +70,7 @@ section.querySelector("[data-del]").onclick=function(){
       /* чтобы фоновые запросы не завели запись заново и не вернули настройки */
       window.authData=function(){return "";};
       ["wa_state","wa_unsent","deskToken","deskLang"].forEach(function(k){localStorage.removeItem(k);});
+      if(window.WTMNative&&window.WTMNative.setReminders)window.WTMNative.setReminders("[]");
       if(window.WTMNative)window.WTMNative.save(JSON.stringify({lang:"ru",home:"",cities:[]}));
       if(!window.DESK_AUTH&&window.Telegram&&Telegram.WebApp.close)Telegram.WebApp.close();
       location.reload();

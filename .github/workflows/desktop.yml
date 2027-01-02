@@ -21,12 +21,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm version 1.0.${{ github.run_number }} --no-git-tag-version --allow-same-version
+        working-directory: desktop
       - run: npm install && npx electron-builder ${{ matrix.target }} --publish never
         working-directory: desktop
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.os }}
-          path: ${{ matrix.file }}
+          path: |
+            ${{ matrix.file }}
+            desktop/dist/latest*.yml
+            desktop/dist/*.blockmap
   android:
     runs-on: ubuntu-latest
     steps:
@@ -41,6 +46,7 @@ jobs:
       - name: Build APK
         working-directory: android
         env:
+          BUILD_NUMBER: ${{ github.run_number }}
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |

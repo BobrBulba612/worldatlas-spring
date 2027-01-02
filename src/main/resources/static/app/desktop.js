@@ -14,7 +14,7 @@ if(token){
   }).catch(function(){});
   /* аккаунт без Telegram: кнопка привязки в настройках, напоминаний нет (их присылает бот) */
   var css=document.createElement("style");
-  css.textContent="html:not(.appacc) #b_link,html:not(.appacc) #acc,html.appacc #s_rem,html.appacc #s_rem2,html.appacc #b_rem,html.appacc #b_rem2{display:none!important}";
+  css.textContent="html:not(.appacc) #b_link,html:not(.appacc) #acc{display:none!important}";
   document.head.appendChild(css);
   var link=document.createElement("button");link.type="button";link.className="btn w full";link.id="b_link";
   link.onclick=function(){sessionStorage.setItem(LINK,"1");location.reload();};
