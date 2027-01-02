@@ -7,8 +7,8 @@ android {
         applicationId 'io.github.bobrbulba612.worldtimemap'
         minSdk 24
         targetSdk 34
-        versionCode 5
-        versionName '1.4'
+        versionCode 6
+        versionName '1.5'
     }
     // постоянный ключ из секретов GitHub; без него APK подписывается временным
     def store = System.getenv('KEYSTORE_FILE')

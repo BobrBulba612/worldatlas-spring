@@ -7,6 +7,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.util.TypedValue;
 import android.widget.RemoteViews;
 
 import org.json.JSONObject;
@@ -80,6 +81,10 @@ public class CityWidget extends AppWidgetProvider {
         views.setInt(R.id.card, "setBackgroundResource",
             dawn ? R.drawable.sky_dawn : day ? R.drawable.sky_day : dusk ? R.drawable.sky_dusk : R.drawable.sky_night);
         views.setTextViewText(R.id.city, name);
+        // длинное название: мельче и в две строки, часы чуть меньше, чтобы всё влезло в 2x1
+        int length = name.length();
+        views.setTextViewTextSize(R.id.city, TypedValue.COMPLEX_UNIT_SP, length > 24 ? 10 : length > 12 ? 11 : 13);
+        views.setTextViewTextSize(R.id.clock, TypedValue.COMPLEX_UNIT_SP, length > 12 ? 22 : 26);
         views.setTextViewText(R.id.icon, dawn ? "🌅" : day ? "☀️" : dusk ? "🌇" : "🌙");
         views.setString(R.id.clock, "setTimeZone", zone);
         views.setOnClickPendingIntent(R.id.card, PendingIntent.getActivity(context, 0,

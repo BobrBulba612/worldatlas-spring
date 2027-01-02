@@ -521,6 +521,8 @@ html.picbtn .cbar #c_send{background-image:none;background-color:var(--ac)}
 #p0 .scrub+*{display:none}
 #p0 .below{margin:0!important;padding:0 2px!important}
 }
+/* длинное название рядом с часами переносится под них, а не рвётся по буквам */
+.hero .clock{flex-wrap:wrap}.hero .where{flex:1 1 0;min-width:min-content;overflow-wrap:break-word}
 </style>
 </head>
 <body class="light">
@@ -784,7 +786,7 @@ if(still)draw(start+9999);else requestAnimationFrame(draw);
 
 <script src="zones.js?v=2"></script>
 <script src="map.js?v=28"></script>
-<script src="desktop.js?v=1"></script>
+<script src="desktop.js?v=2"></script>
 <script>
 
 var tg=window.Telegram.WebApp;tg.ready();tg.expand();
@@ -919,6 +921,7 @@ try{localStorage.setItem("wa_unsent",JSON.stringify(p));localStorage.setItem("wa
 sendSettings();}
 function unsent(){try{return JSON.parse(localStorage.getItem("wa_unsent"))||{};}catch(e){return {};}}
 function sendSettings(){
+if(window.DESK_GUEST)return;
 pending++;chain=chain.then(async function(){
 var p=unsent();if(!p.lang&&!p.format)return;var sent=JSON.stringify(p);
 var r=await (await fetch("/api/settings",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify(body(p))})).json();
@@ -932,7 +935,10 @@ if(left>0&&left<=10){toast(S.lang==="en"?"Settings can be changed once every 10 
 try{localStorage.setItem("wa_changed",Date.now());}catch(e){}
 return true;}
 var ORDER=[0,1,2,3,5,4];
-function step(d){var i=ORDER.indexOf(page)+d;if(S.simpleMode&&ORDER[i]===1)i+=d;var n=ORDER[i];if(n!==undefined)go(n);}
+function step(d){var i=ORDER.indexOf(page)+d;if(S.simpleMode&&ORDER[i]===1)i+=d;
+/* скрытые вкладки (гость, нет сети) свайп пропускает */
+while(i>=0&&i<ORDER.length){var t=document.querySelector('.ni[data-p="'+ORDER[i]+'"]');if(!t||getComputedStyle(t).display!=="none")break;i+=d;}
+var n=ORDER[i];if(n!==undefined)go(n);}
 function go(p){if(p===4&&rk(S.role)<1)return;page=p;if(p===0&&typeof MAP_KEYS!=="undefined")setTimeout(drawMap,0);E("track").style.transform="translateX(-"+(ORDER.indexOf(p)*100/6)+"%)";
 document.querySelectorAll(".ni").forEach(function(n){n.classList.toggle("on",+n.dataset.p===p);});
 if(p===1){renderFavs();renderCustom();}
@@ -1673,7 +1679,7 @@ E("b_theme").textContent=themeName();admClose();};};
 
 </script>
 <script src="look.js?v=4"></script>
-<script src="extra.js?v=15"></script>
+<script src="extra.js?v=16"></script>
 <script src="admin.js?v=3"></script>
 <script src="sync.js?v=5"></script>
 <script src="console.js?v=2"></script>
