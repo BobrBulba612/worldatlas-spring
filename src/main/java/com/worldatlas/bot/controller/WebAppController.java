@@ -94,9 +94,14 @@ public class WebAppController {
         return null;
     }
 
+    /** Отдельный счётчик, чтобы перебор паролей не мешал входу по коду из бота. */
+    private final com.github.benmanes.caffeine.cache.Cache<String, java.util.concurrent.atomic.AtomicInteger> passwordLogins =
+        com.github.benmanes.caffeine.cache.Caffeine.newBuilder()
+            .expireAfterWrite(java.time.Duration.ofMinutes(1)).build();
+
     @PostMapping("/desktop/password")
     public Map<String, Object> passwordLogin(@RequestBody Map<String, Object> body) {
-        if (logins.get("all", k -> new java.util.concurrent.atomic.AtomicInteger()).incrementAndGet() > 30) {
+        if (passwordLogins.get("all", k -> new java.util.concurrent.atomic.AtomicInteger()).incrementAndGet() > 30) {
             return Map.of("ok", false, "error", "too_fast");
         }
         User user = userService.findByUsername(((String) body.getOrDefault("username", "")).trim(), true);

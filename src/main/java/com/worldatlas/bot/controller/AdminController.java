@@ -79,8 +79,8 @@ public class AdminController {
             Map<String, Object> m = new HashMap<>();
             m.put("chatId", x.getChatId());
             m.put("username", com.worldatlas.bot.service.TelegramNames.username(x.getChatId(), x));
-            m.put("firstName", com.worldatlas.bot.service.TelegramNames.firstName(x.getChatId(), x)
-                + (UserService.isApp(x.getChatId()) ? " (app)" : ""));
+            m.put("firstName", com.worldatlas.bot.service.TelegramNames.firstName(x.getChatId(), x));
+            m.put("app", UserService.isApp(x.getChatId()));
             m.put("role", x.getRole().name());
             m.put("lang", x.getLanguage());
             m.put("banned", x.isBanned());

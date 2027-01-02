@@ -3,7 +3,7 @@
 "use strict";
 var tab="stats",query="",timer=0,seq=0;
 function tr(ru,en){return S.lang==="en"?en:ru;}
-function who(x){return x.username?"@"+x.username:(x.firstName||tr("Без имени","No name"));}
+function who(x){return (x.username?"@"+x.username:(x.firstName||tr("Без имени","No name")))+(x.app?" (app)":"");}
 function card(n,label){return '<div class="card"><b>'+esc(n)+'</b><span class="cs">'+label+"</span></div>";}
 function tabs(role){
 var list=[["stats",tr("Обзор","Overview")]];
@@ -42,7 +42,7 @@ async function openUser(x){
 var r=await GET("/api/admin/roles");
 if(!r.ok){toast(T("noacc"));return;}
 admModal('<div class="ct">'+esc(who(x))+'</div><div class="cs">'+esc(x.firstName||"")+"</div>"
-+(x.username?'<a class="btn w gy" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="https://t.me/'+encodeURIComponent(x.username)+'" target="_blank" rel="noopener">'+tr("Открыть в Telegram","Open in Telegram")+"</a>":"")
++(x.username&&!x.app?'<a class="btn w gy" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="https://t.me/'+encodeURIComponent(x.username)+'" target="_blank" rel="noopener">'+tr("Открыть в Telegram","Open in Telegram")+"</a>":"")
 +'<label class="lbl" style="margin-top:12px">'+tr("Ранг","Rank")+'</label><select class="inp" id="au_role">'
 +r.roles.map(function(n){return "<option"+(n===x.role?" selected":"")+">"+n+"</option>";}).join("")+"</select>"
 +'<button class="btn w" id="au_save">'+T("save")+"</button>"

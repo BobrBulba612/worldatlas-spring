@@ -97,6 +97,8 @@ class SupportCommands extends BotModule {
 
     /** Без разметки: в вопросе и ответе могут быть любые символы. */
     private void sendReply(long to, String quote, String reply) throws Exception {
+        // у аккаунта приложения нет Telegram: ответ он увидит во вкладке «Чат»
+        if (com.worldatlas.bot.service.UserService.isApp(to)) return;
         User target = userService.getUser(to);
         String lang = target != null ? target.getLanguage() : "ru";
         SendMessage message = new SendMessage();

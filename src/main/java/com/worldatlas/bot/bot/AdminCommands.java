@@ -442,8 +442,11 @@ class AdminCommands extends BotModule {
             for (User u : users) {
                 String displayName = (u.getUsername() != null && !u.getUsername().isEmpty()) ? "@" + u.getUsername() : u.getFirstName();
                 String roleIcon = u.getRole() == User.Role.OWNER ? "💎" : (u.getRole() == User.Role.ADMIN ? "👑" : (u.getRole() == User.Role.MODERATOR ? "🛡️" : "👤"));
-                String line = "• <a href=\"tg://user?id=" + u.getChatId() + "\">" + com.worldatlas.bot.service.Html.escape(String.valueOf(displayName))
-                    + "</a> " + roleIcon + (u.isBanned() ? " 🚫" : "") + "\n";
+                boolean app = com.worldatlas.bot.service.UserService.isApp(u.getChatId());
+                String shown = com.worldatlas.bot.service.Html.escape(String.valueOf(displayName));
+                // у аккаунта приложения нет профиля в Telegram, ссылка на него не нужна
+                String line = "• " + (app ? shown + " (app)" : "<a href=\"tg://user?id=" + u.getChatId() + "\">" + shown + "</a>")
+                    + " " + roleIcon + (u.isBanned() ? " 🚫" : "") + "\n";
                 if (sb.length() + line.length() > 4000) { sb.append("…"); break; }
                 sb.append(line);
             }
