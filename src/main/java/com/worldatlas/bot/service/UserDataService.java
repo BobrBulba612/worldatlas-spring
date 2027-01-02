@@ -38,6 +38,7 @@ public class UserDataService {
         bulk("delete from UserState x where x.chatId = :id", chatId);
         bulk("delete from Digest x where x.chatId = :id", chatId);
 
+        em.createNativeQuery("delete from app_passwords where chat_id = :id").setParameter("id", chatId).executeUpdate();
         em.createNativeQuery("delete from desktop_sessions where chat_id = :id").setParameter("id", chatId).executeUpdate();
         em.createNativeQuery("delete from user_prefs where chat_id = :id").setParameter("id", chatId).executeUpdate();
         em.createNativeQuery("delete from friends where owner_id = :id").setParameter("id", chatId).executeUpdate();

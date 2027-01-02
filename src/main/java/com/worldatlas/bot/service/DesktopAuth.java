@@ -84,6 +84,53 @@ public class DesktopAuth {
             user.getFirstName(), user.getLastName());
     }
 
+    // ---------- пароли аккаунтов приложения ----------
+    private static final int ITERATIONS = 120_000;
+
+    public static boolean goodPassword(String password) {
+        return password != null && password.length() >= 8 && password.length() <= 72;
+    }
+
+    public void setPassword(long chatId, String password) {
+        byte[] salt = new byte[16];
+        random.nextBytes(salt);
+        String value = HexFormat.of().formatHex(salt) + ":" + HexFormat.of().formatHex(derive(password, salt));
+        jdbc.update("delete from app_passwords where chat_id = ?", chatId);
+        jdbc.update("insert into app_passwords (chat_id, hash) values (?, ?)", chatId, value);
+    }
+
+    public boolean hasPassword(long chatId) {
+        return stored(chatId) != null;
+    }
+
+    public boolean checkPassword(long chatId, String password) {
+        String value = stored(chatId);
+        if (value == null || password == null || password.length() > 72) return false;
+        String[] parts = value.split(":");
+        return MessageDigest.isEqual(derive(password, HexFormat.of().parseHex(parts[0])), HexFormat.of().parseHex(parts[1]));
+    }
+
+    /** Выйти на всех устройствах, кроме текущего. */
+    public void logoutOthers(long chatId, String initData) {
+        jdbc.update("delete from desktop_sessions where chat_id = ? and token_hash <> ?",
+            chatId, hash(initData.substring(PREFIX.length())));
+    }
+
+    private String stored(long chatId) {
+        List<String> found = jdbc.queryForList("select hash from app_passwords where chat_id = ?", String.class, chatId);
+        return found.isEmpty() ? null : found.get(0);
+    }
+
+    private static byte[] derive(String password, byte[] salt) {
+        try {
+            return javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(new javax.crypto.spec.PBEKeySpec(password.toCharArray(), salt, ITERATIONS, 256))
+                .getEncoded();
+        } catch (java.security.GeneralSecurityException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private static String hash(String token) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")

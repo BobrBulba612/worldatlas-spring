@@ -115,19 +115,37 @@ public class UserService {
     private static final Set<String> RESERVED = Set.of("admin", "owner", "support", "moderator",
         "worldtimemap", "worldtimemapbot", "поддержка", "админ", "администратор", "модератор", "владелец");
 
-    /** Новый аккаунт приложения. Ошибка: username, nick, username_taken или nick_taken. */
-    public synchronized User createApp(String username, String nick, String lang) {
+    /** Проверенные юзернейм и ник; self — чей это аккаунт (null для нового), своё занятым не считается. */
+    private String[] checkNames(String username, String nick, Long self) {
         String login = username == null ? "" : username.trim().replaceFirst("^@", "");
         String name = nick == null ? "" : nick.trim().replaceAll("\\s+", " ");
         if (!login.matches("[A-Za-z][A-Za-z0-9_]{3,19}")) throw new IllegalArgumentException("username");
         if (!name.matches("[\\p{L}\\p{N} _.\\-]{2,24}")) throw new IllegalArgumentException("nick");
         if (RESERVED.contains(login.toLowerCase(java.util.Locale.ROOT))
-                || !userRepository.findAllByUsernameIgnoreCase(login).isEmpty()) {
+                || userRepository.findAllByUsernameIgnoreCase(login).stream().anyMatch(u -> !u.getChatId().equals(self))) {
             throw new IllegalArgumentException("username_taken");
         }
-        if (RESERVED.contains(name.toLowerCase(java.util.Locale.ROOT)) || userRepository.existsByFirstNameIgnoreCase(name)) {
+        if (RESERVED.contains(name.toLowerCase(java.util.Locale.ROOT))
+                || (self == null ? userRepository.existsByFirstNameIgnoreCase(name)
+                    : userRepository.existsByFirstNameIgnoreCaseAndChatIdNot(name, self))) {
             throw new IllegalArgumentException("nick_taken");
         }
+        return new String[] {login, name};
+    }
+
+    public synchronized void renameApp(Long chatId, String username, String nick) {
+        String[] names = checkNames(username, nick, chatId);
+        userRepository.findById(chatId).ifPresent(u -> {
+            u.setUsername(names[0]);
+            u.setFirstName(names[1]);
+            store(u);
+        });
+    }
+
+    /** Новый аккаунт приложения. Ошибка: username, nick, username_taken или nick_taken. */
+    public synchronized User createApp(String username, String nick, String lang) {
+        String[] names = checkNames(username, nick, null);
+        String login = names[0], name = names[1];
         long id = APP_TOP - java.util.concurrent.ThreadLocalRandom.current().nextLong(1, 1_000_000_000_000L);
         User user = findOrCreate(id, login, name, null);
         if ("en".equals(lang)) {

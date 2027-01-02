@@ -68,13 +68,67 @@ public class WebAppController {
     public Map<String, Object> desktopRegister(@RequestBody Map<String, Object> body) {
         java.util.concurrent.atomic.AtomicInteger count = signups.get("all", k -> new java.util.concurrent.atomic.AtomicInteger());
         if (count.get() >= 20) return Map.of("ok", false, "error", "too_fast");
+        String password = (String) body.get("password");
+        if (!com.worldatlas.bot.service.DesktopAuth.goodPassword(password)) return Map.of("ok", false, "error", "password");
         try {
             User user = userService.createApp((String) body.get("username"), (String) body.get("nick"), (String) body.get("lang"));
             count.incrementAndGet();
+            desktopAuth.setPassword(user.getChatId(), password);
             return Map.of("ok", true, "token", desktopAuth.session(user.getChatId()));
         } catch (IllegalArgumentException e) {
             return Map.of("ok", false, "error", e.getMessage());
         }
+    }
+
+    /** Неверные пароли: не больше 5 за 10 минут на аккаунт. */
+    private final com.github.benmanes.caffeine.cache.Cache<Long, java.util.concurrent.atomic.AtomicInteger> wrong =
+        com.github.benmanes.caffeine.cache.Caffeine.newBuilder()
+            .expireAfterWrite(java.time.Duration.ofMinutes(10)).maximumSize(10_000).build();
+
+    /** null — пароль верный, иначе код ошибки. */
+    private String passwordError(Long chatId, String password) {
+        java.util.concurrent.atomic.AtomicInteger tries = wrong.get(chatId, id -> new java.util.concurrent.atomic.AtomicInteger());
+        if (tries.incrementAndGet() > 5) return "too_fast";
+        if (!desktopAuth.checkPassword(chatId, password)) return "wrong_password";
+        wrong.invalidate(chatId);
+        return null;
+    }
+
+    @PostMapping("/desktop/password")
+    public Map<String, Object> passwordLogin(@RequestBody Map<String, Object> body) {
+        if (logins.get("all", k -> new java.util.concurrent.atomic.AtomicInteger()).incrementAndGet() > 30) {
+            return Map.of("ok", false, "error", "too_fast");
+        }
+        User user = userService.findByUsername(((String) body.getOrDefault("username", "")).trim(), true);
+        String error = user == null ? "wrong_password" : passwordError(user.getChatId(), (String) body.get("password"));
+        return error != null ? Map.of("ok", false, "error", error)
+            : Map.of("ok", true, "token", desktopAuth.session(user.getChatId()));
+    }
+
+    /** Смена юзернейма, ника и пароля аккаунта приложения; нужен текущий пароль, если он уже задан. */
+    @PostMapping("/account")
+    public Map<String, Object> account(@RequestBody Map<String, Object> body) {
+        Long chatId = chatIdFromBody(body);
+        if (chatId == null || !UserService.isApp(chatId)) return Map.of("ok", false);
+        boolean had = desktopAuth.hasPassword(chatId);
+        if (had) {
+            String error = passwordError(chatId, (String) body.get("password"));
+            if (error != null) return Map.of("ok", false, "error", error);
+        }
+        String next = (String) body.getOrDefault("newPassword", "");
+        if ((!had || !next.isEmpty()) && !com.worldatlas.bot.service.DesktopAuth.goodPassword(next)) {
+            return Map.of("ok", false, "error", "password");
+        }
+        try {
+            userService.renameApp(chatId, (String) body.get("username"), (String) body.get("nick"));
+        } catch (IllegalArgumentException e) {
+            return Map.of("ok", false, "error", e.getMessage());
+        }
+        if (!next.isEmpty()) {
+            desktopAuth.setPassword(chatId, next);
+            desktopAuth.logoutOthers(chatId, (String) body.get("initData"));
+        }
+        return Map.of("ok", true);
     }
 
     private Long resolveChatId(String initData) {
@@ -225,6 +279,7 @@ public class WebAppController {
         String lang = user.getLanguage();
         out.put("username", profile.username());
         out.put("app", UserService.isApp(chatId));
+        if (UserService.isApp(chatId)) out.put("hasPassword", desktopAuth.hasPassword(chatId));
         out.put("firstName", profile.firstName());
         out.put("lastName", profile.lastName());
         out.put("lang", lang);
