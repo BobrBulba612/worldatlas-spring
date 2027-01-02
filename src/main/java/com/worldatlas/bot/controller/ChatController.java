@@ -202,7 +202,7 @@ public class ChatController {
         Long chatId = isStaff(me) && number(body.get("chatId")) != null
             ? number(body.get("chatId")) : me.getChatId();
         if (userService.getUser(chatId) == null) return fail("no_chat");
-        String data = avatars.getIfPresent(chatId);
+        String data = UserService.isApp(chatId) ? "" : avatars.getIfPresent(chatId);
         if (data == null) {
             WorldAtlasBot bot = BotConfig.getBot();
             if (bot == null) return fail("no_bot");
@@ -282,6 +282,10 @@ public class ChatController {
     private String notifyUser(Long chatId, String text, String quote, byte[] image) {
         User u = userService.getUser(chatId);
         boolean en = u != null && "en".equals(u.getLanguage());
+        if (UserService.isApp(chatId)) {
+            // в Telegram слать некому; картинке всё равно нужен file_id, поэтому копия уходит владельцу
+            return image == null ? null : deliver(UserService.MAIN_ADMIN_ID, "Ответ для " + nameOf(chatId) + "\n" + text, image, null);
+        }
         return deliver(chatId, SupportService.replyNote(en, quote, text), image, null);
     }
 

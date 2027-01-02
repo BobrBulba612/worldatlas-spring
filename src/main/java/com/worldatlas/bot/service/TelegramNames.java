@@ -33,6 +33,8 @@ public final class TelegramNames {
     });
 
     private static Name fetch(Long chatId) {
+        // у аккаунтов приложения в Telegram ничего нет
+        if (UserService.isApp(chatId)) return null;
         Name known = CACHE.getIfPresent(chatId);
         if (known != null) return known;
         var bot = BotConfig.getBot();
@@ -74,7 +76,7 @@ public final class TelegramNames {
     /** @username, а если его у человека нет, то имя с пометкой. */
     public static String label(Long chatId, User stored) {
         String username = username(chatId, stored);
-        if (username != null) return "@" + username;
+        if (username != null) return "@" + username + (UserService.isApp(chatId) ? " (app)" : "");
         String name = firstName(chatId, stored);
         return name != null ? name + " (без юзернейма)" : "Аккаунт недоступен";
     }

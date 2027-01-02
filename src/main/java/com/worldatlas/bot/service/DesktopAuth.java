@@ -52,7 +52,11 @@ public class DesktopAuth {
     public String login(String code) {
         if (code == null) return null;
         Long chatId = codes.asMap().remove(code.replaceAll("[^A-Za-z0-9]", "").toUpperCase());
-        if (chatId == null) return null;
+        return chatId == null ? null : session(chatId);
+    }
+
+    /** Новый постоянный ключ для этого аккаунта. */
+    public String session(long chatId) {
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
         String token = HexFormat.of().formatHex(bytes);

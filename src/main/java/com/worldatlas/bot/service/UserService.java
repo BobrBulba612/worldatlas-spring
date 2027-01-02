@@ -93,9 +93,48 @@ public class UserService {
         });
     }
 
+    /** Аккаунты, созданные в приложении без Telegram: id далеко ниже любых телеграмных. */
+    private static final long APP_TOP = -8_000_000_000_000_000L;
+
+    public static boolean isApp(Long chatId) {
+        return chatId != null && chatId <= APP_TOP;
+    }
+
     public User findByUsername(String username) {
+        return findByUsername(username, false);
+    }
+
+    /** Один и тот же юзернейм может быть и в Telegram, и в приложении — ищем в указанном месте. */
+    public User findByUsername(String username, boolean app) {
         if (username == null || username.isEmpty()) return null;
-        return userRepository.findByUsernameIgnoreCase(username.replace("@", "")).orElse(null);
+        return userRepository.findAllByUsernameIgnoreCase(username.replace("@", "")).stream()
+            .filter(u -> isApp(u.getChatId()) == app)
+            .max(java.util.Comparator.comparing(User::getChatId)).orElse(null);
+    }
+
+    private static final Set<String> RESERVED = Set.of("admin", "owner", "support", "moderator",
+        "worldtimemap", "worldtimemapbot", "поддержка", "админ", "администратор", "модератор", "владелец");
+
+    /** Новый аккаунт приложения. Ошибка: username, nick, username_taken или nick_taken. */
+    public synchronized User createApp(String username, String nick, String lang) {
+        String login = username == null ? "" : username.trim().replaceFirst("^@", "");
+        String name = nick == null ? "" : nick.trim().replaceAll("\\s+", " ");
+        if (!login.matches("[A-Za-z][A-Za-z0-9_]{3,19}")) throw new IllegalArgumentException("username");
+        if (!name.matches("[\\p{L}\\p{N} _.\\-]{2,24}")) throw new IllegalArgumentException("nick");
+        if (RESERVED.contains(login.toLowerCase(java.util.Locale.ROOT))
+                || !userRepository.findAllByUsernameIgnoreCase(login).isEmpty()) {
+            throw new IllegalArgumentException("username_taken");
+        }
+        if (RESERVED.contains(name.toLowerCase(java.util.Locale.ROOT)) || userRepository.existsByFirstNameIgnoreCase(name)) {
+            throw new IllegalArgumentException("nick_taken");
+        }
+        long id = APP_TOP - java.util.concurrent.ThreadLocalRandom.current().nextLong(1, 1_000_000_000_000L);
+        User user = findOrCreate(id, login, name, null);
+        if ("en".equals(lang)) {
+            user.setLanguage("en");
+            user = store(user);
+        }
+        return user;
     }
 
     public List<User> getAllUsers() {

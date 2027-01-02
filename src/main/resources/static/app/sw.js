@@ -1,5 +1,5 @@
 /* Офлайн-режим приложений: сначала сеть, без неё (или пока сервер спит) — сохранённая копия. */
-var CACHE="wtm-v47",FILES=["index.html", "console.js", "admin.js", "desktop.js", "extra.js", "land.svg", "look.js", "manifest.json", "map.js", "planet.png", "sync.js", "zones.js", "fonts/OFL.txt", "fonts/golos-text-cyrillic-wght-normal.woff2", "fonts/golos-text-latin-wght-normal.woff2"];
+var CACHE="wtm-v48",FILES=["index.html", "console.js", "admin.js", "desktop.js", "extra.js", "land.svg", "look.js", "manifest.json", "map.js", "planet.png", "sync.js", "zones.js", "fonts/OFL.txt", "fonts/golos-text-cyrillic-wght-normal.woff2", "fonts/golos-text-latin-wght-normal.woff2"];
 self.addEventListener("install",function(e){e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(FILES);}).then(function(){return self.skipWaiting();}));});
 self.addEventListener("activate",function(e){e.waitUntil(caches.keys().then(function(keys){
   return Promise.all(keys.filter(function(k){return k!==CACHE;}).map(function(k){return caches.delete(k);}));}).then(function(){return self.clients.claim();}));});

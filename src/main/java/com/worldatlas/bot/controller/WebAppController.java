@@ -59,27 +59,30 @@ public class WebAppController {
         return token == null ? Map.of("ok", false, "error", "code") : Map.of("ok", true, "token", token);
     }
 
+    /** Регистрации без Telegram: не больше 20 в час на всех, чтобы не наплодить аккаунтов скриптом. */
+    private final com.github.benmanes.caffeine.cache.Cache<String, java.util.concurrent.atomic.AtomicInteger> signups =
+        com.github.benmanes.caffeine.cache.Caffeine.newBuilder()
+            .expireAfterWrite(java.time.Duration.ofHours(1)).build();
+
+    @PostMapping("/desktop/register")
+    public Map<String, Object> desktopRegister(@RequestBody Map<String, Object> body) {
+        java.util.concurrent.atomic.AtomicInteger count = signups.get("all", k -> new java.util.concurrent.atomic.AtomicInteger());
+        if (count.get() >= 20) return Map.of("ok", false, "error", "too_fast");
+        try {
+            User user = userService.createApp((String) body.get("username"), (String) body.get("nick"), (String) body.get("lang"));
+            count.incrementAndGet();
+            return Map.of("ok", true, "token", desktopAuth.session(user.getChatId()));
+        } catch (IllegalArgumentException e) {
+            return Map.of("ok", false, "error", e.getMessage());
+        }
+    }
+
     private Long resolveChatId(String initData) {
         TelegramAuth.Profile who = desktopAuth.profile(initData);
         if (who == null) return null;
         Long chatId = who.id();
         User user = userService.getUser(chatId);
         return user != null && user.isBanned() ? null : chatId;
-    }
-
-    /** Кто недавно менял настройки: приложение держит паузу 10 секунд, сервер — 9. */
-    private final com.github.benmanes.caffeine.cache.Cache<Long, Long> settingsChanged =
-        com.github.benmanes.caffeine.cache.Caffeine.newBuilder()
-            .expireAfterWrite(java.time.Duration.ofSeconds(9)).maximumSize(10_000).build();
-
-    /** false — с прошлого изменения прошло меньше 9 секунд. */
-    private boolean allowSettingsChange(Long chatId, Map<String, Object> out) {
-        Long previous = settingsChanged.asMap().putIfAbsent(chatId, System.currentTimeMillis());
-        if (previous == null) return true;
-        out.put("ok", false);
-        out.put("error", "too_fast");
-        out.put("wait", Math.max(1, (previous + 9_000 - System.currentTimeMillis() + 999) / 1000));
-        return false;
     }
 
     /** Не больше 30 запросов погоды и фото в минуту с одного человека. */
@@ -221,6 +224,7 @@ public class WebAppController {
         if (user.isBanned()) { out.put("error", "banned"); return out; }
         String lang = user.getLanguage();
         out.put("username", profile.username());
+        out.put("app", UserService.isApp(chatId));
         out.put("firstName", profile.firstName());
         out.put("lastName", profile.lastName());
         out.put("lang", lang);
@@ -382,6 +386,8 @@ public class WebAppController {
         Map<String, Object> out = new HashMap<>();
         Long chatId = chatIdFromBody(body);
         if (chatId == null) { out.put("ok", false); return out; }
+        // напоминания приходят в Telegram, у аккаунта приложения его нет
+        if (UserService.isApp(chatId)) { out.put("ok", false); return out; }
         String key = (String) body.get("key");
         String time = (String) body.get("time");
         String text = (String) body.get("text");
@@ -463,7 +469,6 @@ public class WebAppController {
         String lang = (String) body.get("lang");
         String format = (String) body.get("format");
         User current = userService.getUser(chatId);
-        if (current != null && Terms.accepted(current) && !allowSettingsChange(chatId, out)) return out;
         if ("ru".equals(lang) || "en".equals(lang)) {
             User before = userService.getUser(chatId);
             boolean changed = before != null && !lang.equals(before.getLanguage());
@@ -488,7 +493,6 @@ public class WebAppController {
 
         User user = userService.getUser(chatId);
         if (user == null) { out.put("ok", false); return out; }
-        if (!allowSettingsChange(chatId, out)) return out;
         
         switch (key) {
             case "showHomeComparison":

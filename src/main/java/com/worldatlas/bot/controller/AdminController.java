@@ -79,7 +79,8 @@ public class AdminController {
             Map<String, Object> m = new HashMap<>();
             m.put("chatId", x.getChatId());
             m.put("username", com.worldatlas.bot.service.TelegramNames.username(x.getChatId(), x));
-            m.put("firstName", com.worldatlas.bot.service.TelegramNames.firstName(x.getChatId(), x));
+            m.put("firstName", com.worldatlas.bot.service.TelegramNames.firstName(x.getChatId(), x)
+                + (UserService.isApp(x.getChatId()) ? " (app)" : ""));
             m.put("role", x.getRole().name());
             m.put("lang", x.getLanguage());
             m.put("banned", x.isBanned());
@@ -143,6 +144,7 @@ public class AdminController {
         if (rank(t.getRole().name()) >= rank(me.getRole().name()) && !target.equals(me.getChatId())) {
             out.put("ok", false); out.put("error", "rank_too_high"); return out;
         }
+        if (UserService.isApp(target)) { out.put("ok", false); out.put("error", "app_account"); return out; }
         try {
             User.Role nr = User.Role.valueOf(String.valueOf(b.get("role")));
             if (rank(nr.name()) >= rank(me.getRole().name())) { out.put("ok", false); out.put("error", "cannot_grant"); return out; }

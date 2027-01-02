@@ -45,7 +45,7 @@ setInterval(refresh,15000);
 /* только в приложениях: копия для работы без сети и пометка об этом */
 if(navigator.userAgent.indexOf("WorldTimeMapDesktop")>=0){
   if(navigator.serviceWorker)navigator.serviceWorker.register("sw.js").catch(function(){});
-  var note=document.createElement("div"),css=document.createElement("style"),down=false;
+  var note=document.createElement("div"),css=document.createElement("style"),down=false,fails=0;
   note.id="offnote";
   note.style.cssText="position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:90;padding:8px 14px;border-radius:10px;background:#1d2b3a;color:#fff;font:13px system-ui,sans-serif;white-space:nowrap;pointer-events:none";
   /* без сети остаются время, карта, ползунок, избранные и мировые города */
@@ -61,10 +61,12 @@ if(navigator.userAgent.indexOf("WorldTimeMapDesktop")>=0){
     if(page!==0&&page!==1)go(0);
   };
   /* navigator.onLine в WebView часто врёт, поэтому спрашиваем сам сервер */
+  /* один долгий ответ (сервер просыпается) — ещё не обрыв сети */
+  var answer=function(bad){fails=bad?fails+1:0;if(!bad||fails>=2)network(bad);};
   var probe=function(){
     if(!navigator.onLine)return network(true);
-    var stop=new AbortController(),t=setTimeout(function(){stop.abort();},7000);
-    fetch("/api/ping",{cache:"no-store",signal:stop.signal}).then(function(r){network(r.status>=500);},function(){network(true);}).finally(function(){clearTimeout(t);});
+    var stop=new AbortController(),t=setTimeout(function(){stop.abort();},12000);
+    fetch("/api/ping",{cache:"no-store",signal:stop.signal}).then(function(r){answer(r.status>=500);},function(){answer(true);}).finally(function(){clearTimeout(t);});
   };
   window.addEventListener("offline",probe);
   window.addEventListener("online",probe);

@@ -137,7 +137,8 @@ class ButtonCommands extends BotModule {
                 int count = 0;
                 for (int i = end - 1; i >= 0; i--, count++) {
                     User u = users.get(i);
-                    String name = com.worldatlas.bot.service.Html.escape(u.getUsername() != null && !u.getUsername().isBlank() ? "@" + u.getUsername() : u.getFirstName() != null ? u.getFirstName() : "без имени");
+                    String name = com.worldatlas.bot.service.Html.escape(u.getUsername() != null && !u.getUsername().isBlank() ? "@" + u.getUsername() : u.getFirstName() != null ? u.getFirstName() : "без имени")
+                        + (com.worldatlas.bot.service.UserService.isApp(u.getChatId()) ? " (app)" : "");
                     String roleEmoji = switch (u.getRole()) {
                         case OWNER -> "💎";
                         case ADMIN -> "👑";
@@ -257,7 +258,8 @@ class ButtonCommands extends BotModule {
                 int count = 0;
                 for (int i = end - 1; i >= start; i--, count++) {
                     User u = users.get(i);
-                    String name = com.worldatlas.bot.service.Html.escape(u.getUsername() != null && !u.getUsername().isBlank() ? "@" + u.getUsername() : u.getFirstName() != null ? u.getFirstName() : "без имени");
+                    String name = com.worldatlas.bot.service.Html.escape(u.getUsername() != null && !u.getUsername().isBlank() ? "@" + u.getUsername() : u.getFirstName() != null ? u.getFirstName() : "без имени")
+                        + (com.worldatlas.bot.service.UserService.isApp(u.getChatId()) ? " (app)" : "");
                     String roleEmoji = switch (u.getRole()) {
                         case OWNER -> "💎";
                         case ADMIN -> "👑";
